@@ -64,6 +64,15 @@ PatronAssignmentScopeAction = Literal[
     "assignment.clarify",
     "assignment.history.read",
     "assignment.unavailability",
+    "work.task.read",
+    "work.task.write",
+    "preparation.readiness.write",
+    "preparation.document.write",
+    "preparation.capability.propose",
+    "preparation.capability.gap.report",
+    "preparation.review.request",
+    "case.partner.read",
+    "case.partner.write",
 ]
 PatronAssignmentState = Literal["ACTIVE", "SUSPENDED", "ENDED", "EXPIRED"]
 PatronCaseLifecycle = Literal["ACTIVE", "STOPPED", "ARCHIVED"]

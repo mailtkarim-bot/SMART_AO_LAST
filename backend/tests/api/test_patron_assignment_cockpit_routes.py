@@ -296,3 +296,41 @@ def test_assignment_cockpit_rejects_invalid_query_bounds_and_enums(query):
     )
     response = _client().get(f"{path}?{query}", headers=_headers())
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("journal", [False, True])
+def test_cockpit_reads_all_assignable_operational_actions_without_losing_history(journal):
+    from typing import get_args
+
+    from app.modules.dce.application.commands import AssignmentScopeAction
+
+    actions = list(get_args(AssignmentScopeAction))
+
+    class ExpandedScopeService(_CockpitService):
+        def _assignment(self, assignment_id=None):
+            assignment = super()._assignment(assignment_id)
+            assignment.scope_actions = actions
+            return assignment
+
+    path = "/api/v1/patron/assignments"
+    if journal:
+        path += f"/{uuid4()}/journal"
+    response = _client(service=ExpandedScopeService()).get(path, headers=_headers())
+    assert response.status_code == 200
+    body = response.json()
+    assignment = body["assignment"] if journal else body["items"][0]
+    assert assignment["scope_actions"] == actions
+    assert assignment["scope_classifications"] == ["INTERNAL_OPERATIONAL"]
+    assert "collaborator_membership_id" not in assignment
+    if journal:
+        assert body["items"][0]["resulting_scope_actions"] == actions
+
+
+def test_cockpit_scope_contract_stays_closed_to_private_or_unknown_actions():
+    from app.modules.membership.public.contracts import PatronAssignmentScopeAction
+    from pydantic import TypeAdapter, ValidationError
+
+    adapter = TypeAdapter(PatronAssignmentScopeAction)
+    for action in ("financial.report.read", "financial.price.read", "unknown.action"):
+        with pytest.raises(ValidationError):
+            adapter.validate_python(action)
