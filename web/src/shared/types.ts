@@ -64,6 +64,7 @@ export type CreateCaseInput = {
   variant_reference?: string;
   scope_justification?: string;
   origin_kind?: "MANUAL" | "OPPORTUNITY" | "IMPORT" | "CLIENT_REQUEST";
+  origin_rationale?: string;
 };
 
 export type CreateCaseResponse = {
@@ -2339,4 +2340,76 @@ export type SubmissionSignatureIntentMetadata = {
   signature_id: string;
   expected_manifest_sha256: string;
   rationale: string;
+};
+
+export type ConsultationOpeningInput = {
+  command_id: string;
+  idempotency_key: string;
+  correlation_id: string;
+  consultation_id: string;
+  buyer_legal_name: string;
+  object_label: string;
+  source_reference: string;
+  source_channel: "MANUAL_UPLOAD";
+  source_received_at: string;
+};
+export type CaseConsultationOption = {
+  id: string;
+  aggregate_revision: number;
+  buyer_legal_name: string;
+  object_label: string;
+  external_reference: string | null;
+  source_reference: string | null;
+  source_received_at: string;
+};
+export type CaseConsultationLinkInput = {
+  command_id: string;
+  idempotency_key: string;
+  correlation_id: string;
+  consultation_id: string;
+  consultation_revision: number;
+  expected_case_revision: number;
+  reason: string;
+};
+
+export type InvitationReceipt = { invitation_id: string; token: string; expires_at: string };
+export type TeamExistingAssignment = {
+  assignment_id: string;
+  aggregate_revision: number;
+  state: "ACTIVE" | "SUSPENDED";
+  starts_at: string;
+  ends_at: string | null;
+  scope_actions: string[];
+  scope_classifications: string[];
+};
+export type TeamMemberOption = {
+  assignment?: TeamExistingAssignment | null;
+  membership_id: string;
+  email: string;
+  operational_profile: "RESPONSABLE" | "EXPERT" | null;
+  membership_state: string;
+  invitation_id: string | null;
+  invitation_expires_at: string | null;
+};
+export type TeamScopeAction = "work.task.read" | "work.task.write" | "preparation.readiness.write" | "preparation.document.write" | "preparation.capability.propose" | "preparation.capability.gap.report" | "preparation.review.request" | "case.partner.read" | "case.partner.write" | "case.dce.read" | "case.handover.receipt.write" | "dce.requirement.confirm" | "document.administrative.read" | "preparation.transmit" | "assignment.acknowledge" | "assignment.clarify" | "assignment.history.read" | "assignment.unavailability";
+export type TeamAssignmentInput = {
+  command_id: string;
+  idempotency_key: string;
+  correlation_id: string;
+  assignment_id: string;
+  target_membership_id: string;
+  expected_case_revision: number;
+  starts_at: string;
+  ends_at?: string;
+  scope_actions: TeamScopeAction[];
+  scope_classifications: ["INTERNAL_OPERATIONAL"];
+};
+
+export type TeamScopeAmendInput = {
+  command_id: string;
+  idempotency_key: string;
+  correlation_id: string;
+  expected_revision: number;
+  scope_actions: TeamScopeAction[];
+  scope_classifications: ["INTERNAL_OPERATIONAL"];
 };

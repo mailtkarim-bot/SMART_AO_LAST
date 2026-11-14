@@ -43,6 +43,49 @@ class CreateCaseResponse(BaseModel):
     replayed: bool = False
 
 
+class LinkCaseConsultationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    command_id: UUID
+    idempotency_key: UUID
+    correlation_id: UUID | None = None
+    consultation_id: UUID
+    consultation_revision: int = Field(ge=0)
+    expected_case_revision: int = Field(ge=0)
+    reason: str = Field(min_length=1, max_length=2_000)
+
+
+class LinkCaseConsultationResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["SUCCEEDED"] = "SUCCEEDED"
+    command_id: UUID
+    idempotency_key: UUID
+    result_code: Literal["CASE_CONSULTATION_LINKED"]
+    aggregate_refs: list[dict[str, object]]
+    event_ids: list[UUID]
+    replayed: bool
+
+
+class UnlinkedConsultationOption(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    aggregate_revision: int = Field(ge=0)
+    buyer_legal_name: str
+    object_label: str
+    external_reference: str | None
+    source_reference: str | None
+    source_received_at: datetime
+
+
+class CaseConsultationOptionsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    coverage: Literal["PARTIAL"] = "PARTIAL"
+    items: list[UnlinkedConsultationOption]
+
+
 class LinkCaseDceVersionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 

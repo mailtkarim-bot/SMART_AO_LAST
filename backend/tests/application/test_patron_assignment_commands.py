@@ -87,3 +87,43 @@ def test_amend_case_assignment_scope_command_validates_closed_canonical_scope() 
             scope_actions=["case.dce.read"],
             scope_classifications=["INTERNAL_OPERATIONAL"],
         )
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        "work.task.read",
+        "work.task.write",
+        "preparation.readiness.write",
+        "preparation.document.write",
+        "preparation.capability.propose",
+        "preparation.capability.gap.report",
+        "preparation.review.request",
+        "case.partner.read",
+        "case.partner.write",
+    ],
+)
+def test_operational_collaborator_actions_are_explicitly_grantable_in_both_contracts(action):
+    from app.modules.dce.public.contracts import CreatePatronCaseAssignmentRequest
+
+    payload = _create_payload()
+    payload["scope_actions"] = [action]
+    command = CreateCaseAssignmentCommand(**payload)
+    request = CreatePatronCaseAssignmentRequest.model_validate(
+        {key: value for key, value in payload.items() if key != "case_id"}
+    )
+    assert command.scope_actions == [action] and request.scope_actions == [action]
+
+
+def test_http_and_command_accept_the_same_closed_complete_nonfinancial_scope():
+    from typing import get_args
+
+    from app.modules.dce.application.commands import AssignmentScopeAction
+    from app.modules.dce.public.contracts import CreatePatronCaseAssignmentRequest
+
+    payload = _create_payload()
+    payload["scope_actions"] = list(get_args(AssignmentScopeAction))
+    request = CreatePatronCaseAssignmentRequest.model_validate(
+        {key: value for key, value in payload.items() if key != "case_id"}
+    )
+    assert request.scope_actions == CreateCaseAssignmentCommand(**payload).scope_actions

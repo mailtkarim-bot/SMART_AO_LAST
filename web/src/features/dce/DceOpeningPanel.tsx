@@ -27,6 +27,8 @@ const SOURCE_CHANNEL_OPTIONS: Array<{ value: DceProvenanceChannel; label: string
 type Props = {
   canReplace?: boolean;
   pending?: boolean;
+  uploadRejected?: boolean;
+  onDismissRejectedUpload?: () => void;
   pendingVersionId?: string;
   pendingPredecessorId?: string;
   pendingPredecessorRevision?: number;
@@ -70,6 +72,7 @@ const STEP_LABELS: Record<Props["step"], string> = {
 };
 
 export function DceOpeningPanel({
+  uploadRejected = false, onDismissRejectedUpload,
   canReplace = false, pending = false, pendingVersionId, pendingPredecessorId, pendingPredecessorRevision, pendingCorpusHash, replacementReason = "", replacementConfirmed = false,
   onReplacementReasonChange, onReplacementConfirmedChange,
   selectedCase,
@@ -118,9 +121,8 @@ export function DceOpeningPanel({
         <div className="empty-card">
           <strong>Affaire sans consultation liée</strong>
           <p>
-            Cette affaire n'expose aucune consultation côté serveur : la consultation et la version
-            DCE applicables ne peuvent pas être déterminées. Aucune action d'admission n'est
-            possible depuis ce poste.
+            Le Patron doit d’abord déclarer ou sélectionner une consultation sourcée, puis confirmer
+            son rattachement à cette Affaire. Les références serveur permettront ensuite l’admission DCE.
           </p>
         </div>
       ) : (
@@ -260,7 +262,9 @@ export function DceOpeningPanel({
               {!canReplace && <p>Acte de remplacement réservé au Patron administrateur.</p>}
             </fieldset>}
             {pending && <div className="dce-meta"><span>Version de l’acte : {pendingVersionId ?? "UNKNOWN"}</span><span>Prédécesseur de l’acte : {pendingPredecessorId ?? "aucun remplacement"}</span><span>SHA-256 du corpus de l’acte : {pendingCorpusHash ?? "UNKNOWN"}</span></div>}
-            {pending && <p role="status">Acte en attente de résolution : fichiers, prédécesseur et identifiants conservés. Réessayez le même acte ; aucun nouvel accord n’est déduit.</p>}
+            {pending && !uploadRejected && <p role="status">Acte en attente de résolution : fichiers, prédécesseur et identifiants conservés. Réessayez le même acte ; aucun nouvel accord n’est déduit.</p>}
+            {uploadRejected && <div role="status"><p>Transfert refusé définitivement par le serveur ; aucune admission de cette sélection n’a été envoyée. Le rejet et les pièces déjà transférées restent historisés.</p><button className="secondary-button" type="button" disabled={busy} onClick={onDismissRejectedUpload}>Terminer cette sélection refusée</button></div>}
+            <p className="muted-copy">Formats contrôlés : PDF, Word, Excel, OpenDocument, ZIP et images JPEG/PNG/TIFF. Texte brut non admis.</p>
             <p className="muted-copy">Limites locales : 100 fichiers, 150 Mo par fichier. Le serveur contrôle les formats, droits et limites ; aucune pièce d’une ancienne version n’est ajoutée automatiquement.</p>
             {files && files.length > 1 && <ul>{files.map((source, index) => <li key={index}>{source.name} · {formatByteSize(source.size)}</li>)}</ul>}
             {file ? <p className="muted-copy">Fichier sélectionné : {file.name}</p> : null}
@@ -274,7 +278,7 @@ export function DceOpeningPanel({
                 className="primary-button"
                 type="button"
                 onClick={onAdmit}
-                disabled={busy || (!pending && (!file || !consultation || (sourceChannel === "RECTIFICATION" && (!canReplace || !replacementConfirmed || !replacementReason.trim()))))}
+                disabled={busy || uploadRejected || (!pending && (!file || !consultation || (sourceChannel === "RECTIFICATION" && (!canReplace || !replacementConfirmed || !replacementReason.trim()))))}
               >
                 {busy ? "Transfert…" : pending ? "Réessayer le même acte" : "Préparer et admettre le document"}
                 <span>→</span>

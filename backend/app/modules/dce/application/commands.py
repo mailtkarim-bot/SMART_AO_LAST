@@ -7,7 +7,7 @@ outside the public payload and are supplied by the server-side command context.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from uuid import UUID
 
 from pydantic import (
@@ -582,14 +582,26 @@ AssignmentScopeAction = Literal[
     "assignment.clarify",
     "assignment.history.read",
     "assignment.unavailability",
+    "work.task.read",
+    "work.task.write",
+    "preparation.readiness.write",
+    "preparation.document.write",
+    "preparation.capability.propose",
+    "preparation.capability.gap.report",
+    "preparation.review.request",
+    "case.partner.read",
+    "case.partner.write",
 ]
+MAX_ASSIGNMENT_SCOPE_ACTIONS = len(get_args(AssignmentScopeAction))
 AssignmentScopeClassification = Literal["INTERNAL_OPERATIONAL"]
 
 
 class AssignmentScopeCommand(ApplicationCommand):
     """Closed, canonical collaborator scope carried by a patron command."""
 
-    scope_actions: list[AssignmentScopeAction] = Field(min_length=1, max_length=9)
+    scope_actions: list[AssignmentScopeAction] = Field(
+        min_length=1, max_length=MAX_ASSIGNMENT_SCOPE_ACTIONS
+    )
     scope_classifications: list[AssignmentScopeClassification] = Field(min_length=1, max_length=1)
 
     @model_validator(mode="after")

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useOwnedState } from "../../shared/useOwnedState";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { ApiClient } from "../../infrastructure/api";
@@ -54,16 +54,16 @@ export type EnterpriseVerificationReason =
   | "DOCUMENT_MISMATCH"
   | "DOCUMENT_DUPLICATE";
 
-export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
-  const [enterpriseCompany, setEnterpriseCompany] = useState<EnterpriseCompany | null>(null);
-  const [enterpriseCapabilities, setEnterpriseCapabilities] = useState<EnterpriseCapability[]>([]);
-  const [enterpriseCapabilityForm, setEnterpriseCapabilityForm] = useState<EnterpriseCapabilityForm>({
+export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage, ownerKey:string) {
+  const [enterpriseCompany, setEnterpriseCompany, owns] = useOwnedState<EnterpriseCompany | null>(ownerKey,null);
+  const [enterpriseCapabilities, setEnterpriseCapabilities] = useOwnedState<EnterpriseCapability[]>(ownerKey,[]);
+  const [enterpriseCapabilityForm, setEnterpriseCapabilityForm] = useOwnedState<EnterpriseCapabilityForm>(ownerKey,{
     capability_kind: "QUALIFICATION",
     name: "",
     summary: "",
   });
   const [enterpriseCapabilityVersionForm, setEnterpriseCapabilityVersionForm] =
-    useState<EnterpriseCapabilityVersionForm>({
+    useOwnedState<EnterpriseCapabilityVersionForm>(ownerKey,{
       capability_id: "",
       expected_revision: "0",
       title: "",
@@ -72,7 +72,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
       valid_until: "",
       usage_scope: "",
     });
-  const [enterpriseCompanyForm, setEnterpriseCompanyForm] = useState<EnterpriseCompanyForm>({
+  const [enterpriseCompanyForm, setEnterpriseCompanyForm] = useOwnedState<EnterpriseCompanyForm>(ownerKey,{
     legal_name: "",
     trade_name: "",
     siren: "",
@@ -83,31 +83,35 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
     city: "",
     country_code: "FR",
   });
-  const [enterpriseDocumentForm, setEnterpriseDocumentForm] = useState<EnterpriseDocumentForm>({
+  const [enterpriseDocumentForm, setEnterpriseDocumentForm] = useOwnedState<EnterpriseDocumentForm>(ownerKey,{
     document_kind: "KBIS",
     document_label: "",
     expires_at: "",
   });
-  const [enterpriseFile, setEnterpriseFile] = useState<File | null>(null);
-  const [enterpriseUploading, setEnterpriseUploading] = useState(false);
-  const [enterpriseVerificationDocumentId, setEnterpriseVerificationDocumentId] = useState("");
+  const [enterpriseFile, setEnterpriseFile] = useOwnedState<File | null>(ownerKey,null);
+  const [enterpriseUploading, setEnterpriseUploading] = useOwnedState(ownerKey,false);
+  const [enterpriseVerificationDocumentId, setEnterpriseVerificationDocumentId] = useOwnedState(ownerKey,"");
   const [enterpriseVerificationOutcome, setEnterpriseVerificationOutcome] =
-    useState<EnterpriseVerificationOutcome>("VALIDATED");
+    useOwnedState<EnterpriseVerificationOutcome>(ownerKey,"VALIDATED");
   const [enterpriseVerificationReason, setEnterpriseVerificationReason] =
-    useState<EnterpriseVerificationReason>("DOCUMENT_ACCEPTED");
+    useOwnedState<EnterpriseVerificationReason>(ownerKey,"DOCUMENT_ACCEPTED");
 
   async function refreshEnterpriseCompany() {
+    if(!owns())return;
     try {
       const company = await api.getEnterpriseCompany();
+      if(!owns())return;
       setEnterpriseCompany(company);
       setEnterpriseCapabilities((await api.listEnterpriseCapabilities(company.company_id)).capabilities);
     } catch {
+      if(!owns())return;
       setEnterpriseCompany(null);
       setEnterpriseCapabilities([]);
     }
   }
 
   async function createEnterpriseCompany() {
+    if(!owns())return;
     if (!enterpriseCompanyForm.legal_name.trim()) {
       setMessage({ tone: "error", text: "Renseignez au minimum la raison sociale de l’entreprise." });
       return;
@@ -117,9 +121,12 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
         ...enterpriseCompanyForm,
         trade_name: enterpriseCompanyForm.trade_name || undefined,
       });
+      if(!owns())return;
       await refreshEnterpriseCompany();
+      if(!owns())return;
       setMessage({ tone: "success", text: "Fiche entreprise créée dans le périmètre patronal." });
     } catch (error) {
+      if(!owns())return;
       setMessage({
         tone: "error",
         text: error instanceof Error ? error.message : "Impossible de créer la fiche entreprise.",
@@ -128,6 +135,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
   }
 
   async function createEnterpriseCapability() {
+    if(!owns())return;
     if (!enterpriseCompany || !enterpriseCapabilityForm.name.trim() || !enterpriseCapabilityForm.summary.trim()) {
       setMessage({ tone: "error", text: "Renseignez le nom et le résumé de la capacité." });
       return;
@@ -139,9 +147,12 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
         summary: enterpriseCapabilityForm.summary.trim(),
       });
       setEnterpriseCapabilityForm((current) => ({ ...current, name: "", summary: "" }));
+      if(!owns())return;
       await refreshEnterpriseCompany();
+      if(!owns())return;
       setMessage({ tone: "success", text: "Capacité entreprise créée et journalisée." });
     } catch (error) {
+      if(!owns())return;
       setMessage({
         tone: "error",
         text: error instanceof Error ? error.message : "Impossible de créer la capacité.",
@@ -150,6 +161,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
   }
 
   async function addEnterpriseCapabilityVersion() {
+    if(!owns())return;
     const capability = enterpriseCapabilities.find(
       (item) => item.capability_id === enterpriseCapabilityVersionForm.capability_id,
     );
@@ -185,9 +197,12 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
         valid_until: "",
         usage_scope: "",
       }));
+      if(!owns())return;
       await refreshEnterpriseCompany();
+      if(!owns())return;
       setMessage({ tone: "success", text: "Version de capacité ajoutée avec ses preuves validées." });
     } catch (error) {
+      if(!owns())return;
       setMessage({
         tone: "error",
         text: error instanceof Error ? error.message : "Impossible d’ajouter la version.",
@@ -196,6 +211,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
   }
 
   async function uploadEnterpriseDocument() {
+    if(!owns())return;
     if (
       !enterpriseCompany ||
       !enterpriseFile ||
@@ -214,16 +230,21 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
         expected_byte_size: enterpriseFile.size,
         expires_at: new Date(`${enterpriseDocumentForm.expires_at}T23:59:59Z`).toISOString(),
       });
+      if(!owns())return;
       const uploadReference = prepared.aggregate_refs.find(
         (reference) => reference.aggregate_type === "EnterpriseDocumentUpload",
       );
       if (!uploadReference?.aggregate_id) throw new Error("Le serveur n’a pas retourné l’upload opaque.");
       await api.uploadEnterpriseDocumentContent(enterpriseCompany.company_id, uploadReference.aggregate_id, enterpriseFile);
+      if(!owns())return;
       setEnterpriseFile(null);
       setEnterpriseDocumentForm((current) => ({ ...current, document_label: "" }));
       setMessage({ tone: "success", text: "Document contrôlé, enregistré et prêt pour vérification humaine." });
+      if(!owns())return;
       await refreshEnterpriseCompany();
+      if(!owns())return;
     } catch (error) {
+      if(!owns())return;
       setMessage({
         tone: "error",
         text: error instanceof Error ? error.message : "L’upload entreprise a échoué.",
@@ -234,6 +255,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
   }
 
   async function verifyEnterpriseDocument() {
+    if(!owns())return;
     const document = enterpriseCompany?.documents.find(
       (item) => item.document_id === enterpriseVerificationDocumentId,
     );
@@ -259,8 +281,11 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage) {
           : "Pièce rejetée humainement et journalisée.",
       });
       setEnterpriseVerificationDocumentId("");
+      if(!owns())return;
       await refreshEnterpriseCompany();
+      if(!owns())return;
     } catch (error) {
+      if(!owns())return;
       setMessage({
         tone: "error",
         text: error instanceof Error ? error.message : "La vérification de la pièce a échoué.",

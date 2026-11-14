@@ -16,3 +16,7 @@ backend/tests/
 
 # Documentation is not an input to either production image.
 docs/
+.local-proofs/
+.env
+.env.*
+.aws/

@@ -57,7 +57,9 @@ export function resolveApiBaseUrl(
 ): string {
   const candidate =
     configuredUrl?.trim() ||
-    (pageProtocol === "https:" && pageOrigin ? pageOrigin : DEFAULT_API_BASE_URL);
+    (pageOrigin && (pageProtocol === "https:" || isLocalApiUrl(pageOrigin))
+      ? pageOrigin
+      : DEFAULT_API_BASE_URL);
   try {
     return assertRuntimeApiUrl(candidate, pageProtocol, pageOrigin);
   } catch {

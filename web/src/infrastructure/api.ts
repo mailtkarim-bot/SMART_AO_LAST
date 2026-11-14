@@ -605,6 +605,21 @@ export function createApiClient(
       request<CaseDceReading>(
         `/api/v1/cases/${encodeURIComponent(caseId)}/dce-reading`,
       ),
+    listTeamMembers: (caseId?:string) => request<{tenant_id:string;case_id:string|null;coverage:"PARTIAL";items:import("../shared/types").TeamMemberOption[]}>(`/api/v1/patron/members${caseId?`?case_id=${encodeURIComponent(caseId)}`:""}`),
+    amendTeamAssignment: (assignmentId:string,input:import("../shared/types").TeamScopeAmendInput) => request<CommandReceipt>(`/api/v1/patron/assignments/${encodeURIComponent(assignmentId)}/scope-amendments`,{method:"POST",body:JSON.stringify(input)}),
+    issueInvitation: (email:string,profile:"RESPONSABLE"|"EXPERT") => request<import("../shared/types").InvitationReceipt>("/api/v1/patron/invitations",{method:"POST",body:JSON.stringify({email,operational_profile:profile})}),
+    reissueInvitation: (id:string) => request<import("../shared/types").InvitationReceipt>(`/api/v1/patron/invitations/${encodeURIComponent(id)}/reissue`,{method:"POST"}),
+    verifyInvitation: (token:string) => request<void>("/api/v1/invitations/verify",{method:"POST",body:JSON.stringify({token})}),
+    acceptInvitation: (token:string,password:string) => request<void>("/api/v1/invitations/accept",{method:"POST",body:JSON.stringify({token,password})}),
+    createTeamAssignment: (caseId:string,input:import("../shared/types").TeamAssignmentInput) => request<CommandReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/assignments`,{method:"POST",body:JSON.stringify(input)}),
+    createConsultation: (input: import("../shared/types").ConsultationOpeningInput) =>
+      request<CommandReceipt>("/api/v1/consultations", { method: "POST", body: JSON.stringify(input) }),
+    listCaseConsultationOptions: (caseId: string) =>
+      request<{ coverage: "PARTIAL"; items: import("../shared/types").CaseConsultationOption[] }>(
+        `/api/v1/cases/${encodeURIComponent(caseId)}/consultation-options`,
+      ),
+    linkCaseConsultation: (caseId: string, input: import("../shared/types").CaseConsultationLinkInput) =>
+      request<CommandReceipt>(`/api/v1/cases/${encodeURIComponent(caseId)}/consultation`, { method: "POST", body: JSON.stringify(input) }),
     getConsultation: (consultationId: string) =>
       request<ConsultationProjection>(
         `/api/v1/consultations/${encodeURIComponent(consultationId)}`,

@@ -1,5 +1,9 @@
 .PHONY: install lint format test test-domain test-architecture db-up db-down migrate up down
 
+.PHONY: recette
+recette:
+	python3 scripts/local_acceptance.py
+
 install:
 	uv sync --group dev --extra calendar
 

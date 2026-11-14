@@ -177,9 +177,7 @@ describe("useDceOpening", () => {
     expect(api.getDceVersion).not.toHaveBeenCalled();
     expect(api.listDceVersionDocuments).not.toHaveBeenCalled();
     expect(hook.current.consultation).toBeNull();
-    expect(setMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ tone: "warning" }),
-    );
+    expect(setMessage).not.toHaveBeenCalled();
   });
 
   it("runs prepare, upload then register in order with the canonical corpus hash", async () => {
@@ -425,3 +423,33 @@ it("ne montre pas le motif privé ou la sélection d’un autre propriétaire",(
  act(()=>{result.current.setSourceChannel("RECTIFICATION");result.current.setReplacementReason("PRIVATE_OWNER_A");result.current.setFiles([new File(["a"],"private-A.pdf")]);});
  rerender({owner:"owner-B"});expect(result.current.replacementReason).toBe("");expect(result.current.sourceChannel).toBe("MANUAL_UPLOAD");expect(result.current.file).toBeNull();expect(result.current.step).toBe("IDLE");
 });
+
+it("allows an explicit new selection after a certain upload rejection, retaining no false admission", async () => {
+    const api = makeApi();
+    api.uploadDceStagedObjectContent = vi.fn().mockRejectedValue(Object.assign(new Error("UPLOAD_REJECTED"), {status:422,detail:"UPLOAD_REJECTED"}));
+    const setMessage = vi.fn();
+    const {result:hook} = renderOpeningHook(api,setMessage,selectedCase);
+    await act(async()=>{ await hook.current.openSpace(); });
+    const file=new File(["not accepted"],"rc.txt");Object.defineProperty(file,"arrayBuffer",{value:async()=>new TextEncoder().encode("not accepted").buffer});
+    act(()=>{hook.current.setFile(file);});
+    await act(async()=>{ await hook.current.admitSelectedFile(); });
+    expect(hook.current.pending).toBe(true);
+    expect(hook.current.uploadRejected).toBe(true);
+    expect(api.registerDceVersion).not.toHaveBeenCalled();
+    act(()=>{hook.current.dismissRejectedUpload();});
+    expect(hook.current.pending).toBe(false);
+    expect(hook.current.file).toBeNull();
+    expect(hook.current.consultation).toBeNull();
+    expect(api.linkCaseDceVersion).not.toHaveBeenCalled();
+  });
+  it("does not allow abandoning an upload with unknown outcome", async () => {
+    const api=makeApi();api.uploadDceStagedObjectContent=vi.fn().mockRejectedValue(new TypeError("connection lost"));
+    const {result:hook}=renderOpeningHook(api,vi.fn(),selectedCase);
+    await act(async()=>{await hook.current.openSpace();});
+    const file=new File(["source"],"rc.pdf");Object.defineProperty(file,"arrayBuffer",{value:async()=>new TextEncoder().encode("source").buffer});
+    act(()=>{hook.current.setFile(file);});
+    await act(async()=>{await hook.current.admitSelectedFile();});
+    expect(hook.current.uploadRejected).toBe(false);
+    act(()=>{hook.current.dismissRejectedUpload();});
+    expect(hook.current.pending).toBe(true);
+  });

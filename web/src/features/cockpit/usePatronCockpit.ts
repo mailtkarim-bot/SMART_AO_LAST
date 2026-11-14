@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useOwnedState } from "../../shared/useOwnedState";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { ApiClient } from "../../infrastructure/api";
@@ -17,22 +17,26 @@ export function usePatronCockpit(
   api: ApiClient,
   setMessage: SetMessage,
   onCaseSelected: CaseSelectionHandler,
+  ownerKey:string,
 ) {
-  const [assignments, setAssignments] = useState<PatronAssignment[]>([]);
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState("");
-  const [journal, setJournal] = useState<PatronAssignmentJournalItem[]>([]);
-  const [interactions, setInteractions] = useState<PatronAssignmentInteractions | null>(null);
+  const [assignments, setAssignments, owns] = useOwnedState<PatronAssignment[]>(ownerKey,[]);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useOwnedState(ownerKey,"");
+  const [journal, setJournal] = useOwnedState<PatronAssignmentJournalItem[]>(ownerKey,[]);
+  const [interactions, setInteractions] = useOwnedState<PatronAssignmentInteractions | null>(ownerKey,null);
 
   async function refreshAssignments() {
+    if(!owns())return;
     try {
       const result = await api.listPatronAssignments();
       setAssignments(result.items);
+      if(!owns())return;
       const first = result.items[0];
       if (first && !selectedAssignmentId) {
         setSelectedAssignmentId(first.assignment_id);
         await loadAssignmentDetails(first.assignment_id);
       }
     } catch (error) {
+      if(!owns())return;
       setMessage({
         tone: "error",
         text: error instanceof Error ? error.message : "Impossible de charger le cockpit patron.",
@@ -41,6 +45,7 @@ export function usePatronCockpit(
   }
 
   async function loadAssignmentDetails(assignmentId: string) {
+    if(!owns())return;
     try {
       const [journalResult, interactionsResult] = await Promise.all([
         api.getAssignmentJournal(assignmentId),
@@ -49,6 +54,7 @@ export function usePatronCockpit(
       setJournal(journalResult.items);
       setInteractions(interactionsResult);
     } catch (error) {
+      if(!owns())return;
       setJournal([]);
       setInteractions(null);
       setMessage({
@@ -59,6 +65,7 @@ export function usePatronCockpit(
   }
 
   async function selectAssignment(assignment: PatronAssignment) {
+    if(!owns())return;
     setSelectedAssignmentId(assignment.assignment_id);
     await Promise.all([
       loadAssignmentDetails(assignment.assignment_id),

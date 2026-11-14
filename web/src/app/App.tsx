@@ -1,3 +1,7 @@
+import { useOwnedState } from "../shared/useOwnedState";
+import { TeamAccessPanel } from "../features/auth/TeamAccessPanel";
+import { InvitationAcceptancePanel } from "../features/auth/InvitationAcceptancePanel";
+import { ConsultationOpeningPanel } from "../features/dce/ConsultationOpeningPanel";
 import {CashSchedulePanel} from "../features/pricing/CashSchedulePanel";
 import type {CashPendingStore} from "../features/pricing/cashScheduleTypes";
 import {BuyerDocxIntentStore} from "../features/wizard/BuyerDocxIntentStore";
@@ -162,13 +166,10 @@ function App() {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [tenantId, setTenantId] = useState("");
-  const [cases, setCases] = useState<AssignedCase[]>([]);
-  const [actions, setActions] = useState<PatronAction[]>([]);
   const [decisionDossierSnapshot, setDecisionDossierSnapshot] = useState<{scope:string;value:PatronDecisionDossier}|null>(null);
   const initialDeepLink = readDeepLink(window.location.hash);
-  const [selectedCaseId, setSelectedCaseId] = useState(initialDeepLink.caseId);
+  const [requestedCaseId, setSelectedCaseId] = useState(initialDeepLink.caseId);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ tone: "success" | "error" | "warning"; text: string } | null>(null);
   const [showConnection, setShowConnection] = useState(false);
   const connectionDialogRef = useRef<HTMLFormElement | null>(null);
   const connectionReturnFocus = useRef<HTMLElement | null>(null);
@@ -207,11 +208,15 @@ function App() {
   const commitmentDecisionChanged=useCallback(()=>setDecisionReadVersion(value=>value+1),[]);
   const[analysisPendingIntents]=useState(()=>new AnalysisAssessmentPendingStore());
   const analysisIntentOwnerKey=businessReady&&currentActor?JSON.stringify([baseUrl,currentActor.identity_id,currentActor.tenant_slug,currentActor.actor_id,currentActor.actor_kind,currentActor.membership_state,currentActor.operational_profile]):"";
+  const caseReadOwnerKey=JSON.stringify([analysisIntentOwnerKey,sessionGeneration]);
+  const [cases,setCases] = useOwnedState<AssignedCase[]>(caseReadOwnerKey,[]);
+  const [actions,setActions] = useOwnedState<PatronAction[]>(caseReadOwnerKey,[]);
+  const [message,setMessage] = useOwnedState<{tone:"success"|"error"|"warning";text:string}|null>(caseReadOwnerKey,null);
+  const selectedCaseId = cases.some(item=>item.case_id===requestedCaseId) ? requestedCaseId : cases[0]?.case_id ?? "";
   const analysisIntentScope = JSON.stringify([analysisIntentOwnerKey, selectedCaseId]);
   const analysisPendingSnapshot = useSyncExternalStore(analysisPendingIntents.subscribe, analysisPendingIntents.getSnapshot);
   const dossierPendingSnapshot = useSyncExternalStore(analysisDossierPending.subscribe, analysisDossierPending.getSnapshot);
   const analysisActPending = [...analysisPendingSnapshot.keys()].some(key => JSON.parse(key)[0] === analysisIntentScope) || dossierPendingSnapshot.has(analysisIntentScope);
-  const caseReadOwnerKey=JSON.stringify([analysisIntentOwnerKey,sessionGeneration]);
   const caseReadOwnerRef=useRef(caseReadOwnerKey),caseReadSequence=useRef(0);
   useLayoutEffect(()=>{caseReadOwnerRef.current=caseReadOwnerKey;caseReadSequence.current++;},[caseReadOwnerKey]);
   const commitmentPending=useSyncExternalStore(commitmentPendingStore.subscribe,commitmentPendingStore.getSnapshot).get(JSON.stringify([analysisIntentOwnerKey,selectedCaseId]));
@@ -234,7 +239,7 @@ function App() {
   },[api,decisionReadVersion,businessReady,isPatron,selectedCaseId,dceReadingScopeKey,commitmentReadBlocked,setDecisionDossier]);
   useLayoutEffect(() => {
     setMessage(null);
-  }, [dceReadingScopeKey]);
+  }, [dceReadingScopeKey,setMessage]);
   const resolutionScopeKey = businessReady && currentActor && (
     currentActor.actor_kind === "PATRON_ADMIN" || currentActor.actor_kind === "COLLABORATEUR"
   ) ? JSON.stringify([baseUrl, sessionGeneration, currentActor.identity_id, currentActor.tenant_slug, currentActor.actor_id, currentActor.actor_kind, currentActor.operational_profile, currentActor.membership_state]) : "";
@@ -284,7 +289,7 @@ function App() {
     addEnterpriseCapabilityVersion,
     uploadEnterpriseDocument,
     verifyEnterpriseDocument,
-  } = useEnterpriseLibrary(api, setMessage);
+  } = useEnterpriseLibrary(api, setMessage, caseReadOwnerKey);
   const businessMethodProfile = useBusinessMethodProfile(
     api,
     setMessage,
@@ -358,7 +363,7 @@ function App() {
   const scenarioReading = usePricingScenarios(api, selectedCaseId, currentActor?.actor_kind === "PATRON_ADMIN" ? resolutionScopeKey : "", financialDraft.publishedReport);
   const cockpit = usePatronCockpit(api, setMessage, async (caseId) => {
     setSelectedCaseId(caseId);
-  });
+  },caseReadOwnerKey);
   const boamp = useBoampOpportunities(api, setMessage, async (result) => {
     if(!await refreshCases(result.case_id))throw Error("CASE_READ_REQUIRED");
     if(caseReadOwnerRef.current===caseReadOwnerKey)setActiveNav("review");
@@ -527,7 +532,7 @@ function App() {
     setMessage(null);
     setResumePending(lastConfirmedView.current !== null);
     setContextConfirmed(false);
-  }, [sessionExpired]);
+  }, [sessionExpired,setActions,setCases,setDecisionDossier,setMessage]);
 
   useEffect(() => {
     if (!businessReady) return;
@@ -541,7 +546,7 @@ function App() {
   // These effects are keyed to authenticated session, role and selected case. The hook APIs are
   // imperative callbacks recreated by feature hooks and must not trigger a fetch on every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [businessReady, isPatron]);
+  }, [businessReady, isPatron, caseReadOwnerKey]);
 
   useEffect(() => {
     if (!showConnection) return;
@@ -584,7 +589,7 @@ function App() {
       void refreshDecisionDossier(selectedCaseId);
     }
     if ((isPatron || isCollaborator) && selectedCase?.case_id === selectedCaseId && !dceOpening.pending && !dceOpening.busy) void dceKnowledge.loadReading(selectedCaseId);
-    void dceOpening.openSpace();
+    if (isPatron) void dceOpening.openSpace();
   // See the session/case keying rationale above; feature-hook commands are intentionally omitted.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCaseId, businessReady, isCollaborator, isPatron, dceReadingScopeKey,selectedDceVersion,selectedDceAvailability,commitmentReadBlocked]);
@@ -603,7 +608,7 @@ function App() {
       if(caseReadOwnerRef.current!==caseReadOwnerKey||sequence!==caseReadSequence.current)return false;
       if(preferredCaseId&&!result.some(item=>item.case_id===preferredCaseId))throw Error("Affaire reçue mais non retrouvée dans la lecture courante.");
       setCases(result);
-      const requestedCase = result.find((item) => item.case_id === (preferredCaseId??selectedCaseId));
+      const requestedCase = result.find((item) => item.case_id === (preferredCaseId??requestedCaseId));
       if (requestedCase) setSelectedCaseId(requestedCase.case_id);
       else if (!selectedCaseId && result[0]) setSelectedCaseId(result[0].case_id);
       else if (selectedCaseId && !requestedCase) setSelectedCaseId(result[0]?.case_id ?? "");
@@ -940,6 +945,7 @@ function App() {
             <button className="primary-button" type="submit">Se connecter <span>→</span></button>
           </form>
         )}
+        {!isRestoring && <InvitationAcceptancePanel key={baseUrl} api={api} />}
       </main>
     );
   }
@@ -990,7 +996,7 @@ function App() {
           <button className={`nav-item ${activeNav === "review" ? "active" : ""}`} onClick={() => navigateTo("review-section", "review")}><span className="nav-icon">◌</span>Revue</button>
           {isPatron && <button className={`nav-item ${activeNav === "opportunities" ? "active" : ""}`} onClick={() => navigateTo("boamp-section", "opportunities")}><span className="nav-icon">◎</span>Opportunités BOAMP</button>}
           <button className={`nav-item ${activeNav === "dce" ? "active" : ""}`} onClick={() => navigateTo("dce-knowledge-section", "dce")}><span className="nav-icon">⌕</span>Lecture DCE / RAG</button>
-          <button className={`nav-item ${activeNav === "dce-opening" ? "active" : ""}`} onClick={() => navigateTo("dce-opening-section", "dce-opening")}><span className="nav-icon">⤓</span>Espace DCE</button>
+          {isPatron && <button className={`nav-item ${activeNav === "dce-opening" ? "active" : ""}`} onClick={() => navigateTo("dce-opening-section", "dce-opening")}><span className="nav-icon">⤓</span>Espace DCE</button>}
           <button className={`nav-item ${activeNav === "wizard" ? "active" : ""}`} onClick={() => navigateTo("collaborator-wizard-section", "wizard")}><span className="nav-icon">⌁</span>Wizard collaborateur</button>
           {(isPatron || isCollaborator) && <button className={`nav-item ${activeNav === "partners" ? "active" : ""}`} onClick={() => navigateTo("partners-section", "partners")}><span className="nav-icon">⇄</span>Partenaires C09</button>}
           {isPatron && <button className={`nav-item ${activeNav === "library" ? "active" : ""}`} onClick={() => navigateTo("library-section", "library")}><span className="nav-icon">▤</span>Entreprise</button>}
@@ -1038,6 +1044,7 @@ function App() {
           </div>
         </section>
 
+        {isPatron && <TeamAccessPanel key={JSON.stringify([caseReadOwnerKey,selectedCase?.case_id,selectedCase?.aggregate_revision])} api={api} caseId={selectedCase?.case_id} caseRevision={selectedCase?.aggregate_revision} />}
         {isPatron && <CreateCasePanel onCreate={createCase} disabled={!businessReady} />}
 
         {isPatron && <div id="library-section">
@@ -1195,10 +1202,17 @@ function App() {
 
         <CaseAnalysisSummaryPanel key={JSON.stringify([dceReadingScopeKey,selectedCaseId,analysisVersion])} api={api} dossierPendingIntents={analysisDossierPending} pendingIntents={analysisPendingIntents} intentScope={JSON.stringify([analysisIntentOwnerKey,selectedCaseId])} sourceReadBlocked={dceOpening.pending || dceOpening.busy} allowed={analysisAllowed} caseId={selectedCaseId} dceVersionId={analysisVersion} summary={caseAnalysis.summary} loading={caseAnalysis.loading} error={caseAnalysis.error} onRefresh={() => void caseAnalysis.refresh()} />
 
-        <DceOpeningPanel
+        {currentActor?.actor_kind === "PATRON_ADMIN" && selectedCase && !selectedCase.consultation_id &&
+          <ConsultationOpeningPanel key={JSON.stringify([caseReadOwnerKey, selectedCase.case_id, selectedCase.aggregate_revision])}
+            api={api} caseId={selectedCase.case_id} caseRevision={selectedCase.aggregate_revision}
+            onLinked={() => refreshCases(selectedCase.case_id)} />}
+
+        {isPatron && <DceOpeningPanel
           selectedCase={selectedCase}
           canReplace={currentActor?.actor_kind === "PATRON_ADMIN"}
           pending={dceOpening.pending}
+          uploadRejected={dceOpening.uploadRejected}
+          onDismissRejectedUpload={dceOpening.dismissRejectedUpload}
           pendingVersionId={dceOpening.pendingVersionId}
           pendingPredecessorId={dceOpening.pendingPredecessorId}
           pendingPredecessorRevision={dceOpening.pendingPredecessorRevision}
@@ -1221,7 +1235,7 @@ function App() {
           onFileChange={dceOpening.setFile}
           onOpen={() => void dceOpening.openSpace()}
           onAdmit={() => void dceOpening.admitSelectedFile()}
-        />
+        />}
 
         {isAuthenticated && <MfaPanel api={api} setMessage={setMessage} onAuthenticationChanged={refreshActor} />}
         {isPatron && <PreparationReviewPanel api={api} setMessage={setMessage} ownerKey={analysisIntentOwnerKey} />}

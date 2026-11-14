@@ -9,6 +9,22 @@ import {
 } from "./runtimeConfig";
 
 describe("runtimeConfig", () => {
+  it.each(["http://localhost:5173", "http://127.0.0.1:5173", "http://[::1]:5173"])(
+    "uses the local page proxy for browser API and cookie continuity: %s",
+    (origin) => {
+      expect(resolveApiBaseUrl(undefined, "http:", origin)).toBe(origin);
+      expect(resolveApiBaseUrl("http://localhost:8000", "http:", origin)).toBe(
+        "http://localhost:8000",
+      );
+    },
+  );
+
+  it("keeps the local-only fallback for an unconfigured non-TLS remote page", () => {
+    expect(resolveApiBaseUrl(undefined, "http:", "http://untrusted.example.test")).toBe(
+      DEFAULT_API_BASE_URL,
+    );
+  });
+
   it("normalizes a valid API base URL without a trailing slash", () => {
     expect(normalizeApiBaseUrl(" https://api.example.test/// ")).toBe("https://api.example.test");
   });

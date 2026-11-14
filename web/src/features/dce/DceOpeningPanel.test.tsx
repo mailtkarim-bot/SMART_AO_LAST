@@ -223,3 +223,12 @@ it("permet de choisir plusieurs pièces pour une même version exacte",()=>{
 it("affiche le prédécesseur exact sans le présenter comme une nouvelle source",()=>{
  renderPanel({consultation,dceVersionMetadata:{...metadata,predecessor_dce_version_id:"predecessor-exact"}});expect(screen.getByText(/Prédécesseur : predecessor-exact/)).toBeVisible();
 });
+
+it("offers explicit termination only for a certain upload rejection", () => {
+  const end = vi.fn();
+  renderPanel({pending:true,uploadRejected:true,onDismissRejectedUpload:end});
+  expect(screen.getByRole("button", {name:/Réessayer le même acte/})).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", {name:"Terminer cette sélection refusée"}));
+  expect(end).toHaveBeenCalledOnce();
+  expect(screen.getByText(/Texte brut non admis/)).toBeVisible();
+});

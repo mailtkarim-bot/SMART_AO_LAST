@@ -30,6 +30,18 @@ class CreateCaseCommand(ApplicationCommand):
     origin_reference_id: UUID | None = None
 
 
+class LinkCaseConsultationCommand(ApplicationCommand):
+    """Declare the first consultation relationship without admitting any DCE."""
+
+    command_type = "LinkCaseConsultation"
+
+    case_id: UUID
+    consultation_id: UUID
+    consultation_revision: int = Field(ge=0)
+    expected_case_revision: int = Field(ge=0)
+    reason: str = Field(min_length=1, max_length=2_000)
+
+
 class LinkCaseDceVersionCommand(ApplicationCommand):
     """Attach one admitted, verified DCE version to its owning Case."""
 

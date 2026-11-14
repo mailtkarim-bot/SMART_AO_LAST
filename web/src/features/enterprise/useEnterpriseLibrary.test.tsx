@@ -88,7 +88,7 @@ function renderEnterpriseHook(
   api: EnterpriseApi,
   setMessage: Dispatch<SetStateAction<HookMessage | null>>,
 ) {
-  return renderHook(() => useEnterpriseLibrary(api as ApiClient, setMessage));
+  return renderHook(() => useEnterpriseLibrary(api as ApiClient, setMessage,"test-owner"));
 }
 
 describe("useEnterpriseLibrary", () => {
@@ -289,4 +289,15 @@ describe("useEnterpriseLibrary", () => {
       text: "Pièce rejetée humainement et journalisée.",
     });
   });
+});
+
+it("clears the company and private form before a new owner's read and ignores an old response",async()=>{
+ let complete!: (value:EnterpriseCompany)=>void;
+ const api={getEnterpriseCompany:vi.fn().mockResolvedValueOnce(company()).mockImplementationOnce(()=>new Promise(r=>{complete=r;})),listEnterpriseCapabilities:vi.fn().mockResolvedValue({capabilities:[capability()]})};
+ const setMessage=vi.fn();const {result,rerender}=renderHook(({owner})=>useEnterpriseLibrary(api as unknown as ApiClient,setMessage,owner),{initialProps:{owner:"A"}});
+ await act(async()=>{await result.current.refreshEnterpriseCompany();});
+ act(()=>result.current.setEnterpriseCompanyForm({...result.current.enterpriseCompanyForm,legal_name:"PRIVATE_FORM_A"}));
+ let request!:Promise<void>;act(()=>{request=result.current.refreshEnterpriseCompany();});
+ rerender({owner:"B"});expect(result.current.enterpriseCompany).toBeNull();expect(result.current.enterpriseCapabilities).toEqual([]);expect(result.current.enterpriseCompanyForm.legal_name).toBe("");
+ await act(async()=>{complete(company());await request;});expect(result.current.enterpriseCompany).toBeNull();expect(api.listEnterpriseCapabilities).toHaveBeenCalledOnce();
 });

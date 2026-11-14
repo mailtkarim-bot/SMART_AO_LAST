@@ -202,6 +202,7 @@ from app.interfaces.http.routes.preparation_transmission import (
     build_preparation_transmission_router,
 )
 from app.interfaces.http.routes.shared_resources import build_shared_resource_router
+from app.modules.case.application.link_consultation_handler import LinkCaseConsultationHandler
 from app.modules.case.application.link_dce_version_handler import LinkCaseDceVersionHandler
 from app.modules.case.application.regulatory_profile import RegulatoryProfileService
 from app.modules.case.application.regulatory_profile_handler import (
@@ -723,6 +724,7 @@ class AppRuntime:
                 consultation_reader_factory=SqlAlchemyConsultationRepository,
             ),
             "LinkCaseDceVersion": LinkCaseDceVersionHandler(),
+            "LinkCaseConsultation": LinkCaseConsultationHandler(),
             **regulatory_profile_handlers(),
             "RecordAnalysisAssessment": RecordAnalysisAssessmentHandler(),
             "RecordAnalysisDossier": RecordAnalysisDossierHandler(session_factory),
@@ -1019,6 +1021,47 @@ class AppRuntime:
                 ConsultationRecord.id == consultation_id
             )
             return session.scalar(statement)
+
+    def list_unlinked_consultations(
+        self, *, tenant_id: UUID, actor_id: UUID
+    ) -> list[dict[str, object]]:
+        from app.modules.dce.infrastructure.models.consultation import ConsultationRecord
+
+        with self.session_factory() as session:
+            linked = (
+                sa.select(CaseRecord.id)
+                .where(
+                    CaseRecord.tenant_id == tenant_id,
+                    CaseRecord.consultation_id == ConsultationRecord.id,
+                )
+                .exists()
+            )
+            rows = session.scalars(
+                sa.select(ConsultationRecord)
+                .where(
+                    ConsultationRecord.tenant_id == tenant_id,
+                    ConsultationRecord.created_by_actor_id == actor_id,
+                    ConsultationRecord.lifecycle == "OPEN",
+                    ~linked,
+                )
+                .order_by(ConsultationRecord.created_at.desc(), ConsultationRecord.id)
+                .limit(50)
+            ).all()
+            return [
+                {
+                    key: getattr(row, key)
+                    for key in (
+                        "id",
+                        "aggregate_revision",
+                        "buyer_legal_name",
+                        "object_label",
+                        "external_reference",
+                        "source_reference",
+                        "source_received_at",
+                    )
+                }
+                for row in rows
+            ]
 
     def get_consultation_projection(
         self,

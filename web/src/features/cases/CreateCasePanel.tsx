@@ -30,6 +30,7 @@ const initialForm: CreateCaseInput = {
   variant_reference: "",
   scope_justification: "",
   origin_kind: "MANUAL",
+  origin_rationale: "",
 };
 
 export function CreateCasePanel({ onCreate, disabled = false }: Props) {
@@ -37,6 +38,9 @@ export function CreateCasePanel({ onCreate, disabled = false }: Props) {
   const [lotText, setLotText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submissionState, setSubmissionState] = useState<"idle" | "unknown">("idle");
+  const [formError, setFormError] = useState<string | null>(null);
+  const usesLots = form.scope_kind === "SINGLE_LOT" || form.scope_kind === "MULTI_LOT";
+  const usesJustification = form.scope_kind === "MULTI_LOT" || form.scope_kind === "CUSTOM";
   const pendingCommand = useRef<{
     signature: string;
     command_id: string;
@@ -46,7 +50,17 @@ export function CreateCasePanel({ onCreate, disabled = false }: Props) {
 
   function update<K extends keyof CreateCaseInput>(key: K, value: CreateCaseInput[K]) {
     setSubmissionState("idle");
+    setFormError(null);
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function changeScope(kind: CreateCaseInput["scope_kind"]) {
+    setSubmissionState("idle");
+    setFormError(null);
+    setLotText("");
+    setForm((current) => ({
+      ...current, scope_kind: kind, tranche_reference: "", variant_reference: "", scope_justification: "",
+    }));
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -56,14 +70,27 @@ export function CreateCasePanel({ onCreate, disabled = false }: Props) {
       .map((value) => value.trim())
       .filter(Boolean);
     setSubmissionState("idle");
+    if (form.scope_kind === "SINGLE_LOT" && lots.length !== 1) {
+      setFormError("Un lot unique exige exactement un lot. Choisissez « Lots multiples » pour un regroupement sourcé.");
+      return;
+    }
+    if (form.scope_kind === "MULTI_LOT" && lots.length < 2) {
+      setFormError("Déclarez au moins deux lots pour un regroupement sourcé.");
+      return;
+    }
+    if (!form.origin_rationale?.trim()) {
+      setFormError("Renseignez le motif de création manuelle de cette Affaire.");
+      return;
+    }
     const normalized = {
       ...form,
       title: form.title.trim(),
       object_description: form.object_description.trim(),
-      lot_numbers: lots,
-      tranche_reference: form.tranche_reference?.trim() || undefined,
-      variant_reference: form.variant_reference?.trim() || undefined,
-      scope_justification: form.scope_justification?.trim() || undefined,
+      lot_numbers: usesLots ? lots : [],
+      tranche_reference: form.scope_kind === "TRANCHE" ? form.tranche_reference?.trim() || undefined : undefined,
+      variant_reference: form.scope_kind === "VARIANT" ? form.variant_reference?.trim() || undefined : undefined,
+      scope_justification: usesJustification ? form.scope_justification?.trim() || undefined : undefined,
+      origin_rationale: form.origin_rationale.trim(),
     };
     const signature = JSON.stringify(normalized);
     if (pendingCommand.current?.signature !== signature) {
@@ -135,43 +162,48 @@ export function CreateCasePanel({ onCreate, disabled = false }: Props) {
           <span>Type de périmètre</span>
           <select
             value={form.scope_kind}
-            onChange={(event) => update("scope_kind", event.target.value as CreateCaseInput["scope_kind"])}
+            onChange={(event) => changeScope(event.target.value as CreateCaseInput["scope_kind"])}
           >
             {scopeOptions.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
         </label>
-        <label>
-          <span>Numéros de lots</span>
+        <p className="form-wide section-note">Un changement de type demande de renseigner ses nouvelles références ; aucun lot n’est choisi automatiquement.</p>
+        {usesLots && <label>
+          <span>{form.scope_kind === "SINGLE_LOT" ? "Numéro du lot" : "Numéros de lots"}</span>
           <input
+            required
             value={lotText}
             onChange={(event) => {
               setSubmissionState("idle");
+              setFormError(null);
               setLotText(event.target.value);
             }}
-            placeholder="01, 02A, 04"
+            placeholder={form.scope_kind === "SINGLE_LOT" ? "01" : "01, 02A, 04"}
           />
-          <small>Séparez les lots par des virgules.</small>
-        </label>
-        <label>
+          {form.scope_kind === "MULTI_LOT" && <small>Séparez les lots par des virgules.</small>}
+        </label>}
+        {form.scope_kind === "TRANCHE" && <label>
           <span>Référence tranche</span>
           <input
+            required
             maxLength={240}
             value={form.tranche_reference ?? ""}
             onChange={(event) => update("tranche_reference", event.target.value)}
-            placeholder="Optionnel"
+            placeholder="Ex. Tranche ferme"
           />
-        </label>
-        <label>
+        </label>}
+        {form.scope_kind === "VARIANT" && <label>
           <span>Référence variante</span>
           <input
+            required
             maxLength={240}
             value={form.variant_reference ?? ""}
             onChange={(event) => update("variant_reference", event.target.value)}
-            placeholder="Optionnel"
+            placeholder="Ex. Variante V1"
           />
-        </label>
+        </label>}
         <label>
           <span>Origine</span>
           <select
@@ -184,15 +216,28 @@ export function CreateCasePanel({ onCreate, disabled = false }: Props) {
           </select>
         </label>
         <label className="form-wide">
-          <span>Justification du périmètre</span>
+          <span>Motif de création manuelle</span>
           <textarea
+            required
+            maxLength={2_000}
+            rows={3}
+            value={form.origin_rationale ?? ""}
+            onChange={(event) => update("origin_rationale", event.target.value)}
+            placeholder="Pourquoi ouvrez-vous cette Affaire à partir des informations connues ?"
+          />
+        </label>
+        {usesJustification && <label className="form-wide">
+          <span>Justification sourcée du périmètre</span>
+          <textarea
+            required
             maxLength={2_000}
             rows={3}
             value={form.scope_justification ?? ""}
             onChange={(event) => update("scope_justification", event.target.value)}
-            placeholder="Optionnel : hypothèses, exclusions ou points à confirmer."
+            placeholder="Référence et motif du regroupement ou du périmètre personnalisé."
           />
-        </label>
+        </label>}
+        {formError && <p className="form-wide form-status" role="alert">{formError}</p>}
         <div className="form-actions form-wide">
           <button className="primary-button" type="submit" disabled={disabled || submitting}>
             {submitting

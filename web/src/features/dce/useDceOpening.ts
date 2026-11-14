@@ -21,6 +21,7 @@ type Intent = {
   link: LinkCaseDceVersionInput;
   admitted?: Awaited<ReturnType<ApiClient["registerDceVersion"]>>;
   linked?: boolean;
+  uploadRejected?: boolean;
 };
 async function sha256Hex(data: BufferSource) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data))).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -94,14 +95,13 @@ export function useDceOpening(api: ApiClient, setMessage: SetMessage, selectedCa
     if (pending || sending.current.has(caseKey)) return;
     if (!selectedCase?.consultation_id) {
       setSnapshot(null);
-      if (selectedCase) setMessage({ tone: "warning", text: "Cette affaire n'est liée à aucune consultation. Aucune action possible." });
       return;
     }
     await load(selectedCase);
   }
 
   async function admitSelectedFile() {
-    if (sending.current.has(caseKey)) return;
+    if (sending.current.has(caseKey) || pending?.uploadRejected) return;
     if (!pending && (!selectedCase?.consultation_id || !file || !current)) {
       setMessage({ tone: "warning", text: !selectedCase?.consultation_id ? "Cette affaire n'est liée à aucune consultation. Aucune action possible." : !file ? "Sélectionnez un document DCE à admettre." : "Ouvrez l'espace DCE avant d'admettre un document." });
       return;
@@ -146,7 +146,15 @@ export function useDceOpening(api: ApiClient, setMessage: SetMessage, selectedCa
         if (!owned()) return;
         if (!source.upload) {
           setStep("UPLOADING");
-          const uploaded = await api.uploadDceStagedObjectContent(source.preparation.staging.storage_object_id, source.preparation.idempotency_key, source.file);
+          let uploaded;
+          try {
+            uploaded = await api.uploadDceStagedObjectContent(source.preparation.staging.storage_object_id, source.preparation.idempotency_key, source.file);
+          } catch (error) {
+            if (error instanceof Error && (error as Error & {status?:number}).status === 422 && (error as Error & {detail?:string}).detail === "UPLOAD_REJECTED") {
+              intent.uploadRejected = true; store({ ...intent });
+            }
+            throw error;
+          }
           if (uploaded.state !== "CLEAN" || uploaded.storage_object_id !== source.preparation.staging.storage_object_id) throw new Error("UNKNOWN : reçu de transfert discordant.");
           source.upload = uploaded; store({ ...intent });
         }
@@ -191,6 +199,13 @@ export function useDceOpening(api: ApiClient, setMessage: SetMessage, selectedCa
     step: busyKey === caseKey ? step : "IDLE" as DceOpeningStep,
     setSourceChannel, setFile, setFiles, openSpace, admitSelectedFile,
     pending: Boolean(pending),
+    uploadRejected: Boolean(pending?.uploadRejected),
+    dismissRejectedUpload: () => {
+      if (!pending?.uploadRejected || pending.admitted || sending.current.has(caseKey)) return;
+      // Only the local selection ends; server rejection and staging history remain intact.
+      store(null); setSnapshot(null); setFileEntry({key:caseKey,files:[],selection:0});
+      setMessage({tone:"warning",text:"Sélection refusée terminée explicitement ; rejet conservé côté serveur. Rouvrez l’espace et choisissez des pièces dans les formats admis."});
+    },
     pendingVersionId: pending?.admission.dce_version_id,
     pendingPredecessorId: pending?.admission.predecessor_dce_version_id,
     pendingPredecessorRevision: pending?.admission.expected_predecessor_revision,

@@ -30,8 +30,9 @@ from app.platform.security.bootstrap import (
     PasswordCredentialHasher,
 )
 from app.platform.security.capabilities import Capability
-from app.platform.security.context import ActorContext, DataClassification
+from app.platform.security.context import ActorContext, DataClassification, OperationalProfile
 from app.platform.security.models import (
+    CaseAssignmentRecord,
     IdentityRecord,
     PasswordCredentialRecord,
     TenantInvitationRecord,
@@ -87,8 +88,13 @@ class InvitationService:
         self._password_hasher = password_hasher or Argon2idPasswordCredentialHasher()
         self._password_verifier = password_verifier or Argon2idPasswordVerifier()
 
-    def issue(self, *, actor: ActorContext, email: str) -> InvitationIssueResult:
+    def issue(
+        self, *, actor: ActorContext, email: str, operational_profile: str | None = None
+    ) -> InvitationIssueResult:
         self._authorize(actor=actor, resource_id=actor.tenant_id)
+        profile = (
+            OperationalProfile(operational_profile) if operational_profile is not None else None
+        )
         normalized_email = _normalize_email(email)
         now = self._clock.now()
         invitation_id = uuid4()
@@ -127,6 +133,7 @@ class InvitationService:
                     tenant_id=actor.tenant_id,
                     identity_id=identity.id,
                     role="COLLABORATEUR",
+                    operational_profile=profile.value if profile is not None else None,
                     state="INVITED",
                     activated_at=None,
                     revoked_at=None,
@@ -154,6 +161,95 @@ class InvitationService:
             token=token,
             expires_at=now + _INVITATION_TTL,
         )
+
+    def list_members(
+        self, *, actor: ActorContext, case_id: UUID | None = None
+    ) -> list[dict[str, object]]:
+        self._authorize(actor=actor, resource_id=actor.tenant_id)
+        with self._session_factory() as session:
+            if case_id is not None:
+                from app.modules.case.infrastructure.models.case import CaseRecord
+
+                case = session.scalar(
+                    sa.select(CaseRecord.id).where(
+                        CaseRecord.tenant_id == actor.tenant_id, CaseRecord.id == case_id
+                    )
+                )
+                if case is None:
+                    raise InvitationUnavailableError("NOT_FOUND_OR_FORBIDDEN")
+                decision = self._policy.authorize(
+                    context=actor,
+                    request=AuthorizationRequest(
+                        action=Capability.ASSIGNMENT_MANAGE,
+                        resource=AuthorizationResource(
+                            resource_type="CASE",
+                            resource_id=case_id,
+                            tenant_id=actor.tenant_id,
+                            classification=DataClassification.INTERNAL_OPERATIONAL,
+                            case_id=case_id,
+                        ),
+                        mfa_required=True,
+                        evaluated_at=self._clock.now(),
+                    ),
+                )
+                if not decision.allowed:
+                    raise PermissionError(decision.code)
+            rows = session.execute(
+                sa.select(
+                    TenantMembershipRecord, IdentityRecord.email_normalized, TenantInvitationRecord
+                )
+                .join(IdentityRecord, IdentityRecord.id == TenantMembershipRecord.identity_id)
+                .outerjoin(
+                    TenantInvitationRecord,
+                    sa.and_(
+                        TenantInvitationRecord.tenant_id == TenantMembershipRecord.tenant_id,
+                        TenantInvitationRecord.membership_id == TenantMembershipRecord.id,
+                    ),
+                )
+                .where(
+                    TenantMembershipRecord.tenant_id == actor.tenant_id,
+                    TenantMembershipRecord.role == "COLLABORATEUR",
+                )
+                .order_by(TenantMembershipRecord.created_at.desc(), TenantMembershipRecord.id)
+                .limit(50)
+            ).all()
+            assignments = (
+                {}
+                if case_id is None
+                else {
+                    record.membership_id: dict(
+                        assignment_id=record.id,
+                        aggregate_revision=record.aggregate_revision,
+                        state=record.state,
+                        starts_at=record.starts_at,
+                        ends_at=record.ends_at,
+                        scope_actions=list(record.scope_actions_json),
+                        scope_classifications=list(record.scope_classifications_json),
+                    )
+                    for record in session.scalars(
+                        sa.select(CaseAssignmentRecord).where(
+                            CaseAssignmentRecord.tenant_id == actor.tenant_id,
+                            CaseAssignmentRecord.case_id == case_id,
+                            CaseAssignmentRecord.membership_id.in_(
+                                [member.id for member, _, _ in rows]
+                            ),
+                            CaseAssignmentRecord.state.in_(("ACTIVE", "SUSPENDED")),
+                        )
+                    )
+                }
+            )
+            return [
+                dict(
+                    membership_id=member.id,
+                    assignment=assignments.get(member.id),
+                    email=email,
+                    operational_profile=member.operational_profile,
+                    membership_state=member.state,
+                    invitation_id=invitation.id if invitation else None,
+                    invitation_expires_at=invitation.expires_at if invitation else None,
+                )
+                for member, email, invitation in rows
+            ]
 
     def reissue(
         self,

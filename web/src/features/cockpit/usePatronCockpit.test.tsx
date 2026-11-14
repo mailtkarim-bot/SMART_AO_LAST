@@ -51,7 +51,7 @@ function renderCockpitHook(
   setMessage: Dispatch<SetStateAction<HookMessage | null>>,
   onCaseSelected: (caseId: string) => Promise<void> = vi.fn().mockResolvedValue(undefined),
 ) {
-  return renderHook(() => usePatronCockpit(api as ApiClient, setMessage, onCaseSelected));
+  return renderHook(() => usePatronCockpit(api as ApiClient, setMessage, onCaseSelected,"test-owner"));
 }
 
 describe("usePatronCockpit", () => {
@@ -146,4 +146,14 @@ describe("usePatronCockpit", () => {
       text: "assignments unavailable",
     });
   });
+});
+
+it("does not retain another owner's assignment or load its late details",async()=>{
+ let complete!:(value:{items:PatronAssignment[]})=>void;
+ const api={listPatronAssignments:vi.fn().mockResolvedValueOnce({items:[assignment()]}).mockImplementationOnce(()=>new Promise(r=>{complete=r;})),getAssignmentJournal:vi.fn().mockResolvedValue({items:[]}),getAssignmentInteractions:vi.fn().mockResolvedValue(interactions())};
+ const {result,rerender}=renderHook(({owner})=>usePatronCockpit(api as unknown as ApiClient,vi.fn(),vi.fn(),owner),{initialProps:{owner:"A"}});
+ await act(async()=>{await result.current.refreshAssignments();});expect(result.current.assignments).toHaveLength(1);
+ let request!:Promise<void>;act(()=>{request=result.current.refreshAssignments();});
+ rerender({owner:"B"});expect(result.current.assignments).toEqual([]);expect(result.current.selectedAssignmentId).toBe("");expect(result.current.interactions).toBeNull();
+ await act(async()=>{complete({items:[assignment("old-2")]});await request;});expect(result.current.assignments).toEqual([]);expect(api.getAssignmentJournal).toHaveBeenCalledOnce();
 });

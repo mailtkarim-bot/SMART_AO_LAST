@@ -123,6 +123,7 @@ def test_invitation_is_nominative_reissued_expiring_and_non_disclosing(
         json={"email": "  Collaborateur@Example.Test "},
     )
     assert issued.status_code == 201
+    assert issued.headers["cache-control"] == "no-store"
     first = issued.json()
     assert set(first) == {"invitation_id", "token", "expires_at"}
 
@@ -310,3 +311,129 @@ def test_invitation_acceptance_is_one_time_activates_identity_and_stays_before_m
         json={"token": "unknown-token", "password": "short"},  # pragma: allowlist secret
     )
     assert invalid_password.status_code == 404
+
+
+@pytest.mark.parametrize("profile", ["RESPONSABLE", "EXPERT"])
+def test_patron_explicitly_invites_a_profile_and_lists_only_own_members_without_secrets(
+    session_factory, monkeypatch, profile
+):
+    now = datetime(2026, 11, 13, 12, tzinfo=UTC)
+    tenant, other = uuid4(), uuid4()
+    with session_factory.begin() as s:
+        s.add_all(
+            [
+                TenantRecord(id=tenant, slug="own-" + tenant.hex, lifecycle="ACTIVE"),
+                TenantRecord(id=other, slug="foreign-" + other.hex, lifecycle="ACTIVE"),
+            ]
+        )
+    actor = [_actor(tenant_id=tenant, now=now)]
+    service = InvitationService(
+        session_factory=session_factory, policy=AuthorizationPolicy(), clock=MutableClock(now)
+    )
+    client = _client(service=service, actor_ref=actor, monkeypatch=monkeypatch)
+    issued = client.post(
+        "/api/v1/patron/invitations",
+        json={"email": "invitee@synthetic.invalid", "operational_profile": profile},
+    )
+    assert issued.status_code == 201, issued.text
+    foreign = service.issue(
+        actor=_actor(tenant_id=other, now=now), email="foreign@synthetic.invalid"
+    )
+    members = client.get("/api/v1/patron/members")
+    assert members.status_code == 200 and members.headers["cache-control"] == "no-store"
+    body = members.json()
+    assert body["coverage"] == "PARTIAL" and len(body["items"]) == 1
+    item = body["items"][0]
+    assert item["operational_profile"] == profile and item["membership_state"] == "INVITED"
+    assert set(item) == {
+        "membership_id",
+        "assignment",
+        "email",
+        "operational_profile",
+        "membership_state",
+        "invitation_id",
+        "invitation_expires_at",
+    }
+    assert (
+        "foreign@" not in members.text
+        and issued.json()["token"] not in members.text
+        and foreign.token not in members.text
+    )
+    with session_factory() as s:
+        member = s.get(TenantMembershipRecord, item["membership_id"])
+        assert member.role == "COLLABORATEUR" and member.operational_profile == profile
+    actor[0] = replace(
+        actor[0],
+        actor_kind=ActorKind.COLLABORATEUR,
+        capabilities=capabilities_for(ActorKind.COLLABORATEUR),
+    )
+    assert client.get("/api/v1/patron/members").status_code == 403
+
+
+def test_invitation_refuses_unknown_or_patron_operational_profiles(session_factory, monkeypatch):
+    now = datetime(2026, 11, 13, 12, tzinfo=UTC)
+    tenant = uuid4()
+    with session_factory.begin() as s:
+        s.add(TenantRecord(id=tenant, slug=tenant.hex, lifecycle="ACTIVE"))
+    service = InvitationService(
+        session_factory=session_factory, policy=AuthorizationPolicy(), clock=MutableClock(now)
+    )
+    client = _client(
+        service=service, actor_ref=[_actor(tenant_id=tenant, now=now)], monkeypatch=monkeypatch
+    )
+    for profile in ["PATRON_ADMIN", "CONDUCTEUR", ""]:
+        assert (
+            client.post(
+                "/api/v1/patron/invitations",
+                json={"email": "invitee@synthetic.invalid", "operational_profile": profile},
+            ).status_code
+            == 422
+        )
+    with session_factory() as s:
+        assert not list(s.scalars(sa.select(TenantMembershipRecord)))
+
+
+def test_member_team_read_resolves_exact_case_assignment_without_cross_tenant_or_implicit_write(
+    session_factory, monkeypatch
+):
+    from app.platform.security.models import CaseAssignmentRecord
+
+    from tests.application.test_patron_assignment_management import (
+        NOW,
+        _command,
+        _seed_case_and_memberships,
+        _service,
+    )
+
+    actor, case_id, member_id = _seed_case_and_memberships(session_factory)
+    command = _command(case_id, member_id)
+    _service(session_factory).create(actor=actor, command=command, now=NOW)
+    foreign, foreign_case, foreign_member = _seed_case_and_memberships(session_factory)
+    service = InvitationService(
+        session_factory=session_factory, policy=AuthorizationPolicy(), clock=MutableClock(NOW)
+    )
+    actor_ref = [actor]
+    client = _client(service=service, actor_ref=actor_ref, monkeypatch=monkeypatch)
+    response = client.get("/api/v1/patron/members", params={"case_id": str(case_id)})
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body["case_id"] == str(case_id) and len(body["items"]) == 1
+    current = body["items"][0]["assignment"]
+    assert (
+        current["assignment_id"] == str(command.assignment_id)
+        and current["aggregate_revision"] == 0
+    )
+    assert current["scope_actions"] == command.scope_actions and current[
+        "scope_classifications"
+    ] == ["INTERNAL_OPERATIONAL"]
+    assert str(foreign_member) not in response.text
+    assert (
+        client.get("/api/v1/patron/members", params={"case_id": str(foreign_case)}).status_code
+        == 404
+    )
+    assert client.get("/api/v1/patron/members").json()["items"][0]["assignment"] is None
+    with session_factory() as s:
+        record = s.get(CaseAssignmentRecord, command.assignment_id)
+        assert record is not None and record.aggregate_revision == 0
+    actor_ref[0] = replace(actor, mfa_verified_at=NOW - timedelta(hours=1))
+    assert client.get("/api/v1/patron/members", params={"case_id": str(case_id)}).status_code == 403

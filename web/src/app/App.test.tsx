@@ -180,6 +180,35 @@ describe("App readiness integration", () => {
     overridesRef.current = {};
   });
 
+  it("keeps collaborators on case-scoped DCE reads without calling the patron consultation root",async()=>{
+    authRoleRef.current="COLLABORATEUR";authProfileRef.current="RESPONSABLE";
+    const getConsultation=vi.fn().mockRejectedValue(new Error("FORBIDDEN"));
+    overridesRef.current={...baseOverrides(),listAssignedCases:async()=>[{...CASE,consultation_id:"consultation-1",applicable_dce_version_id:"version-1"}],getConsultation};
+    await renderApp();
+    expect(getConsultation).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button",{name:/Espace DCE/})).toBeNull();
+    expect(screen.queryByRole("heading",{name:"Espace DCE"})).toBeNull();
+    expect(screen.getByRole("heading",{name:"Comprendre le dossier"})).toBeVisible();
+  });
+
+  it.each(["COLLABORATEUR", "OTHER_TENANT"])("hides previously loaded cases before the new %s collection has returned", async (target) => {
+    overridesRef.current = baseOverrides();
+    const view = await renderApp();
+    expect(document.body).toHaveTextContent(CASE.work_label);
+    let finish!: (items: AssignedCase[]) => void;
+    const pending = new Promise<AssignedCase[]>(resolve => { finish = resolve; });
+    overridesRef.current = {...baseOverrides(),listAssignedCases: () => pending};
+    if (target === "COLLABORATEUR") {authRoleRef.current="COLLABORATEUR";authProfileRef.current="RESPONSABLE";}
+    else authTenantRef.current="other-tenant";
+    authSessionGenerationRef.current++;
+    view.rerender(<App />);
+    const confirmation=screen.queryByRole("button",{name:"Confirmer et continuer"});
+    if(confirmation)fireEvent.click(confirmation);
+    expect(document.body).not.toHaveTextContent(CASE.work_label);
+    await act(async()=>finish([]));
+    expect(document.body).not.toHaveTextContent(CASE.work_label);
+  });
+
   it("masque une synthèse V1 mise en cache dès que l’admission devient UNKNOWN",async()=>{
     Object.defineProperty(HTMLElement.prototype,"scrollIntoView",{configurable:true,value:vi.fn()});
     let pending=false;
@@ -852,6 +881,8 @@ describe("App readiness integration", () => {
 
     fireEvent.change(screen.getByLabelText("Titre de l’affaire"), { target: { value: "Première Affaire" } });
     fireEvent.change(screen.getByLabelText("Objet et description"), { target: { value: "Travaux de réhabilitation" } });
+    fireEvent.change(screen.getByLabelText("Motif de création manuelle"), { target: { value: "Ouverture déclarée pour étude synthétique" } });
+    fireEvent.change(screen.getByLabelText("Numéro du lot"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: /Créer l’affaire/ }));
 
     await waitFor(() => expect(createCase).toHaveBeenCalledOnce());
@@ -887,6 +918,8 @@ describe("App readiness integration", () => {
     await renderApp();
     fireEvent.change(screen.getByLabelText("Titre de l’affaire"), { target: { value: "Première Affaire" } });
     fireEvent.change(screen.getByLabelText("Objet et description"), { target: { value: "Travaux" } });
+    fireEvent.change(screen.getByLabelText("Motif de création manuelle"), { target: { value: "Ouverture déclarée pour étude synthétique" } });
+    fireEvent.change(screen.getByLabelText("Numéro du lot"), { target: { value: "1" } });
 
     fireEvent.click(screen.getByRole("button", { name: /Créer l’affaire/ }));
     expect(await screen.findByText("Réponse perdue")).toBeVisible();
@@ -942,7 +975,7 @@ describe("App error visibility", () => {
     expect(
       await screen.findByText(/Les scénarios privés sont indisponibles/, {}, { timeout: 3000 }),
     ).toBeVisible();
-    expect(screen.getByRole("alert")).toHaveTextContent("Les scénarios privés sont indisponibles");
+    expect(screen.getAllByRole("alert").some(node => node.textContent?.includes("Les scénarios privés sont indisponibles"))).toBe(true);
   });
 
   it("affiche une erreur visible quand le dossier de décision échoue hors 404", async () => {

@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.dce.application.commands import (
+    MAX_ASSIGNMENT_SCOPE_ACTIONS,
     AcknowledgeAssignmentCommand,
     AddFinancialReportLineCommand,
     AmendCaseAssignmentScopeCommand,
@@ -648,7 +649,9 @@ class FinancialReportDraftCreationResponse(PublicResponseModel):
 class PatronAssignmentScopeRequest(PublicRequestModel):
     """Closed operational scope intentionally excluding all pricing and decision actions."""
 
-    scope_actions: list[AssignmentScopeAction] = Field(min_length=1, max_length=8)
+    scope_actions: list[AssignmentScopeAction] = Field(
+        min_length=1, max_length=MAX_ASSIGNMENT_SCOPE_ACTIONS
+    )
     scope_classifications: list[AssignmentScopeClassification] = Field(min_length=1, max_length=1)
 
     @model_validator(mode="after")

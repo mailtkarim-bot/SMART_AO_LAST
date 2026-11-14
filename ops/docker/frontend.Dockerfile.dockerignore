@@ -3,3 +3,15 @@ backend/
 docs/
 web/node_modules/
 web/dist/
+.venv/
+.git/
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.codex/
+.serena/
+.aws/
+.local-proofs/
+.env
+.env.*

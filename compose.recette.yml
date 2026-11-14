@@ -1,0 +1,83 @@
+# Local synthetic R1 installation. Apply after docker-compose.yml via the launcher.
+x-recipe-labels: &recipe-labels
+  com.smartao.recipe_id: ${SMART_AO_RECIPE_ID:?}
+
+services:
+  postgres:
+    labels: *recipe-labels
+    ports: !override
+      - "127.0.0.1:55448:5432"
+  migrate:
+    image: ${SMART_AO_RECIPE_PROJECT:?}-backend
+    labels: *recipe-labels
+  backend:
+    image: ${SMART_AO_RECIPE_PROJECT:?}-backend
+    labels: *recipe-labels
+    ports: !override []
+    environment:
+      SMART_AO_MFA_ENABLED: "1"
+      SMART_AO_TOTP_ENCRYPTION_KEY: ${SMART_AO_TOTP_ENCRYPTION_KEY:?}
+      SMART_AO_TOTP_ISSUER: SMART_AO_RECETTE_R1
+      SMART_AO_BOAMP_ENABLED: "0"
+      SMART_AO_INSEE_ENABLED: "0"
+      SMART_AO_SMTP_ENABLED: "0"
+      SMART_AO_OBJECT_STORAGE_ENABLED: "0"
+      SMART_AO_RAG_ENABLED: "0"
+      SMART_AO_RAG_INDEXING_ENABLED: "0"
+      SMART_AO_ADVANCED_EXTRACTION_ENABLED: "0"
+  dce-retention-worker:
+    image: ${SMART_AO_RECIPE_PROJECT:?}-backend
+    labels: *recipe-labels
+  dce-processing-worker:
+    image: ${SMART_AO_RECIPE_PROJECT:?}-backend
+    labels: *recipe-labels
+    command: [python, -m, app.workers.dce_processing]
+    restart: unless-stopped
+    environment:
+      SMART_AO_DATABASE_URL: ${SMART_AO_DATABASE_URL:?}
+      SMART_AO_DCE_QUARANTINE_ROOT: /var/lib/smart_ao/dce-quarantine
+      SMART_AO_ADVANCED_EXTRACTION_ENABLED: "0"
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - dce_quarantine:/var/lib/smart_ao/dce-quarantine:ro
+    security_opt:
+      - no-new-privileges:true
+  clamav:
+    labels: *recipe-labels
+  frontend:
+    image: ${SMART_AO_RECIPE_PROJECT:?}-frontend
+    labels: *recipe-labels
+    build:
+      context: .
+      dockerfile: ops/docker/frontend.Dockerfile
+    ports:
+      - "127.0.0.1:5174:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+  bootstrap:
+    profiles: [setup]
+    image: ${SMART_AO_RECIPE_PROJECT:?}-backend
+    labels: *recipe-labels
+    user: "${SMART_AO_RECIPE_UID:?}:${SMART_AO_RECIPE_GID:?}"
+    command: [python, /recette/local_acceptance.py, --bootstrap-only]
+    environment:
+      SMART_AO_RECIPE_MODE: LOCAL_SYNTHETIC_R1
+      SMART_AO_DATABASE_URL: ${SMART_AO_DATABASE_URL:?}
+    volumes:
+      - ./scripts/local_acceptance.py:/recette/local_acceptance.py:ro
+      - ${SMART_AO_RECIPE_STATE_DIR:?}/profile.json:/recette/profile.json:ro
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres_data:
+    labels: *recipe-labels
+  dce_quarantine:
+    labels: *recipe-labels
+  clamav_database:
+    labels: *recipe-labels
