@@ -31,6 +31,8 @@ from app.modules.membership.application.financial_report_publication import (
 )
 from app.modules.membership.public.contracts import (
     FinancialMarginCalculationResponse,
+    FinancialReportOptionResponse,
+    FinancialReportOptionsResponse,
     PatronFinancialReportDraftResponse,
     PatronFinancialReportLineResponse,
     PatronFinancialReportResponse,
@@ -68,6 +70,31 @@ def build_patron_financial_report_router(
     security_runtime: ConsultationSecurityRuntime,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1/patron", tags=["patron-financial-reports"])
+
+    @router.get("/cases/{case_id}/financial-reports", response_model=FinancialReportOptionsResponse)
+    def list_financial_reports(
+        case_id: UUID,
+        response: Response,
+        authorization: str | None = Header(default=None),
+    ) -> FinancialReportOptionsResponse:
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            rows = service.list_reports(actor=actor, case_id=case_id, now=datetime.now(tz=UTC))
+        except PermissionError as error:
+            code = (
+                "NOT_FOUND_OR_FORBIDDEN" if str(error) == "NOT_FOUND_OR_FORBIDDEN" else "FORBIDDEN"
+            )
+            raise HTTPException(
+                status_code=404 if code == "NOT_FOUND_OR_FORBIDDEN" else 403, detail=code
+            ) from error
+        response.headers["Cache-Control"] = "no-store"
+        return FinancialReportOptionsResponse(
+            case_id=case_id,
+            coverage="PARTIAL",
+            items=[FinancialReportOptionResponse(**asdict(row)) for row in rows],
+        )
 
     @router.post(
         "/cases/{case_id}/financial-reports/drafts",

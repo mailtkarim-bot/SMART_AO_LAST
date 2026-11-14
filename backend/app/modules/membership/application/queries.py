@@ -8,7 +8,10 @@ from typing import TYPE_CHECKING, Any, Protocol
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from app.modules.membership.application.financial_report import FinancialReportProjection
+    from app.modules.membership.application.financial_report import (
+        FinancialReportOption,
+        FinancialReportProjection,
+    )
     from app.platform.security.context import ActorContext
 
 
@@ -58,6 +61,10 @@ class FinancialReportReader(Protocol):
     def get(
         self, *, tenant_id: UUID, case_id: UUID, report_id: UUID, state: str
     ) -> FinancialReportProjection | None: ...
+
+    def list_options(
+        self, *, tenant_id: UUID, case_id: UUID, limit: int
+    ) -> tuple[FinancialReportOption, ...] | None: ...
 
 
 class FinancialDraftCaseReader(Protocol):

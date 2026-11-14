@@ -3,8 +3,10 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.modules.case.infrastructure.models.case import CaseRecord
 from app.modules.membership.application.financial_report import (
     FinancialReportLineProjection,
+    FinancialReportOption,
     FinancialReportProjection,
 )
 from app.modules.pricing.infrastructure.models import (
@@ -37,6 +39,39 @@ class SqlAlchemyFinancialReportReader:
             return self.get_in_session(
                 session, tenant_id=tenant_id, case_id=case_id, report_id=report_id, state=state
             )
+
+    def list_options(
+        self, *, tenant_id: UUID, case_id: UUID, limit: int
+    ) -> tuple[FinancialReportOption, ...] | None:
+        with self._session_factory() as session:
+            if (
+                session.scalar(
+                    sa.select(CaseRecord.id).where(
+                        CaseRecord.tenant_id == tenant_id, CaseRecord.id == case_id
+                    )
+                )
+                is None
+            ):
+                return None
+            rows = session.execute(
+                sa.select(
+                    FinancialReportSnapshotRecord.id,
+                    FinancialReportSnapshotRecord.state,
+                    FinancialReportSnapshotRecord.aggregate_revision,
+                    FinancialReportSnapshotRecord.currency_code,
+                    FinancialReportSnapshotRecord.created_at,
+                )
+                .where(
+                    FinancialReportSnapshotRecord.tenant_id == tenant_id,
+                    FinancialReportSnapshotRecord.case_id == case_id,
+                )
+                .order_by(
+                    FinancialReportSnapshotRecord.created_at.desc(),
+                    FinancialReportSnapshotRecord.id,
+                )
+                .limit(limit)
+            )
+            return tuple(FinancialReportOption(*row) for row in rows)
 
     def list_published_in_session(
         self, session: Session, *, tenant_id: UUID, case_id: UUID, limit: int

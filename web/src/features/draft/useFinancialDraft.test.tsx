@@ -453,3 +453,30 @@ describe("useFinancialDraft", () => {
     await act(async () => { acknowledge(receipt()); await pending; });
   });
 });
+
+it("opens the selected existing report directly without using a stale UUID or creating another draft", async () => {
+  const api = publicationApi();
+  const { result } = renderDraftHook(api, vi.fn());
+  await act(async () => result.current.openReport({ report_id: "report-1", status: "PUBLISHED" }));
+  expect(result.current.reportId).toBe("report-1");
+  expect(result.current.publishedReport).toEqual(published);
+  expect(api.createDraft).not.toHaveBeenCalled();
+  api.getDraft.mockResolvedValueOnce({ ...draft(), report_id: "report-2" });
+  await act(async () => result.current.openReport({ report_id: "report-2", status: "DRAFT" }));
+  expect(api.getDraft).toHaveBeenCalledWith("case-1", "report-2");
+  expect(result.current.draft).toEqual({ ...draft(), report_id: "report-2" });
+  expect(result.current.publishedReport).toBeNull();
+});
+
+it("cannot select another report while a publication result remains UNKNOWN", async () => {
+  const api = publicationApi();
+  api.publishFinancialReport.mockRejectedValueOnce({ status: 503 });
+  const { result } = renderDraftHook(api, vi.fn());
+  await readForPublication(result);
+  await act(async () => result.current.publishReport());
+  const reads = api.getDraft.mock.calls.length;
+  await act(async () => result.current.openReport({ report_id: "other-report", status: "DRAFT" }));
+  expect(result.current.reportId).toBe("report-1");
+  expect(result.current.publicationState).toBe("UNKNOWN");
+  expect(api.getDraft).toHaveBeenCalledTimes(reads);
+});

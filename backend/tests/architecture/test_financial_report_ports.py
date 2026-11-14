@@ -66,3 +66,24 @@ def test_financial_report_service_reads_through_application_port() -> None:
     authorization_request = policy.authorize.call_args.kwargs["request"]
     assert authorization_request.action is Capability.FINANCIAL_REPORT_READ
     assert authorization_request.resource.resource_id == report_id
+
+
+def test_report_list_checks_financial_authority_before_resolving_any_reference() -> None:
+    import pytest
+
+    reader, policy = Mock(), Mock()
+    policy.authorize.return_value = SimpleNamespace(allowed=False)
+    service = PatronFinancialReportService(reader=reader, policy=policy)
+    actor = SimpleNamespace(actor_kind=ActorKind.COLLABORATEUR, membership_id=uuid4())
+    with pytest.raises(PermissionError, match="FORBIDDEN"):
+        service.list_reports(actor=cast(ActorContext, actor), case_id=uuid4(), now=NOW)
+    policy.authorize.assert_not_called()
+    reader.list_options.assert_not_called()
+    actor.actor_kind = ActorKind.PATRON_ADMIN
+    actor.tenant_id = uuid4()
+    with pytest.raises(PermissionError, match="FORBIDDEN"):
+        service.list_reports(actor=cast(ActorContext, actor), case_id=uuid4(), now=NOW)
+    reader.list_options.assert_not_called()
+    request = policy.authorize.call_args.kwargs["request"]
+    assert request.action is Capability.FINANCIAL_REPORT_READ
+    assert request.resource.classification.value == "FINANCIAL_PRIVATE"

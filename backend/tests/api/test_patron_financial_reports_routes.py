@@ -381,3 +381,55 @@ def test_financial_payload_rejects_tenant_and_collaborator_fields():
     )
 
     assert response.status_code == 422
+
+
+def test_report_list_is_closed_partial_and_never_cacheable():
+    @dataclass
+    class Option:
+        report_id: object
+        status: str
+        aggregate_revision: int
+        currency_code: str
+        created_at: datetime
+
+    case_id, report_id = uuid4(), uuid4()
+    service = SimpleNamespace(
+        list_reports=lambda **kwargs: (Option(report_id, "DRAFT", 2, "EUR", NOW),)
+    )
+    response = _client(service=service).get(
+        f"/api/v1/patron/cases/{case_id}/financial-reports",
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body["case_id"] == str(case_id)
+    assert body["coverage"] == "PARTIAL"
+    assert set(body["items"][0]) == {
+        "report_id",
+        "status",
+        "aggregate_revision",
+        "currency_code",
+        "created_at",
+    }
+    assert body["items"][0]["report_id"] == str(report_id)
+
+
+@pytest.mark.parametrize(
+    "message,status_code", [("FORBIDDEN", 403), ("NOT_FOUND_OR_FORBIDDEN", 404)]
+)
+def test_report_list_denials_do_not_return_options(message, status_code):
+    def denied(**kwargs):
+        raise PermissionError(message)
+
+    response = _client(service=SimpleNamespace(list_reports=denied)).get(
+        f"/api/v1/patron/cases/{uuid4()}/financial-reports",
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert response.status_code == status_code
+    assert response.json() == {"detail": message}
+
+
+def test_report_list_requires_an_authenticated_context():
+    response = _client().get(f"/api/v1/patron/cases/{uuid4()}/financial-reports")
+    assert response.status_code == 401

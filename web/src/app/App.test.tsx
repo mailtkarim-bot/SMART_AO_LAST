@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import * as openingHooks from "../features/dce/useDceOpening";
+import * as pricingHooks from "../features/pricing/usePricingScenarios";
 import * as analysisHooks from "../features/dce/useCaseAnalysisSummary";
 import {analysisFixture} from "../features/dce/analysisFixture.test-helper";
 import type {
@@ -178,6 +179,24 @@ describe("App readiness integration", () => {
     authSessionGenerationRef.current = 1;
     authTenantRef.current = "entreprise-test";
     overridesRef.current = {};
+  });
+
+  it("keeps the report picker locked while a pricing scenario intention is UNKNOWN", async()=>{
+    const original = pricingHooks.usePricingScenarios;
+    const spy = vi.spyOn(pricingHooks,"usePricingScenarios").mockImplementation((...args)=>{
+      const value=original(...args);
+      return {...value,creation:{...value.creation,locked:true,state:"UNKNOWN"}};
+    });
+    const getDraft=vi.fn();
+    overridesRef.current={...baseOverrides(),getDraft,listFinancialReports:async()=>({case_id:CASE.case_id,coverage:"PARTIAL",items:[{report_id:"other-report",status:"DRAFT",aggregate_revision:1,currency_code:"EUR",created_at:"2026-11-14T10:00:00Z"}]})};
+    try {
+      await renderApp();
+      const picker=await screen.findByRole("region",{name:"Retrouver un chiffrage privé"});
+      await within(picker).findByRole("option",{name:/Brouillon.*révision 1/});
+      expect(within(picker).getByLabelText("Chiffrage existant de cette Affaire")).toBeDisabled();
+      expect(within(picker).getByRole("button",{name:"Ouvrir le chiffrage sélectionné"})).toBeDisabled();
+      expect(getDraft).not.toHaveBeenCalled();
+    } finally {spy.mockRestore();}
   });
 
   it("opens an owned preparation from server references without typing case or package UUIDs",async()=>{
@@ -531,10 +550,13 @@ describe("App readiness integration", () => {
   it.each(["COLLABORATEUR", "PATRON_DELEGATE"])("masque le brouillon FINANCIAL_PRIVATE pour %s", async (role) => {
     authRoleRef.current = role;
     const getDraft = vi.fn();
-    overridesRef.current = { ...baseOverrides(), getDraft };
+    const listFinancialReports = vi.fn();
+    overridesRef.current = { ...baseOverrides(), getDraft, listFinancialReports };
     await renderApp();
     expect(screen.queryByRole("heading", { name: "Brouillon financier" })).toBeNull();
     expect(getDraft).not.toHaveBeenCalled();
+    expect(listFinancialReports).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Retrouver un chiffrage privé" })).toBeNull();
   });
 
   it("publie humainement le rapport exact puis masque la source publiée au changement de rôle", async () => {

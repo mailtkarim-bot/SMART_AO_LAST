@@ -39,10 +39,45 @@ class FinancialReportProjection:
     aggregate_revision: int
 
 
+@dataclass(frozen=True, slots=True)
+class FinancialReportOption:
+    report_id: UUID
+    status: str
+    aggregate_revision: int
+    currency_code: str
+    created_at: datetime
+
+
 class PatronFinancialReportService:
     def __init__(self, *, reader: FinancialReportReader, policy) -> None:
         self._reader = reader
         self._policy = policy
+
+    def list_reports(
+        self, *, actor: ActorContext, case_id: UUID, now: datetime
+    ) -> tuple[FinancialReportOption, ...]:
+        if actor.actor_kind is not ActorKind.PATRON_ADMIN or actor.membership_id is None:
+            raise PermissionError("FORBIDDEN")
+        decision = self._policy.authorize(
+            context=actor,
+            request=AuthorizationRequest(
+                action=Capability.FINANCIAL_REPORT_READ,
+                resource=AuthorizationResource(
+                    resource_type="CASE_FINANCIAL_REPORT",
+                    resource_id=case_id,
+                    tenant_id=actor.tenant_id,
+                    classification=DataClassification.FINANCIAL_PRIVATE,
+                    case_id=case_id,
+                ),
+                evaluated_at=now,
+            ),
+        )
+        if not decision.allowed:
+            raise PermissionError("FORBIDDEN")
+        rows = self._reader.list_options(tenant_id=actor.tenant_id, case_id=case_id, limit=50)
+        if rows is None:
+            raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+        return rows
 
     def get(
         self, *, actor: ActorContext, case_id: UUID, report_id: UUID, now: datetime

@@ -75,6 +75,7 @@ import { usePatronCockpit } from "../features/cockpit/usePatronCockpit";
 import { BoampOpportunityPanel } from "../features/opportunities/BoampOpportunityPanel";
 import { useBoampOpportunities } from "../features/opportunities/useBoampOpportunities";
 import { FinancialDraftPanel } from "../features/draft/FinancialDraftPanel";
+import {FinancialReportPicker} from "../features/draft/FinancialReportPicker";
 import { useFinancialDraft } from "../features/draft/useFinancialDraft";
 import { CaseAnalysisSummaryPanel } from "../features/dce/CaseAnalysisSummaryPanel";
 import { useCaseAnalysisSummary } from "../features/dce/useCaseAnalysisSummary";
@@ -1456,6 +1457,14 @@ function App() {
 
         {businessReady && currentActor?.actor_kind === "PATRON_ADMIN" && (
           <FinancialDraftPanel
+            reportPicker={<FinancialReportPicker
+              key={JSON.stringify([analysisIntentOwnerKey,selectedCaseId])}
+              api={api}
+              caseId={selectedCaseId}
+              locked={scenarioReading.creation.locked || loadingDraft || ["PUBLISHING","UNKNOWN"].includes(financialDraft.publicationState)}
+              refreshKey={JSON.stringify([reportId,draft?.aggregate_revision,financialDraft.publishedReport?.aggregate_revision])}
+              onOpen={option=>{if(!scenarioReading.creation.locked)void financialDraft.openReport(option);}}
+            />}
             scenarioSourceLocked={scenarioReading.creation.locked}
           cases={cases}
           selectedCaseId={selectedCaseId}

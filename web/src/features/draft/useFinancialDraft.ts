@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { ApiClient, FinancialCommandIdentity } from "../../infrastructure/api";
 import type { DraftReport, FinancialCategory, PublishedFinancialReport } from "../../shared/types";
+import type {FinancialReportOption} from "./financialReportTypes";
 
 type Message = { tone: "success" | "error" | "warning"; text: string };
 type SetMessage = Dispatch<SetStateAction<Message | null>>;
@@ -192,6 +193,27 @@ export function useFinancialDraft(api: Pick<ApiClient, "createDraft" | "getDraft
     finally { if (request === requests.current) setBusy({ key, value: false }); }
   }
 
+  async function openReport(option: Pick<FinancialReportOption, "report_id" | "status">) {
+    if (!key || writing.current?.key === key || ["PUBLISHING", "UNKNOWN"].includes(currentPublication.state)) return;
+    const target = option.report_id;
+    setReportId(target);
+    const request = ++requests.current;
+    setBusy({ key, value: true });
+    setMessage(null);
+    try {
+      if (option.status === "PUBLISHED") {
+        await readPublished(target, request, null);
+      } else {
+        const loaded = checked(await api.getDraft(selectedCaseId, target), target);
+        if (request === requests.current) setReading({ key, draft: loaded });
+      }
+    } catch {
+      if (request === requests.current) setMessage({ tone: "error", text: "Le chiffrage sélectionné a changé ou n’est plus accessible. Actualisez la liste avant de reprendre." });
+    } finally {
+      if (request === requests.current) setBusy({ key, value: false });
+    }
+  }
+
   async function publishReport() {
     const target = reportId.trim();
     if (!key || !target || writing.current?.key === key || currentPublication.state === "CONFIRMED"
@@ -244,5 +266,5 @@ export function useFinancialDraft(api: Pick<ApiClient, "createDraft" | "getDraft
 
   return { reportId, draft, loadingDraft: Boolean(key) && busy.key === key && busy.value, lineForm, setReportId, setLineForm, createDraft, loadDraft, submitLine,
     publicationState: currentPublication.state, publicationRevision: currentPublication.revision, publicationExpectedRevision: currentPublication.expectedRevision, publicationError: currentPublication.error,
-    publicationLocked, publishedReport, publishedReadError: currentPublished?.error ?? null, publishReport, loadPublishedReport };
+    publicationLocked, publishedReport, publishedReadError: currentPublished?.error ?? null, publishReport, loadPublishedReport, openReport };
 }

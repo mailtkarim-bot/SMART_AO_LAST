@@ -1,4 +1,4 @@
-import type { Dispatch, FormEvent, SetStateAction } from "react";
+import type { Dispatch, FormEvent, ReactNode, SetStateAction } from "react";
 
 import type { AssignedCase, DraftReport, FinancialCategory, PublishedFinancialReport } from "../../shared/types";
 import type { FinancialLineForm, FinancialPublicationState } from "./useFinancialDraft";
@@ -7,6 +7,7 @@ import { formatBasisPoints } from "../../shared/financialFormatting";
 type SummaryCard = { label: string; value: string; accent: string };
 
 type FinancialDraftPanelProps = {
+  reportPicker?: ReactNode;
   scenarioSourceLocked?: boolean;
   cases: AssignedCase[];
   selectedCaseId: string;
@@ -36,6 +37,7 @@ type FinancialDraftPanelProps = {
 };
 
 export function FinancialDraftPanel({
+  reportPicker,
   scenarioSourceLocked = false,
   cases,
   selectedCaseId,
@@ -72,6 +74,7 @@ export function FinancialDraftPanel({
           </span>
         )}
       </div>
+      {reportPicker}
       <div className="draft-toolbar">
         <label>
           <span>Affaire sélectionnée</span>

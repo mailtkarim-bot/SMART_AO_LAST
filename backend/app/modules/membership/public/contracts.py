@@ -13,6 +13,20 @@ class PublicResponseModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class FinancialReportOptionResponse(PublicResponseModel):
+    report_id: UUID
+    status: Literal["DRAFT", "PUBLISHED"]
+    aggregate_revision: int = Field(ge=0)
+    currency_code: str
+    created_at: datetime
+
+
+class FinancialReportOptionsResponse(PublicResponseModel):
+    case_id: UUID
+    coverage: Literal["PARTIAL"]
+    items: list[FinancialReportOptionResponse] = Field(max_length=50)
+
+
 class AssignmentHistoryItemResponse(PublicResponseModel):
     record_id: UUID
     kind: Literal["ACKNOWLEDGEMENT", "CLARIFICATION_REQUEST", "UNAVAILABILITY_REPORT"]

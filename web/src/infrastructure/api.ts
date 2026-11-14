@@ -1,4 +1,5 @@
 import type { PreparationEntry, PreparationReadinessInput } from "../features/wizard/preparationOpeningTypes";
+import type {FinancialReportOptions} from "../features/draft/financialReportTypes";
 import type {CashView} from "../features/pricing/cashScheduleTypes";
 import type { SubmissionFinalControl, SubmissionSignatureIntentMetadata } from "../shared/types";
 import type { ResponseCoverage } from "../shared/types";
@@ -1508,6 +1509,10 @@ export function createApiClient(
     getDraft: (caseId: string, reportId: string) =>
       request<DraftReport>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}/draft`,
+      ),
+    listFinancialReports: (caseId: string) =>
+      request<FinancialReportOptions>(
+        `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports`,
       ),
     getPublishedFinancialReport: (caseId: string, reportId: string) =>
       request<PublishedFinancialReport>(

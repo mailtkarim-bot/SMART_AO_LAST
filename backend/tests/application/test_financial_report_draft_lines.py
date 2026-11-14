@@ -423,3 +423,45 @@ def test_published_financial_snapshot_is_immutable_at_database_boundary(session_
             .where(FinancialReportSnapshotRecord.id == snapshot_id)
             .values(sales_total_minor=1)
         )
+
+
+def test_report_options_resume_drafts_and_published_without_financial_values(session_factory):
+    from dataclasses import asdict
+
+    actor, case_id, report_id, _ = _seed_draft(session_factory)
+    foreign, foreign_case, foreign_report, _ = _seed_draft(session_factory)
+    reader = SqlAlchemyFinancialReportReader(session_factory)
+    with session_factory.begin() as session:
+        original = session.get(FinancialReportSnapshotRecord, report_id)
+        values = {
+            column.name: getattr(original, column.name)
+            for column in FinancialReportSnapshotRecord.__table__.columns
+        }
+        published_id = uuid4()
+        values.update(id=published_id, state="PUBLISHED", published_at=NOW, aggregate_revision=7)
+        session.add(FinancialReportSnapshotRecord(**values))
+    rows = reader.list_options(tenant_id=actor.tenant_id, case_id=case_id, limit=50)
+    assert rows is not None
+    assert {row.report_id for row in rows} == {report_id, published_id}
+    assert {row.status for row in rows} == {"DRAFT", "PUBLISHED"}
+    assert all(
+        set(asdict(row))
+        == {"report_id", "status", "aggregate_revision", "currency_code", "created_at"}
+        for row in rows
+    )
+    assert reader.list_options(tenant_id=actor.tenant_id, case_id=foreign_case, limit=50) is None
+    assert reader.list_options(tenant_id=foreign.tenant_id, case_id=case_id, limit=50) is None
+    limited = reader.list_options(tenant_id=actor.tenant_id, case_id=case_id, limit=1)
+    assert limited is not None and len(limited) == 1
+
+    service = PatronFinancialReportService(reader=reader, policy=AuthorizationPolicy())
+    assert service.list_reports(actor=actor, case_id=case_id, now=NOW) == rows
+    with pytest.raises(PermissionError, match="NOT_FOUND_OR_FORBIDDEN"):
+        service.list_reports(actor=actor, case_id=foreign_case, now=NOW)
+    for denied in (
+        replace(actor, actor_kind=ActorKind.COLLABORATEUR),
+        replace(actor, capabilities=frozenset()),
+        replace(actor, membership_state=MembershipState.SUSPENDED),
+    ):
+        with pytest.raises(PermissionError, match="FORBIDDEN"):
+            service.list_reports(actor=denied, case_id=case_id, now=NOW)
