@@ -1401,8 +1401,8 @@ export type CollaboratorTask = {
   task_kind: string;
   title: string;
   objective: string;
-  priority: "URGENT" | "HIGH" | "NORMAL" | "LOW";
-  state: "OPEN" | "CLAIMED" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "NOT_APPLICABLE";
+  priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
+  state: "READY" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "ABANDONED";
   due_at: string | null;
   aggregate_revision: number;
 };

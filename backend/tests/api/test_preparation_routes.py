@@ -533,3 +533,62 @@ def test_buyer_docx_fill_is_an_explicit_native_command():
         f"/api/v1/preparation/{package}/buyer-response-drafts", json=body, headers=_headers()
     )
     assert response.status_code == 201, response.text
+
+
+def test_preparation_entry_is_closed_owned_metadata_and_never_cached():
+    case, assignment, version, package = (uuid4() for _ in range(4))
+
+    class EntryService:
+        def read_entry(self, *, actor, case_id, now):
+            assert actor.actor_kind is ActorKind.COLLABORATEUR and case_id == case
+            return dict(
+                case_id=case,
+                case_revision=2,
+                case_title="Affaire synthétique",
+                assignment_id=assignment,
+                assignment_revision=1,
+                dce_version_id=version,
+                corpus_sha256="a" * 64,
+                dce_freshness="CURRENT",
+                package_id=package,
+                package_revision=0,
+                package_exists=False,
+                package_state=None,
+                can_start=True,
+                issues=[],
+                read_at=now,
+            )
+
+    client = _client(service=EntryService())
+    response = client.get(
+        f"/api/v1/collaborator/cases/{case}/preparation-entry",
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert (
+        body["case_id"] == str(case)
+        and body["package_id"] == str(package)
+        and not body["package_exists"]
+    )
+    assert not {
+        "storage_key",
+        "tenant_id",
+        "membership_id",
+        "financial_report",
+        "private_amount",
+    }.intersection(body)
+    assert client.get(f"/api/v1/collaborator/cases/{case}/preparation-entry").status_code == 401
+
+
+@pytest.mark.parametrize("code,status", [("NOT_FOUND_OR_FORBIDDEN", 404), ("FORBIDDEN", 403)])
+def test_preparation_entry_refusal_is_neutral(code, status):
+    class Refused:
+        def read_entry(self, **kwargs):
+            raise PermissionError(code)
+
+    response = _client(service=Refused()).get(
+        f"/api/v1/collaborator/cases/{uuid4()}/preparation-entry",
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert response.status_code == status and response.json()["detail"] == code

@@ -1,3 +1,4 @@
+import { PreparationOpeningPanel } from "../features/wizard/PreparationOpeningPanel";
 import { useOwnedState } from "../shared/useOwnedState";
 import { TeamAccessPanel } from "../features/auth/TeamAccessPanel";
 import { InvitationAcceptancePanel } from "../features/auth/InvitationAcceptancePanel";
@@ -211,6 +212,7 @@ function App() {
   const caseReadOwnerKey=JSON.stringify([analysisIntentOwnerKey,sessionGeneration]);
   const [cases,setCases] = useOwnedState<AssignedCase[]>(caseReadOwnerKey,[]);
   const [actions,setActions] = useOwnedState<PatronAction[]>(caseReadOwnerKey,[]);
+  const [preparationOpening,setPreparationOpening] = useOwnedState<{caseId:string;packageId:string}|null>(caseReadOwnerKey,null);
   const [message,setMessage] = useOwnedState<{tone:"success"|"error"|"warning";text:string}|null>(caseReadOwnerKey,null);
   const selectedCaseId = cases.some(item=>item.case_id===requestedCaseId) ? requestedCaseId : cases[0]?.case_id ?? "";
   const analysisIntentScope = JSON.stringify([analysisIntentOwnerKey, selectedCaseId]);
@@ -597,6 +599,16 @@ function App() {
   useEffect(() => {
     setContextConfirmed(false);
   }, [currentActor?.actor_id]);
+
+  useEffect(() => {
+    if (!preparationOpening) return;
+    if (preparationOpening.caseId !== selectedCaseId) { setPreparationOpening(null); return; }
+    if (preparationOpening.caseId !== wizardCaseId || preparationOpening.packageId !== wizardPackageId) return;
+    setPreparationOpening(null);
+    void loadCollaboratorWizard(false);
+    // The imperative reader runs after its server-resolved fields and ownership lease update.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[preparationOpening,wizardCaseId,wizardPackageId,selectedCaseId,caseReadOwnerKey,setPreparationOpening]);
 
   async function refreshCases(preferredCaseId?:string) {
     if(caseReadOwnerRef.current!==caseReadOwnerKey)return false;
@@ -1240,7 +1252,16 @@ function App() {
         {isAuthenticated && <MfaPanel api={api} setMessage={setMessage} onAuthenticationChanged={refreshActor} />}
         {isPatron && <PreparationReviewPanel api={api} setMessage={setMessage} ownerKey={analysisIntentOwnerKey} />}
 
+        {isCollaborator && selectedCase && <PreparationOpeningPanel
+          key={JSON.stringify([caseReadOwnerKey,selectedCase.case_id,selectedCase.applicable_dce_version_id,selectedCase.aggregate_revision])}
+          api={api} caseId={selectedCase.case_id} onOpened={target=>{
+            if(caseReadOwnerRef.current!==caseReadOwnerKey||target.caseId!==selectedCaseId)return;
+            setWizardCaseId(target.caseId);setWizardPackageId(target.packageId);setPreparationOpening(target);
+            navigateTo("collaborator-wizard-section","wizard");
+          }} />}
+
         <CollaboratorWizardPanel
+          taskCreationTools={isCollaborator?{api,sourceCurrent:Boolean(wizardPackage && selectedCase?.case_id===wizardPackage.case_id && selectedCase.applicable_dce_version_id===wizardPackage.dce_version_id && dceKnowledge.reading?.case_id===wizardPackage.case_id && dceKnowledge.reading.dce_freshness==="CURRENT" && dceKnowledge.reading.dce.dce_version_id===wizardPackage.dce_version_id),onCreated:id=>{setWizardTaskId(id);void loadCollaboratorWizard(false);}}:undefined}
           buyerDocxTools={{api,store:buyerDocxPendingStore,onRecorded:()=>loadCollaboratorWizard(false)}}
           wizardCaseId={wizardCaseId}
           wizardPackageId={wizardPackageId}

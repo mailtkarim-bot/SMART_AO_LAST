@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime
-from uuid import UUID
+from uuid import UUID, uuid5
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Session, sessionmaker
@@ -120,6 +120,116 @@ class PreparationService:
                 correlation_id=actor.correlation_id,
             ),
         )
+
+    def read_entry(self, *, actor: ActorContext, case_id: UUID, now: datetime) -> dict[str, object]:
+        """Resolve only this actor's current preparation sources; never create on a read."""
+        from app.modules.case.infrastructure.models.case import CaseRecord
+        from app.modules.dce.infrastructure.models.dce_version import DceVersionRecord
+
+        if actor.actor_kind is not ActorKind.COLLABORATEUR or actor.membership_id is None:
+            raise PermissionError("COLLABORATOR_REQUIRED")
+        with self._session_factory() as session:
+            session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+            case = session.scalar(
+                sa.select(CaseRecord).where(
+                    CaseRecord.tenant_id == actor.tenant_id, CaseRecord.id == case_id
+                )
+            )
+            assignment = session.scalar(
+                sa.select(CaseAssignmentRecord).where(
+                    CaseAssignmentRecord.tenant_id == actor.tenant_id,
+                    CaseAssignmentRecord.case_id == case_id,
+                    CaseAssignmentRecord.membership_id == actor.membership_id,
+                    CaseAssignmentRecord.state == "ACTIVE",
+                    CaseAssignmentRecord.starts_at <= now,
+                    sa.or_(
+                        CaseAssignmentRecord.ends_at.is_(None), CaseAssignmentRecord.ends_at > now
+                    ),
+                )
+            )
+            if case is None or assignment is None:
+                raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+            decision = self._policy.authorize(
+                context=actor,
+                request=AuthorizationRequest(
+                    action=Capability.PREPARATION_READINESS_WRITE,
+                    resource=AuthorizationResource(
+                        resource_type="PREPARATION_PACKAGE",
+                        resource_id=case_id,
+                        tenant_id=actor.tenant_id,
+                        classification=DataClassification.INTERNAL_OPERATIONAL,
+                        case_id=case_id,
+                    ),
+                    evaluated_at=now,
+                ),
+            )
+            if not decision.allowed:
+                raise PermissionError(decision.code)
+            version = (
+                session.scalar(
+                    sa.select(DceVersionRecord).where(
+                        DceVersionRecord.tenant_id == actor.tenant_id,
+                        DceVersionRecord.id == case.applicable_dce_version_id,
+                    )
+                )
+                if case.applicable_dce_version_id is not None
+                else None
+            )
+            issues = []
+            if case.lifecycle != "ACTIVE":
+                issues.append("CASE_NOT_ACTIVE")
+            if version is None:
+                issues.append("DCE_MISSING")
+            elif (
+                case.dce_freshness != "CURRENT"
+                or version.lifecycle != "ADMITTED"
+                or version.integrity != "VERIFIED"
+            ):
+                issues.append("DCE_REVIEW_REQUIRED")
+            source_current = not issues
+            package = (
+                session.scalar(
+                    sa.select(PreparationPackageRecord)
+                    .where(
+                        PreparationPackageRecord.tenant_id == actor.tenant_id,
+                        PreparationPackageRecord.case_id == case_id,
+                        PreparationPackageRecord.assignment_id == assignment.id,
+                        PreparationPackageRecord.membership_id == actor.membership_id,
+                        PreparationPackageRecord.dce_version_id == version.id,
+                    )
+                    .order_by(
+                        PreparationPackageRecord.created_at.desc(), PreparationPackageRecord.id
+                    )
+                    .limit(1)
+                )
+                if source_current and version is not None
+                else None
+            )
+            if Capability.WORK_TASK_WRITE.value not in assignment.scope_actions_json:
+                issues.append("WRITE_SCOPE_MISSING")
+            # Stable first opening across retries/tabs; legacy packages retain their IDs.
+            proposed = (
+                uuid5(assignment.id, f"preparation:{case_id}:{version.id}")
+                if source_current and version is not None
+                else None
+            )
+            return dict(
+                case_id=case_id,
+                case_revision=case.aggregate_revision,
+                case_title=case.title,
+                assignment_id=assignment.id,
+                assignment_revision=assignment.aggregate_revision,
+                dce_version_id=version.id if version else None,
+                corpus_sha256=version.corpus_hash if version else None,
+                dce_freshness=case.dce_freshness,
+                package_id=package.id if package else proposed,
+                package_revision=package.aggregate_revision if package else 0,
+                package_exists=package is not None,
+                package_state=package.state if package else None,
+                can_start=not issues,
+                issues=issues,
+                read_at=now,
+            )
 
     def read_package(
         self, *, actor: ActorContext, package_id: UUID, now: datetime

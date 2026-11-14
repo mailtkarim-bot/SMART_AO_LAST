@@ -1,3 +1,4 @@
+import type { PreparationEntry, PreparationReadinessInput } from "../features/wizard/preparationOpeningTypes";
 import type {CashView} from "../features/pricing/cashScheduleTypes";
 import type { SubmissionFinalControl, SubmissionSignatureIntentMetadata } from "../shared/types";
 import type { ResponseCoverage } from "../shared/types";
@@ -7,6 +8,14 @@ import type {AnalysisDossierHistoryPage,AnalysisDossierInput,AnalysisDossierRece
 import type {CardDecision} from "../features/decision/commitmentTypes";
 import type {
   AssignedCase,
+  TeamMemberOption,
+  InvitationReceipt,
+  TeamScopeAmendInput,
+  TeamAssignmentInput,
+  ConsultationOpeningInput,
+  CaseConsultationOption,
+  CaseConsultationLinkInput,
+
   HandoverContractOptions,
   AcknowledgeHandoverInput,
   CaseAnalysisSummary,
@@ -605,20 +614,20 @@ export function createApiClient(
       request<CaseDceReading>(
         `/api/v1/cases/${encodeURIComponent(caseId)}/dce-reading`,
       ),
-    listTeamMembers: (caseId?:string) => request<{tenant_id:string;case_id:string|null;coverage:"PARTIAL";items:import("../shared/types").TeamMemberOption[]}>(`/api/v1/patron/members${caseId?`?case_id=${encodeURIComponent(caseId)}`:""}`),
-    amendTeamAssignment: (assignmentId:string,input:import("../shared/types").TeamScopeAmendInput) => request<CommandReceipt>(`/api/v1/patron/assignments/${encodeURIComponent(assignmentId)}/scope-amendments`,{method:"POST",body:JSON.stringify(input)}),
-    issueInvitation: (email:string,profile:"RESPONSABLE"|"EXPERT") => request<import("../shared/types").InvitationReceipt>("/api/v1/patron/invitations",{method:"POST",body:JSON.stringify({email,operational_profile:profile})}),
-    reissueInvitation: (id:string) => request<import("../shared/types").InvitationReceipt>(`/api/v1/patron/invitations/${encodeURIComponent(id)}/reissue`,{method:"POST"}),
+    listTeamMembers: (caseId?:string) => request<{tenant_id:string;case_id:string|null;coverage:"PARTIAL";items:TeamMemberOption[]}>(`/api/v1/patron/members${caseId?`?case_id=${encodeURIComponent(caseId)}`:""}`),
+    amendTeamAssignment: (assignmentId:string,input:TeamScopeAmendInput) => request<CommandReceipt>(`/api/v1/patron/assignments/${encodeURIComponent(assignmentId)}/scope-amendments`,{method:"POST",body:JSON.stringify(input)}),
+    issueInvitation: (email:string,profile:"RESPONSABLE"|"EXPERT") => request<InvitationReceipt>("/api/v1/patron/invitations",{method:"POST",body:JSON.stringify({email,operational_profile:profile})}),
+    reissueInvitation: (id:string) => request<InvitationReceipt>(`/api/v1/patron/invitations/${encodeURIComponent(id)}/reissue`,{method:"POST"}),
     verifyInvitation: (token:string) => request<void>("/api/v1/invitations/verify",{method:"POST",body:JSON.stringify({token})}),
     acceptInvitation: (token:string,password:string) => request<void>("/api/v1/invitations/accept",{method:"POST",body:JSON.stringify({token,password})}),
-    createTeamAssignment: (caseId:string,input:import("../shared/types").TeamAssignmentInput) => request<CommandReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/assignments`,{method:"POST",body:JSON.stringify(input)}),
-    createConsultation: (input: import("../shared/types").ConsultationOpeningInput) =>
+    createTeamAssignment: (caseId:string,input:TeamAssignmentInput) => request<CommandReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/assignments`,{method:"POST",body:JSON.stringify(input)}),
+    createConsultation: (input: ConsultationOpeningInput) =>
       request<CommandReceipt>("/api/v1/consultations", { method: "POST", body: JSON.stringify(input) }),
     listCaseConsultationOptions: (caseId: string) =>
-      request<{ coverage: "PARTIAL"; items: import("../shared/types").CaseConsultationOption[] }>(
+      request<{ coverage: "PARTIAL"; items: CaseConsultationOption[] }>(
         `/api/v1/cases/${encodeURIComponent(caseId)}/consultation-options`,
       ),
-    linkCaseConsultation: (caseId: string, input: import("../shared/types").CaseConsultationLinkInput) =>
+    linkCaseConsultation: (caseId: string, input: CaseConsultationLinkInput) =>
       request<CommandReceipt>(`/api/v1/cases/${encodeURIComponent(caseId)}/consultation`, { method: "POST", body: JSON.stringify(input) }),
     getConsultation: (consultationId: string) =>
       request<ConsultationProjection>(
@@ -1316,24 +1325,22 @@ export function createApiClient(
       request<PreparationPackage>(
         `/api/v1/collaborator/preparation/${encodeURIComponent(packageId)}`,
       ),
+    createCollaboratorTask: (caseId:string,assignmentId:string,input:import("../features/wizard/taskCreationTypes").CreateCollaboratorTaskInput) =>
+      request<CommandReceipt>(`/api/v1/collaborator/cases/${encodeURIComponent(caseId)}/assignments/${encodeURIComponent(assignmentId)}/tasks`,{method:"POST",body:JSON.stringify(input)}),
     listCollaboratorTasks: (caseId: string) =>
       request<CollaboratorTaskList>(
         `/api/v1/collaborator/cases/${encodeURIComponent(caseId)}/tasks`,
       ),
+    getPreparationEntry: (caseId:string) => request<PreparationEntry>(`/api/v1/collaborator/cases/${encodeURIComponent(caseId)}/preparation-entry`),
     evaluatePreparationReadiness: (
       caseId: string,
-      input: {
-        package_id: string;
-        assignment_id: string;
-        dce_version_id: string;
-        expected_revision: number;
-      },
+      input: PreparationReadinessInput,
     ) =>
       request<CommandReceipt>(
         `/api/v1/collaborator/cases/${encodeURIComponent(caseId)}/preparation/readiness`,
         {
           method: "POST",
-          body: JSON.stringify({ command_id: makeId(), idempotency_key: makeId(), ...input }),
+          body: JSON.stringify({ ...input, command_id: input.command_id ?? makeId(), idempotency_key: input.idempotency_key ?? makeId() }),
         },
       ),
     getGeneratedDocumentContent: (

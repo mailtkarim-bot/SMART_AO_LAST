@@ -37,6 +37,7 @@ from app.modules.preparation.public.contracts import (
     GenerateTechnicalDocumentRequest,
     PreparationAggregateReference,
     PreparationCommandResponse,
+    PreparationEntryProjection,
     PreparationPackageProjection,
     PreparationReadinessProjection,
     PreparationResponseDraftListResponse,
@@ -61,6 +62,26 @@ def build_preparation_router(
     *, service: PreparationService, security_runtime: ConsultationSecurityRuntime
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1/collaborator", tags=["preparation"])
+
+    @router.get("/cases/{case_id}/preparation-entry", response_model=PreparationEntryProjection)
+    def preparation_entry(
+        case_id: UUID, response: Response, authorization: str | None = Header(default=None)
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            entry = service.read_entry(actor=actor, case_id=case_id, now=datetime.now(tz=UTC))
+        except PermissionError as error:
+            code = str(error)
+            raise HTTPException(
+                status_code=404 if code == "NOT_FOUND_OR_FORBIDDEN" else 403,
+                detail="NOT_FOUND_OR_FORBIDDEN"
+                if code == "NOT_FOUND_OR_FORBIDDEN"
+                else "FORBIDDEN",
+            ) from error
+        response.headers["Cache-Control"] = "no-store"
+        return PreparationEntryProjection.model_validate(entry)
 
     @router.post(
         "/preparation/{package_id}/response-coverage", response_model=ResponseCoverageProjection

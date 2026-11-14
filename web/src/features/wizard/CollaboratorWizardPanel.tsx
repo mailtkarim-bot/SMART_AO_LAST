@@ -1,3 +1,4 @@
+import { TaskCreationPanel } from "./TaskCreationPanel";
 import type {SelectedResponseAnnex} from "../../shared/types";
 import { ResponseCoveragePanel } from "./ResponseCoveragePanel";
 import {ResponseDraftDownload} from "./ResponseDraftDownload";
@@ -37,6 +38,7 @@ const responsePlanSections: Array<[PreparationResponsePlanSection, string]> = [
 ];
 
 type CollaboratorWizardPanelProps = {
+  taskCreationTools?: {api:ApiClient;sourceCurrent:boolean;onCreated:(taskId:string)=>void};
   buyerDocxTools?: {api:ApiClient;store:BuyerDocxIntentStore;onRecorded:()=>void|Promise<void>};
   wizardCaseId: string;
   wizardPackageId: string;
@@ -100,6 +102,7 @@ type CollaboratorWizardPanelProps = {
 };
 
 export function CollaboratorWizardPanel({
+  taskCreationTools,
   buyerDocxTools,
   wizardCaseId,
   contributionOwnerKey = "",
@@ -300,6 +303,12 @@ export function CollaboratorWizardPanel({
                   {wizardTasks.length} tâche{wizardTasks.length > 1 ? "s" : ""}
                 </span>
               </div>
+              {taskCreationTools && <TaskCreationPanel
+                key={JSON.stringify([contributionScope,taskCreationTools.sourceCurrent])}
+                api={taskCreationTools.api} caseId={wizardPackage.case_id} assignmentId={wizardPackage.assignment_id}
+                dceVersionId={wizardPackage.dce_version_id} requirements={wizardResponsePlan.requirements}
+                sourceCurrent={taskCreationTools.sourceCurrent && wizardResponsePlan.readState === "READY" && !wizardResponsePlan.loading && wizardResponsePlan.requestState === "IDLE"}
+                onCreated={taskCreationTools.onCreated} />}
               {wizardTasks.length === 0 ? (
                 <p className="panel-empty">Aucune tâche projetée.</p>
               ) : (

@@ -180,6 +180,17 @@ describe("App readiness integration", () => {
     overridesRef.current = {};
   });
 
+  it("opens an owned preparation from server references without typing case or package UUIDs",async()=>{
+    Object.defineProperty(HTMLElement.prototype,"scrollIntoView",{configurable:true,value:vi.fn()});
+    authRoleRef.current="COLLABORATEUR";authProfileRef.current="RESPONSABLE";
+    const getCollaboratorPreparation=vi.fn().mockResolvedValue({package_id:"server-package",case_id:CASE.case_id,assignment_id:"server-assignment",dce_version_id:"server-dce",state:"BLOCKED",aggregate_revision:1,latest_readiness:null,generated_documents:[],response_drafts:[]});
+    overridesRef.current={...baseOverrides(),getPreparationEntry:async()=>({case_id:CASE.case_id,case_revision:2,case_title:CASE.work_label,assignment_id:"server-assignment",assignment_revision:1,dce_version_id:"server-dce",corpus_sha256:"a".repeat(64),dce_freshness:"CURRENT",package_id:"server-package",package_revision:1,package_exists:true,package_state:"BLOCKED",can_start:true,issues:[],read_at:"2026-11-14T08:00:00Z"}),getCollaboratorPreparation,listCollaboratorTasks:async()=>({case_id:CASE.case_id,tasks:[]})};
+    await renderApp();fireEvent.click(screen.getByRole("button",{name:"Relire ma préparation"}));fireEvent.click(await screen.findByRole("button",{name:"Ouvrir ma préparation courante"}));
+    await waitFor(()=>expect(getCollaboratorPreparation).toHaveBeenCalledWith("server-package"));
+    expect(screen.getByLabelText("Identifiant de l’affaire")).toHaveValue(CASE.case_id);
+    expect(screen.getByLabelText("Identifiant du package")).toHaveValue("server-package");
+  });
+
   it("keeps collaborators on case-scoped DCE reads without calling the patron consultation root",async()=>{
     authRoleRef.current="COLLABORATEUR";authProfileRef.current="RESPONSABLE";
     const getConsultation=vi.fn().mockRejectedValue(new Error("FORBIDDEN"));

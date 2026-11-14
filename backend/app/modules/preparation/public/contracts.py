@@ -17,6 +17,28 @@ class PreparationCommandRequest(BaseModel):
     correlation_id: UUID | None = None
 
 
+class PreparationEntryProjection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    case_id: UUID
+    case_revision: int = Field(ge=0)
+    case_title: str
+    assignment_id: UUID
+    assignment_revision: int = Field(ge=0)
+    dce_version_id: UUID | None
+    corpus_sha256: str | None
+    dce_freshness: str
+    package_id: UUID | None
+    package_revision: int = Field(ge=0)
+    package_exists: bool
+    package_state: str | None
+    can_start: bool
+    issues: list[
+        Literal["CASE_NOT_ACTIVE", "DCE_MISSING", "DCE_REVIEW_REQUIRED", "WRITE_SCOPE_MISSING"]
+    ]
+    read_at: datetime
+
+
 class EvaluatePreparationReadinessRequest(PreparationCommandRequest):
     expected_revision: int = Field(ge=0)
     package_id: UUID

@@ -51,7 +51,7 @@ const task: CollaboratorTask = {
   title: "Collecter la référence chantier",
   objective: "Structurer la preuve de référence",
   priority: "HIGH",
-  state: "OPEN",
+  state: "READY",
   due_at: null,
   aggregate_revision: 4,
 };

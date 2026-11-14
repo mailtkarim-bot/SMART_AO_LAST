@@ -56,7 +56,7 @@ const task = (id = "task-1"): CollaboratorTask => ({
   title: "Répondre à la clause technique",
   objective: "Produire une preuve structurée",
   priority: "HIGH",
-  state: "OPEN",
+  state: "READY",
   due_at: null,
   aggregate_revision: 4,
 });
