@@ -4,6 +4,8 @@
 
 **Pilotage réorganisé le12/11 :** suivre uniquement le [plan de livraison R0–R3](00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md). Les entrées ci-dessous sont des preuves datées, pas des prochaines tâches concurrentes.
 
+- [Guide de recette locale R1](05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md) — lancement, pièces synthétiques reproductibles et actes par interface ; frontières de preuve explicites, statut dans le plan uniquement.
+
 - [L11 — clôture et flux privés, 11/11](05_Qualification_locale/L11_CLOTURE_FLUX_PRIVES_2026-11-11.md) — réception, réserves et paiement déclarés, requalification et confidentialité ; simulation SQL et limites explicites.
 
 - [L10 — changements et flux privés, 11/11](05_Qualification_locale/L10_CHANGEMENTS_FLUX_PRIVES_2026-11-11.md) — sources de passation, actions et manques, sans héritage ; limites C3 et confidentialité synthétique.

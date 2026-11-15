@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import base64
 import fcntl
+import hashlib
+import io
 import json
 import os
 import re
@@ -12,12 +14,105 @@ import secrets
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 KIND = "LOCAL_SYNTHETIC_R1"
 URL = "http://localhost:5174"
+
+
+def build_corpus(sources: Path) -> bytes:
+    from docx import Document
+
+    titles = {
+        "rc": "Règlement de la consultation — École synthétique V2",
+        "ccap": "CCAP — École synthétique V2",
+        "cctp-lot-1": "CCTP — Lot 1 synthétique V2",
+        "cctp-lot-2": "CCTP — Lot 2 synthétique V2",
+        "dpgf": "DPGF — École synthétique V2",
+        "bordereau": "Annexe — Inventaire synthétique V2",
+        "planning": "Annexe — Calendrier synthétique V2",
+        "pgc": "Annexe — Prévention synthétique V2",
+    }
+
+    def archive(entries: dict[str, bytes]) -> bytes:
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w") as result:
+            for name, data in sorted(entries.items()):
+                info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                result.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+        return output.getvalue()
+
+    files = {}
+    manifest = []
+    for version in (1, 2):
+        for name, title in titles.items():
+            source = (sources / f"{name}.txt").read_bytes()
+            paragraphs = source.decode("utf-8").splitlines()
+            change = "Original text preserved"
+            if version == 2:
+                change = "Explicit synthetic title; original body preserved"
+                if name == "bordereau":
+                    paragraphs = [
+                        "Inventaire de développement synthétique : "
+                        "huit fichiers reçus dans cette version.",
+                        "Aucune pièce ajoutée implicitement depuis la version initiale.",
+                    ]
+                    change = "Explicit title and rewritten synthetic inventory annex"
+                paragraphs = [title, *paragraphs]
+            document = Document()
+            document.core_properties.comments = "DEVELOPMENT_SYNTHETIC_ONLY"
+            for paragraph in paragraphs:
+                document.add_paragraph(paragraph)
+            raw = io.BytesIO()
+            document.save(raw)
+            with zipfile.ZipFile(raw) as package:
+                data = archive({entry: package.read(entry) for entry in package.namelist()})
+            path = f"v{version}/{name}.docx"
+            files[path] = data
+            manifest.append(
+                {
+                    "path": path,
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "text_source_sha256": hashlib.sha256(source).hexdigest(),
+                    "change": change,
+                }
+            )
+    files["manifest.json"] = json.dumps(
+        {"purpose": "DEVELOPMENT_SYNTHETIC_ONLY", "files": manifest},
+        ensure_ascii=False,
+        sort_keys=True,
+        indent=2,
+    ).encode()
+    files["LIRE_AVANT_IMPORT.txt"] = (
+        "Recette locale synthétique uniquement. Décompresser ce paquet.\n"
+        "Admettre les huit DOCX de v1 dans une première version, puis les huit de v2 "
+        "dans un rectificatif explicite. Ne pas admettre ce ZIP regroupant deux versions.\n"
+        "Aucun fichier ne confirme une exigence, une conformité ou un accord humain.\n"
+        "V1 conserve ses ambiguïtés. V2 porte de nouveaux titres explicites ; "
+        "l’inventaire devient une annexe, sans prétendre être une pièce de prix.\n"
+    ).encode()
+    return archive(files)
+
+
+def write_corpus(directory: Path, data: bytes) -> Path:
+    path = directory / f"corpus-synthetique-r1-{hashlib.sha256(data).hexdigest()[:16]}.zip"
+    if path.is_symlink() or (path.exists() and path.stat().st_mode & 0o077):
+        raise ValueError("PRIVATE_FILE_REQUIRED")
+    if path.exists():
+        if path.read_bytes() != data:
+            raise ValueError("CORPUS_CHANGED")
+        return path
+    fd, temporary = tempfile.mkstemp(dir=directory)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+        os.link(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    return path
 
 
 def write_private(path: Path, data: dict[str, str] | str) -> None:
@@ -246,7 +341,15 @@ def main() -> int:
         validate_database(url)
         engine = sa.create_engine(url)
         try:
-            print(json.dumps({"tenant_id": initialize_patron(engine, profile)}))
+            corpus = build_corpus(Path("/recette/sources"))
+            print(
+                json.dumps(
+                    {
+                        "tenant_id": initialize_patron(engine, profile),
+                        "corpus_base64": base64.b64encode(corpus).decode("ascii"),
+                    }
+                )
+            )
         finally:
             engine.dispose()
         return 0
@@ -317,8 +420,16 @@ def main() -> int:
         )
         if result.returncode:
             raise ValueError("NATIVE_BOOTSTRAP_FAILED")
-        receipt = write_credentials(directory, profile, json.loads(result.stdout)["tenant_id"])
-        print(f"Recette synthétique : {URL}\nIdentifiants privés : {receipt}")
+        payload = json.loads(result.stdout)
+        encoded = payload["corpus_base64"]
+        if not isinstance(encoded, str) or len(encoded) > 12_000_000:
+            raise ValueError("CORPUS_TOO_LARGE")
+        corpus_path = write_corpus(directory, base64.b64decode(encoded, validate=True))
+        receipt = write_credentials(directory, profile, payload["tenant_id"])
+        print(
+            f"Recette synthétique : {URL}\nIdentifiants privés : {receipt}\n"
+            f"Pièces synthétiques V1/V2 : {corpus_path}"
+        )
     return 0
 
 

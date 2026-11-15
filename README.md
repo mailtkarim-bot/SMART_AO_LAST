@@ -16,7 +16,11 @@ SMART_AO V8 vise la maîtrise des engagements d'une Affaire BTP, de l'étude DCE
 
 Lire `AGENTS.md`, l’index actif et le [plan de livraison](docs/Actifs/00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md). Une seule file : R0 consolidation/CI → R1 parcours local complet → R2 pilote → R3 exploitation. Les recettes synthétiques ne constituent pas une admission en production. La consolidation Git et le push sont autorisés par la demande Owner du12/11/2026 ; le GO public reste séparé.
 
-## Démarrage local prévu
+## Recette locale R1
+
+Utiliser `make recette`, puis le [guide du parcours local synthétique](docs/Actifs/05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md). Le lanceur fournit les identifiants privés et les pièces V1/V2 reproductibles ; les actes métier se font ensuite dans l’interface. Le guide distingue le parcours exercé et ce qui reste à qualifier. R1 n’est pas déclaré clos.
+
+## Autre démarrage de développement
 
 ```bash
 cp .env.example .env

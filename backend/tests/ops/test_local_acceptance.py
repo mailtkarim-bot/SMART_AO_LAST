@@ -95,3 +95,72 @@ def test_private_environment_writer_preserves_text_without_json_encoding(tmp_pat
     recipe().write_private(path, "SYNTHETIC=1\n")
     assert path.read_text() == "SYNTHETIC=1\n"
     assert (path.stat().st_mode & 0o777) == 0o600
+
+
+def test_corpus_bundle_is_reproducible_and_preserves_both_source_versions(tmp_path):
+    import hashlib
+    from io import BytesIO
+    from uuid import uuid4
+    from zipfile import ZipFile
+
+    from app.modules.dce.application.classification import (
+        ClassificationDocument,
+        ClassificationFragment,
+        _classify_document,
+    )
+    from docx import Document
+
+    module = recipe()
+    sources = Path(__file__).parents[1] / "fixtures/dce_l04_multilot"
+    first = module.build_corpus(sources)
+    assert first == module.build_corpus(sources)
+    with ZipFile(BytesIO(first)) as bundle:
+        manifest = json.loads(bundle.read("manifest.json"))
+        assert manifest["purpose"] == "DEVELOPMENT_SYNTHETIC_ONLY"
+        assert len(manifest["files"]) == 16
+        for row in manifest["files"]:
+            data = bundle.read(row["path"])
+            assert hashlib.sha256(data).hexdigest() == row["sha256"]
+            document = Document(BytesIO(data))
+            if row["path"].startswith("v1/"):
+                original = (sources / (Path(row["path"]).stem + ".txt")).read_text().splitlines()
+                assert [paragraph.text for paragraph in document.paragraphs] == original
+            else:
+                fragments = tuple(
+                    ClassificationFragment(
+                        uuid4(),
+                        uuid4(),
+                        i,
+                        paragraph.text,
+                        hashlib.sha256(paragraph.text.encode()).hexdigest(),
+                    )
+                    for i, paragraph in enumerate(document.paragraphs)
+                )
+                result = _classify_document(document=ClassificationDocument(uuid4(), fragments))
+                assert result.status == "CLASSIFIED", row["path"]
+        assert "ne confirme" in bundle.read("LIRE_AVANT_IMPORT.txt").decode()
+    directory = tmp_path / "recette"
+    module.private_directory(directory)
+    path = module.write_corpus(directory, first)
+    assert path.read_bytes() == first
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert module.write_corpus(directory, first) == path
+    path.write_bytes(b"changed by operator")
+    with pytest.raises(ValueError, match="CORPUS_CHANGED"):
+        module.write_corpus(directory, first)
+
+
+def test_corpus_bundle_does_not_follow_a_destination_symlink(tmp_path):
+    import hashlib
+
+    module = recipe()
+    directory = tmp_path / "private"
+    module.private_directory(directory)
+    target = tmp_path / "operator-file"
+    target.write_bytes(b"preserve")
+    data = b"fixture"
+    path = directory / ("corpus-synthetique-r1-" + hashlib.sha256(data).hexdigest()[:16] + ".zip")
+    path.symlink_to(target)
+    with pytest.raises(ValueError, match="PRIVATE_FILE_REQUIRED"):
+        module.write_corpus(directory, data)
+    assert target.read_bytes() == b"preserve"
