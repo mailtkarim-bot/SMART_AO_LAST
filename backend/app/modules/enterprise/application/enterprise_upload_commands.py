@@ -17,7 +17,7 @@ class PrepareEnterpriseDocumentUploadCommand(ApplicationCommand):
     upload_id: UUID
     company_id: UUID
     document_id: UUID
-    document_kind: Literal["INSURANCE", "KBIS", "RIB"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
     document_label: str = Field(min_length=1, max_length=240)
     original_filename: str = Field(min_length=1, max_length=500)
     expected_byte_size: int = Field(gt=0, le=2_000_000_000)

@@ -55,6 +55,7 @@ function renderPanel(
       valid_from: "",
       valid_until: "",
       usage_scope: "",
+      proof_document_ids: [],
     },
     enterpriseCompanyForm: {
       legal_name: "",
@@ -139,4 +140,31 @@ it("rend l'échéance inconnue et expirée visibles sans remplacer la vérificat
   expect(screen.getByText(/Échéance déclarée dépassée : EXPIRED/)).toBeVisible();
   expect(screen.getAllByText("VALIDATED", { selector: "span" })).toHaveLength(2);
   expect(screen.getByText(/ne vaut pas validité officielle/)).toBeVisible();
+});
+
+it("requires an explicit proof choice and clears that choice when changing capability",()=>{
+ const setForm=vi.fn();
+ renderPanel({enterpriseCompany:company,enterpriseCapabilities:[capability],setEnterpriseCapabilityVersionForm:setForm});
+ const proof=screen.getByRole("checkbox",{name:/Kbis 2026/});
+ expect(proof).not.toBeChecked();
+ fireEvent.click(proof);
+ const update=setForm.mock.calls.at(-1)![0];
+ expect(update({proof_document_ids:[]})).toEqual(expect.objectContaining({proof_document_ids:["document-1"]}));
+ fireEvent.change(screen.getByLabelText("Capacité à versionner"),{target:{value:"capability-1"}});
+ expect(setForm).toHaveBeenLastCalledWith(expect.objectContaining({capability_id:"capability-1",proof_document_ids:[]}));
+});
+
+it("offers a method note as its own document family",()=>{
+ renderPanel({enterpriseCompany:company});
+ expect(screen.getByRole("option",{name:"Note de méthode"})).toBeInTheDocument();
+});
+
+it("lets the user remove a previously selected proof after it expires",()=>{
+ const setForm=vi.fn();
+ const form={capability_id:"capability-1",expected_revision:"3",title:"Version",description:"",valid_from:"",valid_until:"",usage_scope:"",proof_document_ids:["document-1"]};
+ renderPanel({enterpriseCompany:{...company,documents:[{...company.documents[0],verification_status:"EXPIRED"}]},enterpriseCapabilities:[capability],enterpriseCapabilityVersionForm:form,setEnterpriseCapabilityVersionForm:setForm});
+ const checkbox=screen.getByRole("checkbox",{name:/Kbis 2026/});
+ expect(checkbox).toBeChecked();expect(checkbox).not.toBeDisabled();
+ fireEvent.click(checkbox);
+ expect(setForm.mock.calls.at(-1)![0](form).proof_document_ids).toEqual([]);
 });

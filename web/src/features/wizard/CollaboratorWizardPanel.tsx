@@ -23,6 +23,7 @@ import type {
 } from "../../shared/types";
 import type { ResponsePlanItemDraft, WizardResponsePlan } from "./useCollaboratorWizard";
 import { ResponseDraftContent } from "./ResponseDraftContent";
+import {parseWorkingContributions} from "./workingResponseContent";
 import { TaskWorkflowPanel } from "./TaskWorkflowPanel";
 
 type WizardOutcome = "RECORDED" | "NOT_APPLICABLE" | "UNABLE_TO_COMPLETE";
@@ -67,6 +68,8 @@ type CollaboratorWizardPanelProps = {
   canSaveWizardResponsePlan: boolean;
   isWizardResponsePlanCurrent: boolean;
   canCreateWizardResponseDraft: boolean;
+  canCreateWorkingResponseDraft?: boolean;
+  isWorkingResponsePlanCurrent?: boolean;
   canRetryWizardResponseDraft: boolean;
   setWizardCaseId: Dispatch<SetStateAction<string>>;
   setWizardPackageId: Dispatch<SetStateAction<string>>;
@@ -86,7 +89,7 @@ type CollaboratorWizardPanelProps = {
   onCompleteTask: () => void;
   onEvaluateReadiness: () => void;
   onGenerateDocument: () => void;
-  onCreateResponseDraft: (contributions?: ResponseContribution[]) => void;
+  onCreateResponseDraft: (contributions?: ResponseContribution[], working?: boolean) => void;
   contributionOwnerKey?: string;
   onRetryResponseDraft: () => void;
   onCreateSnapshot: (selection?: SelectedResponseDraft, annexes?:SelectedResponseAnnex[], justification?:string) => void;
@@ -152,6 +155,8 @@ export function CollaboratorWizardPanel({
   onEvaluateReadiness,
   onGenerateDocument,
   onCreateResponseDraft,
+  canCreateWorkingResponseDraft = false,
+  isWorkingResponsePlanCurrent = false,
   onRetryResponseDraft,
   onCreateSnapshot,
   onTransmitSnapshot,
@@ -185,10 +190,15 @@ export function CollaboratorWizardPanel({
   const contributionScope = JSON.stringify([contributionOwnerKey, wizardCaseId, wizardPackageId, wizardPackage?.package_id, wizardPackage?.dce_version_id, wizardResponsePlan.exactPlan?.plan_id, wizardResponsePlan.exactPlan?.version]);
   const [contributionEntry, setContributionEntry] = useState<{ scope: string; values: Record<string, { content: string; missing: string }> }>({ scope: "", values: {} });
   const contributionValues = contributionEntry.scope === contributionScope ? contributionEntry.values : {};
+  const savedWorking = [...(wizardPackage?.response_drafts ?? [])].filter(draft=>draft.working_only && draft.response_plan_id===wizardResponsePlan.exactPlan?.plan_id && draft.response_plan_version===wizardResponsePlan.exactPlan?.version && draft.content).sort((a,b)=>b.version-a.version)[0];
+  if(contributionEntry.scope!==contributionScope && savedWorking?.content && wizardPackage && wizardResponsePlan.exactPlan){
+    const restored=parseWorkingContributions(savedWorking.content,{packageId:wizardPackage.package_id,dceVersionId:wizardPackage.dce_version_id,planId:wizardResponsePlan.exactPlan.plan_id,planVersion:wizardResponsePlan.exactPlan.version,items:wizardResponsePlan.exactPlan.content.items});
+    if(restored)setContributionEntry({scope:contributionScope,values:restored});
+  }
   const contributionItems = wizardResponsePlan.exactPlan?.content.items ?? [];
   const contributions: ResponseContribution[] = contributionItems.map((item) => ({ requirement_id: item.requirement_id, section_code: item.section_code, content: contributionValues[`${item.requirement_id}/${item.section_code}`]?.content ?? "", missing: contributionValues[`${item.requirement_id}/${item.section_code}`]?.missing ?? "" }));
   const contributionsReady = contributions.length > 0 && contributions.every((item) => item.content.trim() || item.missing.trim());
-  const contributionContextCurrent = wizardPackage?.case_id === wizardCaseId && wizardPackage?.package_id === wizardPackageId && isWizardResponsePlanCurrent;
+  const contributionContextCurrent = wizardPackage?.case_id === wizardCaseId && wizardPackage?.package_id === wizardPackageId && (isWizardResponsePlanCurrent || isWorkingResponsePlanCurrent || canCreateWorkingResponseDraft);
   function updateContribution(key: string, patch: { content?: string; missing?: string }) {
     setContributionEntry({ scope: contributionScope, values: { ...contributionValues, [key]: { ...(contributionValues[key] ?? { content: "", missing: "" }), ...patch } } });
   }
@@ -205,6 +215,7 @@ export function CollaboratorWizardPanel({
   const currentDrafts = (responseSelectionCurrent ? wizardPackage?.response_drafts.filter(draft =>
     draft.response_plan_id === wizardResponsePlan.exactPlan?.plan_id
     && draft.response_plan_version === wizardResponsePlan.exactPlan?.version
+    && !draft.working_only
     && /^[0-9a-f]{64}$/.test(draft.content_sha256 ?? "")
     && !wizardPackage.response_drafts.some(other => other.draft_id === draft.draft_id && other.version > draft.version)
   ) : []) ?? [];
@@ -512,7 +523,7 @@ export function CollaboratorWizardPanel({
                     <p>Aucun plan exact n’a été relu. UNKNOWN reste opposable.</p>
                   )}
                 </div>
-                {contributionContextCurrent && <fieldset className="workflow-form" disabled={!canCreateWizardResponseDraft || responsePlanControlsDisabled || wizardResponsePlan.draftRequestState === "SUBMITTING"}>
+                {contributionContextCurrent && <fieldset className="workflow-form" disabled={(!canCreateWizardResponseDraft && !canCreateWorkingResponseDraft && !isWorkingResponsePlanCurrent) || responsePlanControlsDisabled || wizardResponsePlan.draftRequestState === "SUBMITTING"}>
                   <legend>Contributions de réponse acheteur</legend>
                   <p>Rédaction humaine à relire par le Patron sur son SHA-256 exact. Une saisie ne prouve pas la couverture. Indiquez explicitement chaque manque.</p>
                   {contributions.map((item, index) => <div className="response-plan-item" key={`${item.requirement_id}/${item.section_code}`}>
@@ -545,6 +556,7 @@ export function CollaboratorWizardPanel({
                               : "UNKNOWN, source absente ou plan non relu : aucun brouillon ne peut être créé."}</p>
                   </div>
                   <button className="secondary-button" type="button" disabled={!canCreateWizardResponseDraft || !contributionContextCurrent || !contributionsReady || wizardResponsePlan.draftRequestState === "SUBMITTING"} onClick={() => onCreateResponseDraft(structuredClone(contributions))}>Créer le brouillon de réponse</button>
+                  {(canCreateWorkingResponseDraft || isWorkingResponsePlanCurrent) && <div><p>Vous pouvez sauvegarder le texte connu et les manques en brouillon de travail. Les justificatifs restent à compléter avant les validations.</p><button className="secondary-button" type="button" disabled={!canCreateWorkingResponseDraft || !contributionsReady || responsePlanControlsDisabled} onClick={()=>onCreateResponseDraft(structuredClone(contributions),true)}>Enregistrer le brouillon de travail</button></div>}
                   {canRetryWizardResponseDraft && <button className="secondary-button" type="button" onClick={onRetryResponseDraft}>Réessayer la relecture de source</button>}
                 </div>
               </section>
@@ -625,10 +637,11 @@ export function CollaboratorWizardPanel({
                   {wizardPackage.response_drafts.map((draft) => (
                     <div className="response-plan-row" key={`${draft.draft_id}-${draft.version}`}>
                       <div>
-                        <strong>Brouillon v{draft.version}</strong>
+                        <strong>{draft.working_only ? "Brouillon de travail — non admissible" : "Brouillon"} v{draft.version}</strong>
                         <small>{draft.state} · {draft.responsible_role}</small>
                       </div>
                       <span>{draft.section_codes.join(" · ")}</span>
+                      {draft.working_only && <details><summary>Relire le travail sauvegardé et ses manques</summary><ResponseDraftContent content={draft.content??null} workingOnly/>{buyerDocxTools&&<ResponseDraftDownload api={buyerDocxTools.api} scopeKey={contributionScope} packageId={wizardPackageId} draft={draft} collaborator/>}</details>}
                     </div>
                   ))}
                 </div>

@@ -37,6 +37,7 @@ from app.modules.preparation.application.ports import (
 from app.modules.preparation.application.review_commands import (
     AddPreparationCorrectionCommand,
     CreateTechnicalResponseDraftCommand,
+    CreateWorkingTechnicalResponseDraftCommand,
     DecidePreparationReviewCommand,
     RequestPreparationReviewCommand,
 )
@@ -76,6 +77,7 @@ _REVIEW_COMMANDS = frozenset(
         "AddPreparationCorrection",
         "CreatePreparationResponsePlan",
         "CreateTechnicalResponseDraft",
+        "CreateWorkingTechnicalResponseDraft",
         "CreateBuyerDocxResponseDraft",
     }
 )
@@ -113,6 +115,7 @@ class PreparationReviewService:
         is_collaborator_write = command.command_type in {
             "CreatePreparationResponsePlan",
             "CreateTechnicalResponseDraft",
+            "CreateWorkingTechnicalResponseDraft",
             "CreateBuyerDocxResponseDraft",
         } or (command.command_type == "RequestPreparationReview" and not c10_review_request)
         is_patron_review = (
@@ -149,6 +152,7 @@ class PreparationReviewService:
             if command.command_type
             in {
                 "CreateTechnicalResponseDraft",
+                "CreateWorkingTechnicalResponseDraft",
                 "CreatePreparationResponsePlan",
                 "CreateBuyerDocxResponseDraft",
             }
@@ -516,7 +520,10 @@ class PreparationReviewHandler:
             return self._correction(session=session, command=command, context=context)
         if command.command_type == "CreatePreparationResponsePlan":
             return self._response_plan(session=session, command=command, context=context)
-        if command.command_type == "CreateTechnicalResponseDraft":
+        if command.command_type in {
+            "CreateTechnicalResponseDraft",
+            "CreateWorkingTechnicalResponseDraft",
+        }:
             return self._draft(session=session, command=command, context=context)
         raise CommandExecutionError(
             f"unsupported preparation review command: {command.command_type}"
@@ -889,6 +896,8 @@ class PreparationReviewHandler:
                 TechnicalResponseDraftRecord.draft_id == draft_id,
             )
         )
+        if draft is not None and draft.storage_key.startswith("technical-response-work-drafts/"):
+            raise CommandExecutionError("WORKING_DRAFT_NOT_ADMISSIBLE")
         if (
             draft is None
             or latest_version != version
@@ -1322,6 +1331,7 @@ class PreparationReviewHandler:
         package: PreparationPackageRecord,
         command: _ResponsePlanFields | None,
         context: CommandContext,
+        working: bool = False,
     ) -> tuple[PreparationResponsePlanRecord, dict[UUID, PreparationResponsePlanFact]]:
         plan = session.scalar(
             sa.select(PreparationResponsePlanRecord)
@@ -1334,12 +1344,19 @@ class PreparationReviewHandler:
         )
         if plan is None:
             raise CommandExecutionError("RESPONSE_PLAN_REQUIRED")
-        if plan.state != "SOURCES_CURRENT" or plan.dce_version_id != package.dce_version_id:
+        if plan.dce_version_id != package.dce_version_id:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         if self._source_reader is None:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         plan_items = plan.content_json.get("items")
         if not isinstance(plan_items, list):
+            raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
+        if working:
+            if plan.state != "UNKNOWN" or not any(
+                item.get("source_proposal_id") is None for item in plan_items
+            ):
+                raise CommandExecutionError("WORKING_DRAFT_REQUIRES_MISSING_SOURCES")
+        elif plan.state != "SOURCES_CURRENT":
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         requirement_ids = {UUID(item["requirement_id"]) for item in plan_items}
         proposal_ids = {
@@ -1377,6 +1394,8 @@ class PreparationReviewHandler:
         }
         for item in plan_items:
             if item.get("source_proposal_id") is None:
+                if working:
+                    continue
                 raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
             proposal_id = UUID(item["source_proposal_id"])
             fact = sources.facts.get(proposal_id)
@@ -1461,6 +1480,7 @@ class PreparationReviewHandler:
             )
             + 1
         )
+        working = isinstance(command, CreateWorkingTechnicalResponseDraftCommand)
         refs = sorted({str(ref) for ref in command.source_refs})
         sections = sorted(set(command.section_codes))
         response_plan, source_facts = self.current_response_plan(
@@ -1468,12 +1488,14 @@ class PreparationReviewHandler:
             package=package,
             command=command,
             context=context,
+            working=working,
         )
         proof_counts = self.reread_response_plan_sources(
             session=session,
             plan=response_plan,
             source_facts=source_facts,
             tenant_id=package.tenant_id,
+            working=working,
         )
         contribution_sources = None
         if command.contributions is not None:
@@ -1499,24 +1521,27 @@ class PreparationReviewHandler:
                 dce_version_id=package.dce_version_id,
                 contributions=command.contributions,
             )
-        content = self._build_response_plan_content(
-            session=session,
-            plan=response_plan,
-            source_facts=source_facts,
-            proof_counts=proof_counts,
-            tenant_id=package.tenant_id,
-            draft_version=version,
-            contributions=command.contributions,
-            contribution_sources=contribution_sources,
-        ).encode("utf-8")
+        if working:
+            content = self._build_working_content(
+                response_plan, command.contributions, contribution_sources, version
+            ).encode("utf-8")
+        else:
+            content = self._build_response_plan_content(
+                session=session,
+                plan=response_plan,
+                source_facts=source_facts,
+                proof_counts=proof_counts,
+                tenant_id=package.tenant_id,
+                draft_version=version,
+                contributions=command.contributions,
+                contribution_sources=contribution_sources,
+            ).encode("utf-8")
         if len(content) > _MAX_RESPONSE_DRAFT_BYTES:
             raise CommandExecutionError("RESPONSE_DRAFT_TOO_LARGE")
         if contains_forbidden_text(content.decode("utf-8")):
             raise CommandExecutionError("FINANCIAL_DATA_FORBIDDEN")
-        storage_key = (
-            f"technical-response-drafts/{context.tenant_id}/{package.id}/"
-            f"{command.draft_id}/{version}.md"
-        )
+        prefix = "technical-response-work-drafts" if working else "technical-response-drafts"
+        storage_key = f"{prefix}/{context.tenant_id}/{package.id}/{command.draft_id}/{version}.md"
         content_sha256 = self._storage.write(storage_key=storage_key, content=content)
         session.add(
             TechnicalResponseDraftRecord(
@@ -1547,14 +1572,18 @@ class PreparationReviewHandler:
             aggregate_type="TechnicalResponseDraft",
             aggregate_id=command.draft_id,
             revision=version,
-            event_type="TechnicalResponseDraftCreated",
+            event_type="WorkingResponseDraftCreated"
+            if working
+            else "TechnicalResponseDraftCreated",
             payload={
                 "draft_id": str(command.draft_id),
                 "version": version,
                 "package_id": str(package.id),
                 "state": "DRAFT",
             },
-            result_code="TECHNICAL_RESPONSE_DRAFT_CREATED",
+            result_code="WORKING_RESPONSE_DRAFT_CREATED"
+            if working
+            else "TECHNICAL_RESPONSE_DRAFT_CREATED",
         )
 
     def reread_response_plan_sources(
@@ -1564,6 +1593,7 @@ class PreparationReviewHandler:
         plan: PreparationResponsePlanRecord,
         source_facts: dict[UUID, PreparationResponsePlanFact],
         tenant_id: UUID,
+        working: bool = False,
     ) -> dict[UUID, int]:
         if self._source_storage is None:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
@@ -1571,6 +1601,8 @@ class PreparationReviewHandler:
         proof_counts: dict[UUID, int] = {}
         try:
             for item in plan.content_json["items"]:
+                if working and item.get("source_proposal_id") is None:
+                    continue
                 proposal_id = UUID(item["source_proposal_id"])
                 fact = source_facts.get(proposal_id)
                 stored = next(
@@ -1602,6 +1634,8 @@ class PreparationReviewHandler:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN") from error
 
         if not proof_hashes:
+            if working:
+                return proof_counts
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         rows = session.execute(
             sa.select(EnterpriseDocumentRecord, EnterpriseDocumentUploadRecord)
@@ -1652,6 +1686,60 @@ class PreparationReviewHandler:
                 raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
             total_bytes += reread_size
         return proof_counts
+
+    @staticmethod
+    def _build_working_content(plan, contributions, sources, version):
+        from app.modules.preparation.infrastructure.contribution_sources import (
+            CONTRIBUTION_SOURCE_PREFIX,
+        )
+
+        data = {
+            "schema_version": 1,
+            "package_id": str(plan.package_id),
+            "dce_version_id": str(plan.dce_version_id),
+            "plan_id": str(plan.plan_id),
+            "plan_version": plan.version,
+            "contributions": [item.model_dump(mode="json") for item in contributions],
+        }
+        lines = [
+            "- Working response data : " + json.dumps(data, ensure_ascii=False, sort_keys=True),
+            "# Brouillon de travail — non admissible à une revue formelle",
+            "",
+            f"Plan exact : {plan.plan_id} · version {plan.version}",
+            f"Brouillon : version {version}",
+            "Sources entreprise incomplètes : UNKNOWN. Aucune conformité ou validation déduite.",
+            "",
+        ]
+        evidence = {item["source_proposal_id"]: item for item in plan.source_evidence_json}
+        items = {item["requirement_id"]: item for item in plan.content_json["items"]}
+        for contribution in sorted(
+            contributions, key=lambda item: (item.section_code, str(item.requirement_id))
+        ):
+            item = items[str(contribution.requirement_id)]
+            source = {
+                "buyer": sources[contribution.requirement_id],
+                "enterprise": evidence.get(item.get("source_proposal_id"), {"state": "UNKNOWN"}),
+                "coverage": "UNKNOWN",
+                "working_only": True,
+                "human_content_present": bool(contribution.content),
+                "source_proposal_id": item.get("source_proposal_id"),
+                "capability_version_id": item.get("source_capability_version_id"),
+                "section_code": contribution.section_code,
+                "response_plan_id": str(plan.plan_id),
+                "response_plan_version": plan.version,
+            }
+            lines.extend(
+                [
+                    f"## {contribution.section_code} · {contribution.requirement_id}",
+                    contribution.content or "Contenu non rédigé : UNKNOWN.",
+                    "Manques : "
+                    + (contribution.missing or "Absence de manque non démontrée : UNKNOWN."),
+                    CONTRIBUTION_SOURCE_PREFIX
+                    + json.dumps(source, ensure_ascii=False, sort_keys=True, default=str),
+                    "",
+                ]
+            )
+        return "\n".join(lines)
 
     @staticmethod
     def _build_response_plan_content(

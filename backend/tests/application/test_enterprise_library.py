@@ -252,3 +252,52 @@ def test_company_revision_conflict_does_not_register_second_document(
 
     with session_factory() as session:
         assert session.scalar(sa.select(sa.func.count()).select_from(EnterpriseDocumentRecord)) == 0
+
+
+def test_method_note_is_sourced_and_migration_preserves_history(session_factory, database_engine):
+    import os
+    from pathlib import Path
+
+    from alembic import command as migration
+    from alembic.config import Config
+
+    actor = _seed_patron(session_factory)
+    company_id = uuid4()
+    service = _service(session_factory)
+    service.create_company(actor=actor, command=_company_command(company_id=company_id), now=NOW)
+    old = _document_command(company_id=company_id, document_id=uuid4(), kind="KBIS")
+    _seed_clean_upload(session_factory, actor, old)
+    service.register_document(actor=actor, command=old, now=NOW)
+    config = Config(str(Path(__file__).parents[2] / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", os.environ["SMART_AO_TEST_DATABASE_URL"])
+    note = RegisterEnterpriseDocumentCommand(
+        command_id=uuid4(),
+        idempotency_key=uuid4(),
+        correlation_id=uuid4(),
+        company_id=company_id,
+        document_id=uuid4(),
+        expected_revision=1,
+        document_kind="METHOD_NOTE",
+        document_label="Méthode synthétique",
+        storage_object_id=uuid4(),
+        original_filename="methode.pdf",
+        issued_at=NOW,
+        expires_at=None,
+        sha256="a" * 64,
+    )
+    migration.downgrade(config, "20261102_0147")
+    migration.upgrade(config, "head")
+    _seed_clean_upload(session_factory, actor, note)
+    receipt = service.register_document(actor=actor, command=note, now=NOW)
+    assert receipt.result_code == "ENTERPRISE_DOCUMENT_REGISTERED"
+    projection = service.read_company(actor=actor, now=NOW)
+    assert {document.document_kind for document in projection.documents} == {"METHOD_NOTE", "KBIS"}
+    assert all(document.verification_status == "PENDING" for document in projection.documents)
+    foreign = _seed_patron(session_factory)
+    with pytest.raises(PermissionError, match="NOT_FOUND_OR_FORBIDDEN"):
+        service.register_document(actor=foreign, command=note, now=NOW)
+    with pytest.raises(RuntimeError, match="METHOD_NOTE_HISTORY_LOSS_REFUSED"):
+        migration.downgrade(config, "20261102_0147")
+    with session_factory() as session:
+        assert session.get(EnterpriseDocumentRecord, note.document_id) is not None
+        assert session.get(EnterpriseDocumentRecord, old.document_id) is not None

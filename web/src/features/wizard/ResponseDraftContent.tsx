@@ -1,4 +1,5 @@
 const sourcePrefix = "- Sources résolues côté serveur : ";
+import {workingDataPrefix} from "./workingResponseContent";
 
 type RecordValue = Record<string, unknown>;
 function record(value: unknown): RecordValue {
@@ -10,7 +11,7 @@ function capturedSource(line: string): RecordValue {
   catch { return {}; }
 }
 
-export function ResponseDraftContent({ content,format="MARKDOWN",provenance }: { content: string | null;format?:"MARKDOWN"|"DOCX";provenance?:Record<string,unknown>|null }) {
+export function ResponseDraftContent({ content,format="MARKDOWN",provenance,workingOnly=false }: { content: string | null;format?:"MARKDOWN"|"DOCX";provenance?:Record<string,unknown>|null;workingOnly?:boolean }) {
   if (content === null) return <p>Contenu natif non relu · UNKNOWN</p>;
   if(format==="DOCX")return <div><p>Aperçu textuel uniquement : l’empreinte porte sur le fichier DOCX binaire, à télécharger pour la revue de la pièce exacte.</p>
     <pre className="review-draft-content" aria-label="Aperçu textuel DOCX">{content}</pre>
@@ -18,7 +19,7 @@ export function ResponseDraftContent({ content,format="MARKDOWN",provenance }: {
   const lines = content.split("\n");
   const sources = lines.filter((line) => line.startsWith(sourcePrefix));
   if (sources.length === 0) return <pre className="review-draft-content" aria-label="Contenu natif exact">{content}</pre>;
-  const wording = lines.filter((line) => !line.startsWith(sourcePrefix)).join("\n");
+  const wording = lines.filter((line,index) => !line.startsWith(sourcePrefix) && !(workingOnly && index===0 && line.startsWith(workingDataPrefix))).join("\n");
   return <div>
     <pre className="review-draft-content" aria-label="Rédaction et manques">{wording}</pre>
     <h4>Sources figées du brouillon</h4>

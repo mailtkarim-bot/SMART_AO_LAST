@@ -112,12 +112,13 @@ def test_corpus_bundle_is_reproducible_and_preserves_both_source_versions(tmp_pa
 
     module = recipe()
     sources = Path(__file__).parents[1] / "fixtures/dce_l04_multilot"
-    first = module.build_corpus(sources)
-    assert first == module.build_corpus(sources)
+    method_source = sources.parent / "r1_enterprise/methode.txt"
+    first = module.build_corpus(sources, method_source)
+    assert first == module.build_corpus(sources, method_source)
     with ZipFile(BytesIO(first)) as bundle:
         manifest = json.loads(bundle.read("manifest.json"))
         assert manifest["purpose"] == "DEVELOPMENT_SYNTHETIC_ONLY"
-        assert len(manifest["files"]) == 16
+        assert len(manifest["files"]) == 17
         for row in manifest["files"]:
             data = bundle.read(row["path"])
             assert hashlib.sha256(data).hexdigest() == row["sha256"]
@@ -125,7 +126,7 @@ def test_corpus_bundle_is_reproducible_and_preserves_both_source_versions(tmp_pa
             if row["path"].startswith("v1/"):
                 original = (sources / (Path(row["path"]).stem + ".txt")).read_text().splitlines()
                 assert [paragraph.text for paragraph in document.paragraphs] == original
-            else:
+            elif row["path"].startswith("v2/"):
                 fragments = tuple(
                     ClassificationFragment(
                         uuid4(),
@@ -138,6 +139,11 @@ def test_corpus_bundle_is_reproducible_and_preserves_both_source_versions(tmp_pa
                 )
                 result = _classify_document(document=ClassificationDocument(uuid4(), fragments))
                 assert result.status == "CLASSIFIED", row["path"]
+            else:
+                assert row["path"] == "entreprise/methode.docx"
+                assert [
+                    p.text for p in document.paragraphs
+                ] == method_source.read_text().splitlines()
         assert "ne confirme" in bundle.read("LIRE_AVANT_IMPORT.txt").decode()
     directory = tmp_path / "recette"
     module.private_directory(directory)

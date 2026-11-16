@@ -715,3 +715,149 @@ def test_selected_response_coverage_is_read_only_exact_and_invalidated(
             )
             == native.content_sha256
         )
+
+
+def test_working_response_preserves_missing_sources_and_cannot_enter_formal_review(
+    response_case, session_factory
+):
+    w = response_case
+    with session_factory.begin() as session:
+        assignment = session.get(CaseAssignmentRecord, w.source.assignment_id)
+        assignment.scope_actions_json = [
+            *assignment.scope_actions_json,
+            Capability.PREPARATION_READINESS_WRITE.value,
+            Capability.PREPARATION_REVIEW_REQUEST.value,
+        ]
+    planned = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/response-plans",
+        headers=w.headers,
+        json={
+            "command_id": str(uuid4()),
+            "idempotency_key": str(uuid4()),
+            "expected_package_revision": 0,
+            "plan_id": str(w.plan_id),
+            "items": [
+                {
+                    "requirement_id": str(w.requirement_id),
+                    "section_code": "METHOD",
+                    "source_proposal_id": None,
+                }
+            ],
+        },
+    )
+    assert planned.status_code == 201, planned.text
+    body = {
+        "command_id": str(uuid4()),
+        "idempotency_key": str(uuid4()),
+        "expected_package_revision": 1,
+        "draft_id": str(uuid4()),
+        "source_document_id": str(w.generated_document_id),
+        "section_codes": ["METHOD"],
+        "source_refs": [],
+        "contributions": [
+            {
+                "requirement_id": str(w.requirement_id),
+                "section_code": "METHOD",
+                "content": "Préparation de la réponse en cours.",
+                "missing": "DC1 à fournir et à revoir. UNKNOWN.",
+            }
+        ],
+    }
+    created = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/working-response-drafts", headers=w.headers, json=body
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["result_code"] == "WORKING_RESPONSE_DRAFT_CREATED"
+    replay = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/working-response-drafts", headers=w.headers, json=body
+    )
+    assert replay.status_code == 200 and replay.json()["replayed"]
+    loaded = w.client.get(f"/api/v1/collaborator/preparation/{w.package_id}", headers=w.headers)
+    assert loaded.status_code == 200, loaded.text
+    package = loaded.json()
+    working = next(d for d in package["response_drafts"] if d["draft_id"] == body["draft_id"])
+    assert working["working_only"] is True and working["state"] == "DRAFT"
+    assert "DC1 à fournir" in working["content"]
+    assert "UNKNOWN" in working["content"]
+    review = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/reviews",
+        headers=w.headers,
+        json={
+            "command_id": str(uuid4()),
+            "idempotency_key": str(uuid4()),
+            "expected_package_revision": 2,
+            "review_id": str(uuid4()),
+            "target_draft_id": body["draft_id"],
+            "target_draft_version": working["version"],
+            "target_content_sha256": working["content_sha256"],
+        },
+    )
+    assert review.status_code == 422, review.text
+    formal = {
+        **body,
+        "command_id": str(uuid4()),
+        "idempotency_key": str(uuid4()),
+        "expected_package_revision": 2,
+        "draft_id": str(uuid4()),
+        "source_refs": [str(w.source.id)],
+    }
+    refused = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/response-drafts", headers=w.headers, json=formal
+    )
+    assert refused.status_code == 422 and "RESPONSE_PLAN_UNKNOWN" in refused.text
+
+
+@pytest.mark.parametrize("refusal", ["FINANCIAL", "OUT_OF_PLAN", "STALE_DCE", "COMPLETE_PLAN"])
+def test_working_response_keeps_source_and_scope_refusals(response_case, session_factory, refusal):
+    w = response_case
+    selected = str(w.source.id) if refusal == "COMPLETE_PLAN" else None
+    planned = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/response-plans",
+        headers=w.headers,
+        json={
+            "command_id": str(uuid4()),
+            "idempotency_key": str(uuid4()),
+            "expected_package_revision": 0,
+            "plan_id": str(w.plan_id),
+            "items": [
+                {
+                    "requirement_id": str(w.requirement_id),
+                    "section_code": "METHOD",
+                    "source_proposal_id": selected,
+                }
+            ],
+        },
+    )
+    assert planned.status_code == 201, planned.text
+    if refusal == "STALE_DCE":
+        with session_factory.begin() as session:
+            session.get(CaseRecord, w.case_id).dce_freshness = "REVIEW_REQUIRED"
+    content = "Notre marge est de 12 %" if refusal == "FINANCIAL" else "Préparation en cours."
+    requirement = str(uuid4()) if refusal == "OUT_OF_PLAN" else str(w.requirement_id)
+    refused = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/working-response-drafts",
+        headers=w.headers,
+        json={
+            "command_id": str(uuid4()),
+            "idempotency_key": str(uuid4()),
+            "expected_package_revision": 1,
+            "draft_id": str(uuid4()),
+            "source_document_id": str(w.generated_document_id),
+            "section_codes": ["METHOD"],
+            "source_refs": [selected] if selected else [],
+            "contributions": [
+                {
+                    "requirement_id": requirement,
+                    "section_code": "METHOD",
+                    "content": content,
+                    "missing": "Pièce UNKNOWN",
+                }
+            ],
+        },
+    )
+    assert refused.status_code in {409, 422}, refused.text
+    with session_factory() as session:
+        assert (
+            session.scalar(sa.select(sa.func.count()).select_from(TechnicalResponseDraftRecord))
+            == 0
+        )

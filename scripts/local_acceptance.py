@@ -23,7 +23,7 @@ KIND = "LOCAL_SYNTHETIC_R1"
 URL = "http://localhost:5174"
 
 
-def build_corpus(sources: Path) -> bytes:
+def build_corpus(sources: Path, method_source: Path) -> bytes:
     from docx import Document
 
     titles = {
@@ -47,6 +47,26 @@ def build_corpus(sources: Path) -> bytes:
 
     files = {}
     manifest = []
+
+    def add_document(path: str, source: bytes, paragraphs: list[str], change: str) -> None:
+        document = Document()
+        document.core_properties.comments = "DEVELOPMENT_SYNTHETIC_ONLY"
+        for paragraph in paragraphs:
+            document.add_paragraph(paragraph)
+        raw = io.BytesIO()
+        document.save(raw)
+        with zipfile.ZipFile(raw) as package:
+            data = archive({entry: package.read(entry) for entry in package.namelist()})
+        files[path] = data
+        manifest.append(
+            {
+                "path": path,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "text_source_sha256": hashlib.sha256(source).hexdigest(),
+                "change": change,
+            }
+        )
+
     for version in (1, 2):
         for name, title in titles.items():
             source = (sources / f"{name}.txt").read_bytes()
@@ -62,24 +82,14 @@ def build_corpus(sources: Path) -> bytes:
                     ]
                     change = "Explicit title and rewritten synthetic inventory annex"
                 paragraphs = [title, *paragraphs]
-            document = Document()
-            document.core_properties.comments = "DEVELOPMENT_SYNTHETIC_ONLY"
-            for paragraph in paragraphs:
-                document.add_paragraph(paragraph)
-            raw = io.BytesIO()
-            document.save(raw)
-            with zipfile.ZipFile(raw) as package:
-                data = archive({entry: package.read(entry) for entry in package.namelist()})
-            path = f"v{version}/{name}.docx"
-            files[path] = data
-            manifest.append(
-                {
-                    "path": path,
-                    "sha256": hashlib.sha256(data).hexdigest(),
-                    "text_source_sha256": hashlib.sha256(source).hexdigest(),
-                    "change": change,
-                }
-            )
+            add_document(f"v{version}/{name}.docx", source, paragraphs, change)
+    method_text = method_source.read_bytes()
+    add_document(
+        "entreprise/methode.docx",
+        method_text,
+        method_text.decode("utf-8").splitlines(),
+        "Declared synthetic internal method; no external certification",
+    )
     files["manifest.json"] = json.dumps(
         {"purpose": "DEVELOPMENT_SYNTHETIC_ONLY", "files": manifest},
         ensure_ascii=False,
@@ -90,6 +100,8 @@ def build_corpus(sources: Path) -> bytes:
         "Recette locale synthétique uniquement. Décompresser ce paquet.\n"
         "Admettre les huit DOCX de v1 dans une première version, puis les huit de v2 "
         "dans un rectificatif explicite. Ne pas admettre ce ZIP regroupant deux versions.\n"
+        "Le dossier entreprise contient une note de méthode distincte pour la bibliothèque ; "
+        "ne pas l’ajouter au DCE acheteur.\n"
         "Aucun fichier ne confirme une exigence, une conformité ou un accord humain.\n"
         "V1 conserve ses ambiguïtés. V2 porte de nouveaux titres explicites ; "
         "l’inventaire devient une annexe, sans prétendre être une pièce de prix.\n"
@@ -341,7 +353,7 @@ def main() -> int:
         validate_database(url)
         engine = sa.create_engine(url)
         try:
-            corpus = build_corpus(Path("/recette/sources"))
+            corpus = build_corpus(Path("/recette/sources"), Path("/recette/entreprise/methode.txt"))
             print(
                 json.dumps(
                     {

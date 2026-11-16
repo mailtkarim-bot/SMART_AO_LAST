@@ -166,7 +166,7 @@ describe("useEnterpriseLibrary", () => {
     });
   });
 
-  it("versions a capability using only validated documents as proofs", async () => {
+  it.each([{chosen: [] as string[], rejected:false}, {chosen: ["document-validated"], rejected:false}, {chosen:["document-pending"],rejected:true}, {chosen:["document-validated","document-validated"],rejected:true}])("uses only the documents explicitly selected for the capability: %j", async ({chosen,rejected}) => {
     const api = {
       getEnterpriseCompany: vi.fn().mockResolvedValue(company()),
       listEnterpriseCapabilities: vi.fn().mockResolvedValue({ capabilities: [capability()] }),
@@ -192,12 +192,14 @@ describe("useEnterpriseLibrary", () => {
         valid_from: "2026-02-01",
         valid_until: "2026-12-31",
         usage_scope: "Dossier de candidature",
+        proof_document_ids: chosen,
       }));
     });
     await act(async () => {
       await result.current.addEnterpriseCapabilityVersion();
     });
 
+    if(rejected){expect(api.addEnterpriseCapabilityVersion).not.toHaveBeenCalled();return;}
     expect(api.addEnterpriseCapabilityVersion).toHaveBeenCalledWith("capability-1", {
       expected_revision: 5,
       title: "Référence VRD 2026",
@@ -205,8 +207,9 @@ describe("useEnterpriseLibrary", () => {
       valid_from: "2026-02-01T00:00:00.000Z",
       valid_until: "2026-12-31T23:59:59.000Z",
       usage_scope: "Dossier de candidature",
-      proof_document_ids: ["document-validated"],
+      proof_document_ids: chosen,
     });
+    expect(result.current.enterpriseCapabilityVersionForm.proof_document_ids).toEqual([]);
   });
 
   it("prepares an opaque upload, sends the file, then reloads the company", async () => {

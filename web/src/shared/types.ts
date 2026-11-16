@@ -1065,7 +1065,7 @@ export type PricingScenarioCreationReceipt = Omit<CommandReceipt, "aggregate_ref
   result_code: "PRICING_SCENARIO_CREATED"; scenario_id: string; version: number;
 };
 
-export type EnterpriseDocumentKind = "INSURANCE" | "KBIS" | "RIB";
+export type EnterpriseDocumentKind = "INSURANCE" | "KBIS" | "RIB" | "METHOD_NOTE";
 
 export type EnterpriseDocument = {
   sha256?: string | null;
@@ -1367,6 +1367,7 @@ export type GeneratedDocument = {
 };
 
 export type TechnicalResponseDraft = {
+  working_only?: boolean;
   content_format?: "MARKDOWN" | "DOCX";
   content_provenance?: Record<string, unknown> | null;
   draft_id: string;

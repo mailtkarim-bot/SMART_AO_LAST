@@ -331,6 +331,8 @@ function App() {
     canSaveWizardResponsePlan,
     isWizardResponsePlanCurrent,
     canCreateWizardResponseDraft,
+    canCreateWorkingResponseDraft,
+    isWorkingResponsePlanCurrent,
     canRetryWizardResponseDraft,
     setWizardCaseId,
     setWizardPackageId,
@@ -1292,6 +1294,8 @@ function App() {
           canSaveWizardResponsePlan={canSaveWizardResponsePlan}
           isWizardResponsePlanCurrent={isWizardResponsePlanCurrent}
           canCreateWizardResponseDraft={canCreateWizardResponseDraft}
+          canCreateWorkingResponseDraft={isCollaborator && canCreateWorkingResponseDraft}
+          isWorkingResponsePlanCurrent={isCollaborator && isWorkingResponsePlanCurrent}
           canRetryWizardResponseDraft={canRetryWizardResponseDraft}
           onChangeResponsePlanItem={setWizardResponsePlanItem}
           onCreateResponsePlan={() => void createWizardResponsePlan()}
@@ -1312,7 +1316,7 @@ function App() {
           onEvaluateReadiness={() => void evaluateWizardReadiness()}
           onGenerateDocument={() => void generateWizardDocument()}
           contributionOwnerKey={analysisIntentOwnerKey}
-          onCreateResponseDraft={(contributions) => void createWizardResponseDraft(contributions)}
+          onCreateResponseDraft={(contributions,working) => void createWizardResponseDraft(contributions,working)}
           onRetryResponseDraft={() => void retryWizardResponseDraft()}
           onCreateSnapshot={(selection,annexes,justification) => void createWizardSnapshot(selection,annexes,justification)}
           onTransmitSnapshot={() => void transmitWizardSnapshot()}

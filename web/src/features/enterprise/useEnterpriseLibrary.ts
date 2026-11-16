@@ -26,6 +26,7 @@ export type EnterpriseCapabilityVersionForm = {
   valid_from: string;
   valid_until: string;
   usage_scope: string;
+  proof_document_ids: string[];
 };
 
 export type EnterpriseCompanyForm = {
@@ -71,6 +72,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage, own
       valid_from: "",
       valid_until: "",
       usage_scope: "",
+      proof_document_ids: [],
     });
   const [enterpriseCompanyForm, setEnterpriseCompanyForm] = useOwnedState<EnterpriseCompanyForm>(ownerKey,{
     legal_name: "",
@@ -175,6 +177,13 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage, own
       setMessage({ tone: "error", text: "Sélectionnez une capacité et renseignez sa version." });
       return;
     }
+    const selectedProofs = enterpriseCapabilityVersionForm.proof_document_ids;
+    if (new Set(selectedProofs).size !== selectedProofs.length || selectedProofs.some(id =>
+      !enterpriseCompany?.documents.some(document => document.document_id === id && document.verification_status === "VALIDATED")
+    )) {
+      setMessage({ tone: "error", text: "Une pièce choisie n’est plus validée ou disponible. Relisez les pièces avant de créer la version." });
+      return;
+    }
     try {
       await api.addEnterpriseCapabilityVersion(capability.capability_id, {
         expected_revision: capability.aggregate_revision,
@@ -185,9 +194,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage, own
           ? new Date(`${enterpriseCapabilityVersionForm.valid_until}T23:59:59Z`).toISOString()
           : undefined,
         usage_scope: enterpriseCapabilityVersionForm.usage_scope.trim(),
-        proof_document_ids: enterpriseCompany?.documents
-          .filter((document) => document.verification_status === "VALIDATED")
-          .map((document) => document.document_id),
+        proof_document_ids: [...selectedProofs],
       });
       setEnterpriseCapabilityVersionForm((current) => ({
         ...current,
@@ -196,6 +203,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage, own
         valid_from: "",
         valid_until: "",
         usage_scope: "",
+        proof_document_ids: [],
       }));
       if(!owns())return;
       await refreshEnterpriseCompany();

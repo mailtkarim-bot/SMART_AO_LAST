@@ -90,6 +90,7 @@ class SqlAlchemyCollaboratorCapabilityReader(CollaboratorCapabilityReader):
                     EnterpriseCapabilityProofLinkRecord,
                     EnterpriseDocumentRecord,
                     EnterpriseDocumentUploadRecord,
+                    document_verification_status_expression().label("current_verification_status"),
                 )
                 .join(
                     EnterpriseCapabilityVersionRecord,
@@ -145,11 +146,17 @@ class SqlAlchemyCollaboratorCapabilityReader(CollaboratorCapabilityReader):
             versions: dict[
                 UUID, tuple[EnterpriseCapabilityRecord, EnterpriseCapabilityVersionRecord]
             ] = {}
-            for capability, version, link, document, upload in rows:
+            for capability, version, link, document, upload, current_status in rows:
                 versions.setdefault(version.id, (capability, version))
                 states.setdefault(version.id, []).append(
                     _source_evidence_state(
-                        capability, version, link, document, upload, evaluated_at
+                        capability,
+                        version,
+                        link,
+                        document,
+                        upload,
+                        evaluated_at,
+                        verification_status=current_status,
                     )
                 )
             candidates = []
@@ -209,6 +216,9 @@ class SqlAlchemyCollaboratorCapabilityReader(CollaboratorCapabilityReader):
                         EnterpriseCapabilityProofLinkRecord,
                         EnterpriseDocumentRecord,
                         EnterpriseDocumentUploadRecord,
+                        document_verification_status_expression().label(
+                            "current_verification_status"
+                        ),
                     )
                     .join(
                         EnterpriseCapabilityRecord,
@@ -260,11 +270,17 @@ class SqlAlchemyCollaboratorCapabilityReader(CollaboratorCapabilityReader):
                         ),
                     )
                 ).all()
-                for version, capability, link, document, upload in sources:
+                for version, capability, link, document, upload, current_status in sources:
                     source_capabilities[version.id] = capability.id
                     source_states.setdefault(version.id, []).append(
                         _source_evidence_state(
-                            capability, version, link, document, upload, evaluated_at
+                            capability,
+                            version,
+                            link,
+                            document,
+                            upload,
+                            evaluated_at,
+                            verification_status=current_status,
                         )
                     )
             proposals = []

@@ -135,6 +135,14 @@ class CreateTechnicalResponseDraftCommand(ApplicationCommand):
         return payload
 
 
+class CreateWorkingTechnicalResponseDraftCommand(CreateTechnicalResponseDraftCommand):
+    """Save human work with explicit missing sources; never a formal candidate."""
+
+    command_type = "CreateWorkingTechnicalResponseDraft"
+    source_refs: list[UUID] = Field(max_length=64)
+    contributions: list[ResponseContribution] = Field(min_length=1, max_length=64)
+
+
 class CreateBuyerDocxResponseDraftCommand(ApplicationCommand):
     """Fill explicit buyer regions from one exact reviewed native Markdown response."""
 

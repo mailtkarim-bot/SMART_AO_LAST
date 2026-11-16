@@ -4,7 +4,14 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from app.modules.membership.public.text_safety import contains_forbidden_text
 
@@ -252,6 +259,11 @@ class CreateTechnicalResponseDraftRequest(PreparationCommandRequest):
     )
 
 
+class CreateWorkingTechnicalResponseDraftRequest(CreateTechnicalResponseDraftRequest):
+    source_refs: list[UUID] = Field(max_length=64)
+    contributions: list[ResponseContribution] = Field(min_length=1, max_length=64)
+
+
 class PreparationResponsePlanItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -308,6 +320,7 @@ class PreparationCommandResponse(BaseModel):
         "PREPARATION_REVIEW_DECIDED",
         "PREPARATION_CORRECTION_ADDED",
         "TECHNICAL_RESPONSE_DRAFT_CREATED",
+        "WORKING_RESPONSE_DRAFT_CREATED",
         "BUYER_DOCX_RESPONSE_DRAFT_CREATED",
         "PREPARATION_RESPONSE_PLAN_CREATED",
         "PREPARATION_SNAPSHOT_CREATED",
@@ -468,6 +481,15 @@ class GeneratedDocumentProjection(BaseModel):
 
 
 class TechnicalResponseDraftProjection(BaseModel):
+    working_only: bool = False
+
+    @model_serializer(mode="wrap")
+    def legacy_projection(self, handler):
+        payload = handler(self)
+        if not self.working_only:
+            payload.pop("working_only", None)
+        return payload
+
     content_format: Literal["MARKDOWN", "DOCX"] = "MARKDOWN"
     content_provenance: dict | None = None
     model_config = ConfigDict(extra="forbid")

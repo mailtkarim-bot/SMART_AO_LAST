@@ -116,7 +116,7 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
   const [wizardDocumentKind, setWizardDocumentKind] = useState<"TECHNICAL_RESPONSE" | "DC1" | "DC2" | "DC4">("TECHNICAL_RESPONSE");
   const [wizardResponsePlan, setWizardResponsePlan] = useState<WizardResponsePlan>(emptyResponsePlan);
   const [pendingResponsePlanIntent, setPendingResponsePlanIntent] = useState<CreatePreparationResponsePlanInput | null>(null);
-  const [pendingDraftIntent, setPendingDraftIntent] = useState<CreateTechnicalResponseDraftInput | null>(null);
+  const [pendingDraftIntent, setPendingDraftIntent] = useState<(CreateTechnicalResponseDraftInput & {working_only?: true}) | null>(null);
   const [wizardTaskWorkflow, setWizardTaskWorkflow] = useState<CollaboratorTaskWorkflow | null>(null);
 
   const actionOwner = contributionOwnerKey || api.createPreparationSnapshot;
@@ -349,9 +349,10 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
       && new Set(items.map((item) => item.requirement_id)).size === requirementIds.length;
   }
 
-  function responsePlanHasCurrentSources(plan = wizardResponsePlan.exactPlan) {
-    if (!plan || plan.state !== "SOURCES_CURRENT") return false;
+  function responsePlanHasCurrentSources(plan = wizardResponsePlan.exactPlan, working = false) {
+    if (!plan || (!working && plan.state !== "SOURCES_CURRENT")) return false;
     return plan.content.items.every((item) => {
+      if (working && !item.source_proposal_id) return true;
       if (!item.source_proposal_id || item.source_validity_state !== "CURRENT" || item.source_evidence_state !== "CURRENT") return false;
       const proposal = wizardResponsePlan.proposals.find((candidate) =>
         candidate.proposal_id === item.source_proposal_id
@@ -407,7 +408,7 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
     );
   }
 
-  function isWizardResponsePlanCurrent() {
+  function isWizardResponsePlanCurrent(working = false) {
     const plan = wizardResponsePlan.exactPlan;
     return Boolean(
       wizardPackage
@@ -419,24 +420,25 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
         && plan
         && plan.package_id === wizardPackage.package_id
         && plan.dce_version_id === wizardPackage.dce_version_id
-        && plan.state === "SOURCES_CURRENT"
+        && (plan.state === "SOURCES_CURRENT" || working && plan.state === "UNKNOWN" && plan.content.items.some(item=>!item.source_proposal_id))
         && responsePlanHasFullCoverage()
         && responsePlanMatchesDraft(plan, wizardResponsePlan.items)
-        && responsePlanHasCurrentSources(plan),
+        && responsePlanHasCurrentSources(plan, working),
     );
   }
 
-  function canCreateWizardResponseDraft() {
+  function canCreateWizardResponseDraft(working = false) {
     const plan = wizardResponsePlan.exactPlan;
     return Boolean(
       wizardPackage
         && plan
-        && isWizardResponsePlanCurrent()
+        && isWizardResponsePlanCurrent(working)
+        && (!working || plan.state === "UNKNOWN")
         && wizardPackage.generated_documents.some((document) => document.document_kind === "TECHNICAL_RESPONSE")
         && wizardResponsePlan.draftRequestState !== "CONFLICT"
         && wizardResponsePlan.draftRequestState !== "SOURCE_UNKNOWN"
         && wizardResponsePlan.draftRequestState !== "ERROR"
-        && wizardResponsePlan.draftedPlanVersion !== plan.version
+        && (working || wizardResponsePlan.draftedPlanVersion !== plan.version)
         && !pendingDraftIntent,
     );
   }
@@ -530,12 +532,14 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
     }
   }
 
-  async function submitWizardDraft(intent: CreateTechnicalResponseDraftInput, expectedScope = pendingDraftScope) {
+  async function submitWizardDraft(intent: CreateTechnicalResponseDraftInput & {working_only?: true}, expectedScope = pendingDraftScope) {
     if (!wizardPackage || !draftScopeMatches(expectedScope)) return;
     setPendingDraftScope((previous) => previous && expectedScope && sameDraftScope(previous, expectedScope) ? { ...previous, uncertain: false } : previous);
     setWizardResponsePlan((current) => ({ ...current, draftRequestState: "SUBMITTING", error: null }));
     try {
-      await api.createTechnicalResponseDraft(wizardPackage.package_id, intent);
+      const {working_only,...input}=intent;
+      if(working_only)await api.createWorkingTechnicalResponseDraft(wizardPackage.package_id,input);
+      else await api.createTechnicalResponseDraft(wizardPackage.package_id,input);
     } catch (error) {
       if (!draftScopeMatches(expectedScope)) { markPendingDraftUncertain(expectedScope); return; }
       const status = (error as { status?: number }).status;
@@ -562,7 +566,7 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
     if (!draftScopeMatches(expectedScope)) { markPendingDraftUncertain(expectedScope); return; }
     setPendingDraftScope(null);
     setPendingDraftIntent(null);
-    setWizardResponsePlan((current) => ({ ...current, draftRequestState: "RECEIVED", draftedPlanVersion: current.exactPlan?.version ?? null }));
+    setWizardResponsePlan((current) => ({ ...current, draftRequestState: "RECEIVED", draftedPlanVersion: intent.working_only ? current.draftedPlanVersion : current.exactPlan?.version ?? null }));
     const readback = await refreshPreparationAfterCommand(() => draftScopeMatches(expectedScope, false)).catch(() => false);
     if (!draftScopeMatches(expectedScope, false)) return;
     setMessage({
@@ -571,16 +575,17 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
     });
   }
 
-  async function createWizardResponseDraft(contributions?: ResponseContribution[]) {
-    if (!wizardPackage || !canCreateWizardResponseDraft()) return;
+  async function createWizardResponseDraft(contributions?: ResponseContribution[], working = false) {
+    if (!wizardPackage || !canCreateWizardResponseDraft(working) || working && !contributions?.length) return;
     const plan = wizardResponsePlan.exactPlan;
     const document = [...wizardPackage.generated_documents]
       .filter((item) => item.document_kind === "TECHNICAL_RESPONSE")
       .sort((left, right) => right.version - left.version)[0];
     if (!plan || !document) return;
-    const intent: CreateTechnicalResponseDraftInput = {
+    const intent: CreateTechnicalResponseDraftInput & {working_only?:true} = {
       ...newCommandIds(),
-      draft_id: crypto.randomUUID(),
+      draft_id: working ? [...wizardPackage.response_drafts].filter(draft=>draft.working_only && draft.response_plan_id===plan.plan_id && draft.response_plan_version===plan.version).sort((a,b)=>b.version-a.version)[0]?.draft_id ?? crypto.randomUUID() : crypto.randomUUID(),
+      ...(working ? {working_only:true as const}:{}),
       ...(contributions ? { contributions: structuredClone(contributions) } : {}),
       expected_package_revision: wizardPackage.aggregate_revision,
       source_document_id: document.document_id,
@@ -851,7 +856,9 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
     wizardResponsePlan: !wizardContextCurrent ? emptyResponsePlan : pendingDraftUncertainHere ? { ...wizardResponsePlan, draftRequestState: "UNKNOWN" as const } : wizardResponsePlan,
     canSaveWizardResponsePlan: wizardContextCurrent && canSaveWizardResponsePlan(),
     isWizardResponsePlanCurrent: wizardContextCurrent && isWizardResponsePlanCurrent(),
+    isWorkingResponsePlanCurrent: wizardContextCurrent && wizardResponsePlan.exactPlan?.state === "UNKNOWN" && isWizardResponsePlanCurrent(true),
     canCreateWizardResponseDraft: wizardContextCurrent && canCreateWizardResponseDraft(),
+    canCreateWorkingResponseDraft: wizardContextCurrent && canCreateWizardResponseDraft(true),
     setWizardCaseId,
     setWizardPackageId,
     setWizardTaskId,

@@ -366,6 +366,7 @@ export function EnterpriseLibraryPanel({
                       ...enterpriseCapabilityVersionForm,
                       capability_id: event.target.value,
                       expected_revision: String(capability?.aggregate_revision ?? 0),
+                      proof_document_ids: [],
                     });
                   }}
                 >
@@ -382,10 +383,27 @@ export function EnterpriseLibraryPanel({
               <label><span>Valide jusqu’au</span><input type="date" value={enterpriseCapabilityVersionForm.valid_until} onChange={(event) => setEnterpriseCapabilityVersionForm({ ...enterpriseCapabilityVersionForm, valid_until: event.target.value })} /></label>
               <label><span>Périmètre d’usage</span><input value={enterpriseCapabilityVersionForm.usage_scope} onChange={(event) => setEnterpriseCapabilityVersionForm({ ...enterpriseCapabilityVersionForm, usage_scope: event.target.value })} placeholder="Dossier de candidature BTP" /></label>
               <label><span>Description</span><textarea rows={2} value={enterpriseCapabilityVersionForm.description} onChange={(event) => setEnterpriseCapabilityVersionForm({ ...enterpriseCapabilityVersionForm, description: event.target.value })} placeholder="Preuve, contexte et limites d’usage" /></label>
+              <fieldset>
+                <legend>Pièces choisies pour cette version</legend>
+                <p>La validation interne ne prouve pas la validité ni la couverture de l’exigence. Sans pièce choisie, la preuve reste UNKNOWN.</p>
+                {enterpriseCompany.documents.map(document => <label key={document.document_id}>
+                  <input type="checkbox"
+                    checked={enterpriseCapabilityVersionForm.proof_document_ids.includes(document.document_id)}
+                    disabled={document.verification_status !== "VALIDATED" && !enterpriseCapabilityVersionForm.proof_document_ids.includes(document.document_id)}
+                    onChange={event => { const checked = event.target.checked; setEnterpriseCapabilityVersionForm(current => ({
+                      ...current,
+                      proof_document_ids: checked
+                        ? [...current.proof_document_ids, document.document_id]
+                        : current.proof_document_ids.filter(id => id !== document.document_id),
+                    })); }}
+                  />
+                  {document.document_label} · {document.verification_status} · échéance {document.expires_at ? formatDate(document.expires_at) : "UNKNOWN"}
+                </label>)}
+              </fieldset>
               <button className="secondary-button" type="button" onClick={onAddCapabilityVersion}>Ajouter la version</button>
             </div>
             <small className="invariant-note">
-              Seules les pièces au statut <strong>VALIDATED</strong> sont automatiquement proposées comme preuves.
+              Seules les pièces <strong>VALIDATED</strong> explicitement choisies sont rattachées à cette version. Les sources seront relues par le serveur.
             </small>
           </div>
           {enterpriseVerificationDocumentId && (
@@ -461,6 +479,7 @@ export function EnterpriseLibraryPanel({
                   <option value="KBIS">Kbis</option>
                   <option value="INSURANCE">Assurance</option>
                   <option value="RIB">RIB</option>
+                  <option value="METHOD_NOTE">Note de méthode</option>
                 </select>
               </label>
               <label><span>Libellé</span><input required value={enterpriseDocumentForm.document_label} onChange={(event) => setEnterpriseDocumentForm({ ...enterpriseDocumentForm, document_label: event.target.value })} placeholder="Kbis 2026" /></label>

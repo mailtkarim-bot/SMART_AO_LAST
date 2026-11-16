@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { CollaboratorTask, PreparationPackage } from "../../shared/types";
+import type { CollaboratorTask, PreparationPackage, PreparationResponsePlan } from "../../shared/types";
 import type { WizardResponsePlan } from "./useCollaboratorWizard";
 import { CollaboratorWizardPanel } from "./CollaboratorWizardPanel";
 
@@ -401,4 +401,24 @@ it('requires justification and confirmation before freezing chosen source annexe
  fireEvent.click(screen.getByRole('checkbox',{name:/Je confirme ces annexes/}));
  fireEvent.click(create);
  expect(onCreateSnapshot).toHaveBeenCalledWith(selected,[{requirement_id:'requirement-1',document_id:'proof-1',sha256:'b'.repeat(64)}],'Assurance liée à cette exigence.');
+});
+
+it("allows human work with missing enterprise sources without enabling the formal draft",()=>{
+ const onCreateResponseDraft=vi.fn();
+ const exactPlan:PreparationResponsePlan={plan_id:"plan-1",version:1,package_id:"package-1",dce_version_id:"dce-1",state:"UNKNOWN" as const,content:{schema_version:1 as const,case_id:"case-1",package_id:"package-1",dce_version_id:"dce-1",items:[{requirement_id:"private-requirement-id",requirement_state:"CONFIRMED",section_code:"METHOD",source_proposal_id:null,source_capability_version_id:null,source_validity_state:"UNKNOWN",source_evidence_state:"UNKNOWN"}]},plan_sha256:"a".repeat(64)};
+ renderPanel({wizardPackage:packageProjection,wizardResponsePlan:{...responsePlan,exactPlan},canCreateWizardResponseDraft:false,canCreateWorkingResponseDraft:true,onCreateResponseDraft});
+ fireEvent.change(screen.getByLabelText("Manques à confirmer — exigence 1"),{target:{value:"Pièce entreprise non fournie. UNKNOWN."}});
+ expect(screen.getByRole("button",{name:"Créer le brouillon de réponse"})).toBeDisabled();
+ fireEvent.click(screen.getByRole("button",{name:"Enregistrer le brouillon de travail"}));
+ expect(onCreateResponseDraft).toHaveBeenCalledWith([expect.objectContaining({requirement_id:"private-requirement-id",content:"",missing:"Pièce entreprise non fournie. UNKNOWN."})],true);
+});
+
+it("restores saved working text after a new render of its exact plan",()=>{
+ const exactPlan:PreparationResponsePlan={plan_id:"plan-1",version:1,package_id:"package-1",dce_version_id:"dce-1",state:"UNKNOWN",content:{schema_version:1,case_id:"case-1",package_id:"package-1",dce_version_id:"dce-1",items:[{requirement_id:"private-requirement-id",requirement_state:"CONFIRMED",section_code:"METHOD",source_proposal_id:null,source_capability_version_id:null,source_validity_state:"UNKNOWN",source_evidence_state:"UNKNOWN"}]},plan_sha256:"a".repeat(64)};
+ const data={schema_version:1,package_id:"package-1",dce_version_id:"dce-1",plan_id:"plan-1",plan_version:1,contributions:[{requirement_id:"private-requirement-id",section_code:"METHOD",content:"Texte de travail conservé",missing:"Justificatif à fournir UNKNOWN"}]};
+ const saved={draft_id:"work-1",working_only:true,version:1,state:"DRAFT" as const,section_codes:["METHOD"],source_refs:[],responsible_role:"COLLABORATEUR" as const,response_plan_id:"plan-1",response_plan_version:1,content:"- Working response data : "+JSON.stringify(data)+"\n# Travail conservé"};
+ renderPanel({wizardPackage:{...packageProjection,response_drafts:[saved]},wizardResponsePlan:{...responsePlan,exactPlan},canCreateWorkingResponseDraft:true,canCreateWizardResponseDraft:false});
+ expect(screen.getByRole("textbox",{name:"Contribution humaine — exigence 1"})).toHaveValue("Texte de travail conservé");
+ expect(screen.getByRole("textbox",{name:"Manques à confirmer — exigence 1"})).toHaveValue("Justificatif à fournir UNKNOWN");
+ expect(screen.getByRole("button",{name:"Créer le brouillon de réponse"})).toBeDisabled();
 });

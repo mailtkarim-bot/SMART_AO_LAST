@@ -54,7 +54,7 @@ class PrepareEnterpriseDocumentUploadRequest(EnterprisePublicRequest):
     command_id: UUID
     idempotency_key: UUID
     correlation_id: UUID | None = None
-    document_kind: Literal["INSURANCE", "KBIS", "RIB"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
     document_label: str = Field(min_length=1, max_length=240)
     original_filename: str = Field(min_length=1, max_length=500)
     expected_byte_size: int = Field(gt=0, le=2_000_000_000)
@@ -82,7 +82,7 @@ class RegisterEnterpriseDocumentRequest(EnterprisePublicRequest):
     idempotency_key: UUID
     correlation_id: UUID | None = None
     expected_revision: int = Field(ge=0)
-    document_kind: Literal["INSURANCE", "KBIS", "RIB"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
     document_label: str = Field(min_length=1, max_length=240)
     storage_object_id: UUID
     original_filename: str = Field(min_length=1, max_length=500)
@@ -144,7 +144,7 @@ class EnterpriseUploadResponse(EnterprisePublicResponse):
 
 class EnterpriseDocumentResponse(EnterprisePublicResponse):
     document_id: UUID
-    document_kind: Literal["INSURANCE", "KBIS", "RIB"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
     document_label: str
     issued_at: datetime
     expires_at: datetime | None

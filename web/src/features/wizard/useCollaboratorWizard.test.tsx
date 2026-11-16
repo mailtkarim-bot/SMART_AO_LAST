@@ -25,6 +25,7 @@ type WizardApi = Pick<
   | "getPreparationResponsePlans"
   | "createPreparationResponsePlan"
   | "createPreparationSnapshot"
+  | "createWorkingTechnicalResponseDraft"
 >>;
 
 const preparation = (): PreparationPackage => ({
@@ -680,4 +681,22 @@ it('masks the loaded package immediately when the authenticated owner changes',a
   act(()=>{result.current.setWizardCaseId('case-1');result.current.setWizardPackageId('package-1')});
   await act(async()=>{await result.current.loadCollaboratorWizard()});expect(result.current.wizardPackage).not.toBeNull();
   rerender({owner:'owner-b'});expect(result.current.wizardPackage).toBeNull();
+});
+
+it("retries the same working-draft write without calling the formal endpoint",async()=>{
+ const pkg=preparation();pkg.generated_documents=[{document_id:"document-1",document_kind:"TECHNICAL_RESPONSE",version:1,state:"GENERATED",readiness_revision:3}];
+ const createWorkingTechnicalResponseDraft=vi.fn().mockRejectedValueOnce(new TypeError("lost response")).mockResolvedValue({result_code:"WORKING_RESPONSE_DRAFT_CREATED"});
+ const api={getCollaboratorPreparation:vi.fn().mockResolvedValue(pkg),listCollaboratorTasks:vi.fn().mockResolvedValue({case_id:"case-1",tasks:[]}),evaluatePreparationReadiness:vi.fn(),generateTechnicalDocument:vi.fn(),createTechnicalResponseDraft:vi.fn(),createWorkingTechnicalResponseDraft,claimCollaboratorTask:vi.fn(),recordCollaboratorTaskResult:vi.fn(),completeCollaboratorTask:vi.fn(),transmitPreparationSnapshot:vi.fn(),getPreparationResponsePlans:vi.fn().mockResolvedValue({package_id:"package-1",plans:[responsePlan("UNKNOWN")]})} satisfies WizardApi;
+ const {result}=renderWizardHook(api,vi.fn());
+ act(()=>{result.current.setWizardCaseId("case-1");result.current.setWizardPackageId("package-1");});
+ await act(async()=>result.current.loadCollaboratorWizard());
+ expect(result.current.canCreateWorkingResponseDraft).toBe(true);
+ expect(result.current.canCreateWizardResponseDraft).toBe(false);
+ await act(async()=>result.current.createWizardResponseDraft([{requirement_id:"requirement-1",section_code:"METHOD",content:"",missing:"Justificatif UNKNOWN"}],true));
+ expect(result.current.wizardResponsePlan.draftRequestState).toBe("UNKNOWN");
+ await act(async()=>result.current.retryWizardResponseDraft());
+ expect(createWorkingTechnicalResponseDraft).toHaveBeenCalledTimes(2);
+ expect(createWorkingTechnicalResponseDraft.mock.calls[1]).toEqual(createWorkingTechnicalResponseDraft.mock.calls[0]);
+ expect(createWorkingTechnicalResponseDraft.mock.calls[0][1]).not.toHaveProperty("working_only");
+ expect(api.createTechnicalResponseDraft).not.toHaveBeenCalled();
 });

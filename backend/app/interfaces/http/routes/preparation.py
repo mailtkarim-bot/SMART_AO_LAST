@@ -21,6 +21,7 @@ from app.modules.preparation.application.review_commands import (
     AddPreparationCorrectionCommand,
     CreateBuyerDocxResponseDraftCommand,
     CreateTechnicalResponseDraftCommand,
+    CreateWorkingTechnicalResponseDraftCommand,
     DecidePreparationReviewCommand,
     RequestPreparationReviewCommand,
 )
@@ -31,6 +32,7 @@ from app.modules.preparation.public.contracts import (
     CreateBuyerDocxResponseDraftRequest,
     CreatePreparationResponsePlanRequest,
     CreateTechnicalResponseDraftRequest,
+    CreateWorkingTechnicalResponseDraftRequest,
     DecidePreparationReviewRequest,
     EvaluatePreparationReadinessRequest,
     GeneratedDocumentProjection,
@@ -149,6 +151,9 @@ def build_preparation_router(
             ],
             response_drafts=[
                 TechnicalResponseDraftProjection(
+                    working_only=getattr(draft, "storage_key", "").startswith(
+                        "technical-response-work-drafts/"
+                    ),
                     draft_id=draft.draft_id,
                     version=draft.version,
                     state=draft.state,
@@ -458,6 +463,9 @@ def build_preparation_review_router(
             package_revision=package_revision,
             drafts=[
                 TechnicalResponseDraftProjection(
+                    working_only=getattr(draft, "storage_key", "").startswith(
+                        "technical-response-work-drafts/"
+                    ),
                     draft_id=draft.draft_id,
                     version=draft.version,
                     state=draft.state,
@@ -665,6 +673,23 @@ def build_preparation_review_router(
                 section_codes=request.section_codes,
                 source_refs=request.source_refs,
                 contributions=request.contributions,
+            ),
+        )
+
+    @router.post("/{package_id}/working-response-drafts", response_model=PreparationCommandResponse)
+    def create_working_response_draft(
+        package_id: UUID,
+        request: CreateWorkingTechnicalResponseDraftRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        return _dispatch_review(
+            service=service,
+            actor=actor,
+            command=CreateWorkingTechnicalResponseDraftCommand(
+                **request.model_dump(exclude={"package_id"}), package_id=package_id
             ),
         )
 

@@ -165,3 +165,14 @@ it('masks a binary review preview immediately when the authenticated owner chang
  fireEvent.change(screen.getByPlaceholderText('UUID du package'),{target:{value:'pkg'}});fireEvent.click(screen.getByRole('button',{name:'Charger les revues'}));await screen.findByText('PRIVATE DOCX PREVIEW');
  view.rerender(<PreparationReviewPanel api={api} setMessage={setMessage} ownerKey="owner-b"/>);expect(screen.queryByText('PRIVATE DOCX PREVIEW')).toBeNull();
 });
+
+it("shows a working draft as readable work without offering formal review",async()=>{
+ const {api}=renderPanel();
+ vi.mocked(api.listPreparationReviews).mockResolvedValue({package_id:"package-1",reviews:[]});
+ vi.mocked(api.listPreparationResponseDrafts).mockResolvedValue({package_id:"package-1",package_revision:2,drafts:[{draft_id:"working-1",working_only:true,version:1,state:"DRAFT",section_codes:["METHOD"],source_refs:[],responsible_role:"COLLABORATEUR",content_sha256:"b".repeat(64),response_plan_id:"plan-1",response_plan_version:1,content:"Travail avec manques UNKNOWN."}]});
+ fireEvent.change(screen.getByPlaceholderText("UUID du package"),{target:{value:"package-1"}});
+ fireEvent.click(screen.getByRole("button",{name:"Charger les revues"}));
+ await screen.findByText(/Travail avec manques UNKNOWN/);
+ expect(screen.queryByRole("button",{name:"Demander la revue exacte"})).toBeNull();
+ expect(api.requestPreparationReview).not.toHaveBeenCalled();
+});

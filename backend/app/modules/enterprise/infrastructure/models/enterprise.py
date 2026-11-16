@@ -68,7 +68,9 @@ class EnterpriseDocumentRecord(TenantScopedRecord, Base):
         ),
         sa.UniqueConstraint("tenant_id", "id", name="uq_enterprise_document__tenant_id"),
         sa.UniqueConstraint("tenant_id", "command_id", name="uq_enterprise_document__command"),
-        sa.CheckConstraint("document_kind IN ('INSURANCE', 'KBIS', 'RIB')", name="document_kind"),
+        sa.CheckConstraint(
+            "document_kind IN ('INSURANCE', 'KBIS', 'RIB', 'METHOD_NOTE')", name="document_kind"
+        ),
         sa.CheckConstraint(
             "verification_status IN ('PENDING', 'VALIDATED', 'EXPIRED', 'REJECTED')",
             name="verification_status",
@@ -121,7 +123,9 @@ class EnterpriseDocumentUploadRecord(TenantScopedRecord, Base):
         sa.UniqueConstraint("tenant_id", "id", name="uq_enterprise_upload__tenant_id"),
         sa.UniqueConstraint("storage_key", name="uq_enterprise_upload__storage_key"),
         sa.UniqueConstraint("tenant_id", "document_id", name="uq_enterprise_upload__document"),
-        sa.CheckConstraint("document_kind IN ('INSURANCE', 'KBIS', 'RIB')", name="document_kind"),
+        sa.CheckConstraint(
+            "document_kind IN ('INSURANCE', 'KBIS', 'RIB', 'METHOD_NOTE')", name="document_kind"
+        ),
         sa.CheckConstraint(
             "state IN ('AWAITING_UPLOAD', 'UPLOADING', 'QUARANTINED', 'CLEAN', "
             "'REJECTED', 'EXPIRED')",

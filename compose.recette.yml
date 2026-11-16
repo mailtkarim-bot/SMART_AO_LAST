@@ -71,6 +71,7 @@ services:
     volumes:
       - ./scripts/local_acceptance.py:/recette/local_acceptance.py:ro
       - ./backend/tests/fixtures/dce_l04_multilot:/recette/sources:ro
+      - ./backend/tests/fixtures/r1_enterprise:/recette/entreprise:ro
       - ${SMART_AO_RECIPE_STATE_DIR:?}/profile.json:/recette/profile.json:ro
     security_opt:
       - no-new-privileges:true

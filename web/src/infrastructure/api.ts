@@ -1260,6 +1260,11 @@ export function createApiClient(
           }),
         },
       ),
+    createWorkingTechnicalResponseDraft: (packageId: string, input: CreateTechnicalResponseDraftInput) =>
+      request<CommandReceipt>(
+        `/api/v1/preparation/${encodeURIComponent(packageId)}/working-response-drafts`,
+        { method: "POST", body: JSON.stringify(input) },
+      ),
     getCollaboratorTaskWorkflow: (taskId: string) =>
       request<CollaboratorTaskWorkflow>(
         `/api/v1/collaborator/tasks/${encodeURIComponent(taskId)}/workflow`,

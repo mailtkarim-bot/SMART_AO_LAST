@@ -405,3 +405,60 @@ def test_payload_rejects_duplicate_proof_ids() -> None:
             usage_scope="Scope",
             proof_document_ids=(proof_id, proof_id),
         )
+
+
+def test_candidates_follow_latest_human_verification_without_rewriting_document(session_factory):
+    from app.modules.enterprise.infrastructure.models import (
+        EnterpriseDocumentRecord,
+        EnterpriseDocumentVerificationRecord,
+    )
+    from app.modules.membership.infrastructure.collab_capability_reader import (
+        SqlAlchemyCollaboratorCapabilityReader,
+    )
+
+    actor = _seed_actor(session_factory)
+    company_id, proof_id = _create_company_and_proof(session_factory, actor)
+    _, service = _services(session_factory)
+    capability_id = uuid4()
+    service.create_capability(
+        actor=actor,
+        command=_create_capability_command(company_id=company_id, capability_id=capability_id),
+        now=NOW,
+    )
+    service.add_version(
+        actor=actor,
+        command=_version_command(capability_id=capability_id, proof_id=proof_id),
+        now=NOW,
+    )
+    reader = SqlAlchemyCollaboratorCapabilityReader(session_factory)
+    assert (
+        reader.read_candidates(tenant_id=actor.tenant_id, evaluated_at=NOW)[0].source_evidence_state
+        == "UNKNOWN"
+    )
+    for revision, outcome, expected in [(0, "VALIDATED", "CURRENT"), (1, "REJECTED", "UNKNOWN")]:
+        with session_factory.begin() as session:
+            session.add(
+                EnterpriseDocumentVerificationRecord(
+                    id=uuid4(),
+                    tenant_id=actor.tenant_id,
+                    document_id=proof_id,
+                    revision=revision,
+                    outcome=outcome,
+                    reason_code="DOCUMENT_ACCEPTED"
+                    if outcome == "VALIDATED"
+                    else "DOCUMENT_MISMATCH",
+                    membership_id=actor.membership_id,
+                    command_id=uuid4(),
+                    idempotency_key=uuid4(),
+                    correlation_id=uuid4(),
+                    created_at=NOW,
+                )
+            )
+        assert (
+            reader.read_candidates(tenant_id=actor.tenant_id, evaluated_at=NOW)[
+                0
+            ].source_evidence_state
+            == expected
+        )
+        with session_factory() as session:
+            assert session.get(EnterpriseDocumentRecord, proof_id).verification_status == "PENDING"
