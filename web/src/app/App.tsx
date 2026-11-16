@@ -1167,7 +1167,16 @@ function App() {
         </Suspense>}
 
         <section className="hero-grid" id="preparation-section">
-          <div className="hero-card"><div className="hero-copy"><span className="hero-kicker">CETTE SEMAINE</span><h2>Décider avec la<br /><strong>bonne information.</strong></h2><p>Retrouvez vos affaires actives et reprenez chaque chiffrage là où vous l’avez laissé.</p><button className="primary-button" onClick={() => document.getElementById("draft-section")?.scrollIntoView({ behavior: "smooth" })}>Ouvrir un chiffrage <span>→</span></button></div><div className="hero-orbit"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit-core">AO<br /><small>V8</small></div></div></div>
+          <div className="hero-card"><div className="hero-copy"><span className="hero-kicker">CETTE SEMAINE</span><h2>Décider avec la<br /><strong>bonne information.</strong></h2><p>{currentActor?.actor_kind === "PATRON_ADMIN"
+            ? "Retrouvez vos affaires actives et reprenez chaque chiffrage là où vous l’avez laissé."
+            : "Retrouvez les affaires de votre périmètre et reprenez votre travail sur leurs sources courantes."}</p>
+            {businessReady && currentActor?.actor_kind === "PATRON_ADMIN" ? (
+              <button className="primary-button" onClick={() => document.getElementById("draft-section")?.scrollIntoView({ behavior: "smooth" })}>Ouvrir un chiffrage <span>→</span></button>
+            ) : isCollaborator ? (
+              <button className="primary-button" onClick={() => navigateTo("collaborator-wizard-section", "wizard")}>Reprendre ma préparation <span>→</span></button>
+            ) : isPatron ? (
+              <button className="primary-button" onClick={() => navigateTo("review-section", "review")}>Ouvrir mes affaires <span>→</span></button>
+            ) : null}</div><div className="hero-orbit"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit-core">AO<br /><small>V8</small></div></div></div>
           <div className="metric-stack"><div className="small-metric"><span className="metric-label">AFFAIRES ACTIVES</span><strong>{cases.length.toString().padStart(2, "0")}</strong><span className="metric-meta">dans votre périmètre</span></div><div className="small-metric"><span className="metric-label">ÉTAT DE LA CONNEXION</span><strong className={isAuthenticated ? "text-green" : "text-amber"}>{isAuthenticated ? "Prête" : isRestoring ? "Restauration…" : "À configurer"}</strong><span className="metric-meta">{baseUrl}</span></div></div>
         </section>
 

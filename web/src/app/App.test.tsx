@@ -181,6 +181,31 @@ describe("App readiness integration", () => {
     overridesRef.current = {};
   });
 
+  it.each([
+    ["PATRON_ADMIN", "Ouvrir un chiffrage", "draft-section"],
+    ["COLLABORATEUR", "Reprendre ma préparation", "collaborator-wizard-section"],
+    ["PATRON_DELEGATE", "Ouvrir mes affaires", "review-section"],
+  ])("oriente le raccourci principal vers une destination autorisée pour %s", async (role, label, target) => {
+    authRoleRef.current = role;
+    authProfileRef.current = role === "COLLABORATEUR" ? "RESPONSABLE" : null;
+    const getDraft = vi.fn();
+    const listFinancialReports = vi.fn().mockResolvedValue({ case_id: CASE.case_id, items: [], coverage: "PARTIAL" });
+    overridesRef.current = { ...baseOverrides(), getDraft, listFinancialReports };
+    const scrolled: string[] = [];
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: function (this: HTMLElement) { scrolled.push(this.id); },
+    });
+    await renderApp();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(label) }));
+    expect(scrolled).toContain(target);
+    if (role !== "PATRON_ADMIN") {
+      expect(screen.queryByRole("button", { name: /Ouvrir un chiffrage/ })).toBeNull();
+      expect(getDraft).not.toHaveBeenCalled();
+      expect(listFinancialReports).not.toHaveBeenCalled();
+    }
+  });
+
   it("keeps the report picker locked while a pricing scenario intention is UNKNOWN", async()=>{
     const original = pricingHooks.usePricingScenarios;
     const spy = vi.spyOn(pricingHooks,"usePricingScenarios").mockImplementation((...args)=>{
