@@ -19,6 +19,7 @@ from app.modules.dce.public.contracts import (
     FinancialReportPublicationResponse,
     PublishFinancialReportRequest,
 )
+from app.modules.membership.application.buyer_price_preview import build_buyer_price_preview
 from app.modules.membership.application.financial_report import (
     FinancialReportProjection,
     PatronFinancialReportService,
@@ -28,6 +29,10 @@ from app.modules.membership.application.financial_report_draft import (
 )
 from app.modules.membership.application.financial_report_publication import (
     PatronFinancialReportPublicationService,
+)
+from app.modules.membership.public.buyer_price_contracts import (
+    BuyerPricePreviewRequest,
+    BuyerPricePreviewResponse,
 )
 from app.modules.membership.public.contracts import (
     FinancialMarginCalculationResponse,
@@ -70,6 +75,44 @@ def build_patron_financial_report_router(
     security_runtime: ConsultationSecurityRuntime,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1/patron", tags=["patron-financial-reports"])
+
+    @router.post(
+        "/cases/{case_id}/financial-reports/{report_id}/buyer-price-preview",
+        response_model=BuyerPricePreviewResponse,
+    )
+    def preview_buyer_price(
+        case_id: UUID,
+        report_id: UUID,
+        request: BuyerPricePreviewRequest,
+        response: Response,
+        authorization: str | None = Header(default=None),
+    ) -> BuyerPricePreviewResponse:
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            report = service.get(
+                actor=actor, case_id=case_id, report_id=report_id, now=datetime.now(tz=UTC)
+            )
+            if report.case_id != case_id or report.report_id != report_id:
+                raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+            preview = build_buyer_price_preview(
+                report, request.expected_revision, [item.selection() for item in request.items]
+            )
+        except PermissionError as error:
+            missing = str(error) == "NOT_FOUND_OR_FORBIDDEN"
+            raise HTTPException(
+                status_code=404 if missing else 403,
+                detail="NOT_FOUND_OR_FORBIDDEN" if missing else "FORBIDDEN",
+            ) from error
+        except ValueError as error:
+            conflict = str(error) == "VERSION_CONFLICT"
+            raise HTTPException(
+                status_code=409 if conflict else 422,
+                detail="VERSION_CONFLICT" if conflict else "PREVIEW_REJECTED",
+            ) from error
+        response.headers["Cache-Control"] = "no-store"
+        return BuyerPricePreviewResponse.model_validate(preview)
 
     @router.get("/cases/{case_id}/financial-reports", response_model=FinancialReportOptionsResponse)
     def list_financial_reports(

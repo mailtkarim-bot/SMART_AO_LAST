@@ -597,12 +597,14 @@ describe("App readiness integration", () => {
     fireEvent.click(publishButton);
     expect(await screen.findByText("browser-source · révision 3")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Rapport financier publié" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Préparer un aperçu privé de prix" })).toBeInTheDocument();
     expect(publishFinancialReport).toHaveBeenCalledOnce();
     expect(getPublishedFinancialReport).toHaveBeenCalledWith(CASE.case_id, report.report_id);
     authRoleRef.current = "COLLABORATEUR";
     view.rerender(<App />);
     expect(screen.queryByText("browser-source · révision 3")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Rapport financier publié" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Préparer un aperçu privé de prix" })).toBeNull();
   });
 
   it("conserve une écriture C08 en cours lors du renouvellement de jeton de la même session", async () => {

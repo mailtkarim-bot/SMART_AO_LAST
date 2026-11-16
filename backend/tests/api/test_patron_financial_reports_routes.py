@@ -433,3 +433,178 @@ def test_report_list_denials_do_not_return_options(message, status_code):
 def test_report_list_requires_an_authenticated_context():
     response = _client().get(f"/api/v1/patron/cases/{uuid4()}/financial-reports")
     assert response.status_code == 401
+
+
+def _buyer_preview_setup():
+    case_id, report_id = uuid4(), uuid4()
+    report = _ReportService()._projection(case_id, report_id)
+    report.status = "PUBLISHED"
+    report.lines[0].label = "PRIVATE_SOURCE_LABEL"
+    report.lines.append(_Line(uuid4(), "DIRECT_COST", "PRIVATE_COST", "1", "DAY", 999, "EUR"))
+    service = SimpleNamespace(get=lambda **kwargs: report)
+    commands = _FinancialCommandService()
+    client = _client(service=service, line_service=commands, publication_service=commands)
+    path = f"/api/v1/patron/cases/{case_id}/financial-reports/{report_id}/buyer-price-preview"
+    payload = {
+        "expected_revision": 2,
+        "items": [
+            {
+                "source_line_id": str(report.lines[0].line_id),
+                "lot_reference": "1",
+                "buyer_label": "Prestation synthétique",
+                "amount_is_ht": False,
+                "unit_price_ht_minor": None,
+            }
+        ],
+    }
+    return client, path, payload, report, commands
+
+
+def test_buyer_price_preview_is_explicit_private_and_deterministic():
+    client, path, payload, report, commands = _buyer_preview_setup()
+    first = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
+    assert first.status_code == 200
+    assert first.headers["cache-control"] == "no-store"
+    body = first.json()
+    import hashlib
+    import json
+
+    canonical = {key: value for key, value in body.items() if key != "content_sha256"}
+    assert (
+        body["content_sha256"]
+        == hashlib.sha256(
+            json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            )
+        ).hexdigest()
+    )
+    assert body["state"] == "PRIVATE_PREVIEW"
+    assert body["coverage"] == "UNKNOWN" and body["gate_effect"] == "NONE"
+    assert len(body["lines"]) == 1
+    row = body["lines"][0]
+    assert row["amount_basis"] == "UNKNOWN" and row["unit_price_ht_minor"] is None
+    assert set(row["missing"]) == {"AMOUNT_HT_UNKNOWN", "UNIT_PRICE_UNKNOWN"}
+    assert "PRIVATE_SOURCE_LABEL" not in first.text and "PRIVATE_COST" not in first.text
+    assert "summary" not in body and "gross_margin_minor" not in first.text
+    second = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
+    assert second.json() == body
+    assert commands.calls == 0
+    assert report.lines[0].category == "SALES"
+
+
+@pytest.mark.parametrize(
+    "change,expected",
+    [
+        ("cost", 422),
+        ("foreign", 422),
+        ("duplicate", 422),
+        ("revision", 409),
+        ("empty", 422),
+        ("extra", 422),
+    ],
+)
+def test_buyer_price_preview_refuses_non_sales_or_discordant_input(change, expected):
+    client, path, payload, report, commands = _buyer_preview_setup()
+    if change == "cost":
+        payload["items"][0]["source_line_id"] = str(report.lines[1].line_id)
+    elif change == "foreign":
+        payload["items"][0]["source_line_id"] = str(uuid4())
+    elif change == "duplicate":
+        payload["items"].append(dict(payload["items"][0]))
+    elif change == "revision":
+        payload["expected_revision"] = 1
+    elif change == "empty":
+        payload["items"] = []
+    else:
+        payload["items"][0]["amount_minor"] = 1
+    response = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
+    assert response.status_code == expected
+    assert "PRIVATE" not in response.text and commands.calls == 0
+
+
+def test_buyer_price_preview_never_infers_unit_price_or_ht_and_reports_mismatch():
+    client, path, payload, _, _ = _buyer_preview_setup()
+    payload["items"][0].update(amount_is_ht=True, unit_price_ht_minor=100)
+    response = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["lines"][0]["missing"] == ["TOTAL_RECONCILIATION_REQUIRED"]
+    assert body["coverage"] == "UNKNOWN" and body["state"] == "PRIVATE_PREVIEW"
+
+
+@pytest.mark.parametrize("role", [ActorKind.COLLABORATEUR, ActorKind.PATRON_DELEGATE])
+def test_buyer_price_preview_uses_real_financial_role_guard(monkeypatch, role):
+    import sys
+    from dataclasses import replace
+    from unittest.mock import Mock
+
+    from app.modules.membership.application.financial_report import PatronFinancialReportService
+
+    actor = replace(_actor(), actor_kind=role)
+    monkeypatch.setattr(sys.modules[__name__], "_actor", lambda: actor)
+    reader = Mock()
+    policy = Mock()
+    client = _client(service=PatronFinancialReportService(reader=reader, policy=policy))
+    response = client.post(
+        f"/api/v1/patron/cases/{uuid4()}/financial-reports/{uuid4()}/buyer-price-preview",
+        headers={"Authorization": "Bearer test-token"},
+        json={
+            "expected_revision": 2,
+            "items": [
+                {"source_line_id": str(uuid4()), "lot_reference": "1", "buyer_label": "Synthétique"}
+            ],
+        },
+    )
+    assert response.status_code == 403
+    reader.get.assert_not_called()
+    policy.authorize.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error,status",
+    [(PermissionError("NOT_FOUND_OR_FORBIDDEN"), 404), (PermissionError("FORBIDDEN"), 403)],
+)
+def test_buyer_price_preview_keeps_financial_scope_and_policy_refusals_closed(error, status):
+    client, path, payload, _, _ = _buyer_preview_setup()
+    client = _client(service=_ReportService(error=error))
+    response = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
+    assert response.status_code == status
+    assert "lines" not in response.json()
+
+
+def test_buyer_price_preview_requires_authentication():
+    client, path, payload, _, _ = _buyer_preview_setup()
+    assert client.post(path, json=payload).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "quantity,unit,amount,expected",
+    [
+        ("not-read", "", 125000, 200),
+        ("0", "DAY", 125000, 200),
+        ("10", "DAY", -1, 422),
+        ("10", "DAY", 9007199254740992, 422),
+    ],
+)
+def test_buyer_price_preview_bounds_money_and_preserves_unknown_inputs(
+    quantity, unit, amount, expected
+):
+    client, path, payload, report, _ = _buyer_preview_setup()
+    report.lines[0].quantity_decimal = quantity
+    report.lines[0].unit = unit
+    report.lines[0].amount_minor = amount
+    response = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
+    assert response.status_code == expected
+    if expected == 200:
+        assert "QUANTITY_UNKNOWN" in response.json()["lines"][0]["missing"]
+        assert response.json()["coverage"] == "UNKNOWN"
+
+
+def test_buyer_price_preview_does_not_invent_a_rounding_agreement():
+    client, path, payload, report, _ = _buyer_preview_setup()
+    report.lines[0].quantity_decimal = "0.5"
+    report.lines[0].amount_minor = 56
+    payload["items"][0].update(amount_is_ht=True, unit_price_ht_minor=111)
+    response = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
+    assert response.status_code == 200
+    assert response.json()["lines"][0]["missing"] == ["TOTAL_RECONCILIATION_REQUIRED"]

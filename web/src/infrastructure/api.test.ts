@@ -101,6 +101,17 @@ describe("C08 stable financial transport", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("requests only the explicit private sales preview on an encoded exact source", async () => {
+    const input = {expected_revision: 2, items: [{source_line_id: "line-1", lot_reference: "1", buyer_label: "Prestation", amount_is_ht: false, unit_price_ht_minor: null}]};
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({state: "PRIVATE_PREVIEW"}), {status: 200}));
+    vi.stubGlobal("fetch", fetchMock);
+    await createApiClient("https://app.example.test", "token").previewBuyerPrice("case/1", "report/1", input);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("https://app.example.test/api/v1/patron/cases/case%2F1/financial-reports/report%2F1/buyer-price-preview");
+    expect(fetchMock.mock.calls[0][1].method).toBe("POST");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual(input);
+  });
+
   it("publishes with stable identities and reads the exact published source without qualifying UNKNOWN", async () => {
     const identity = { command_id: "command-1", idempotency_key: "retry-1", correlation_id: "correlation-1", expected_revision: 0 };
     const receipt = { status: "SUCCEEDED", command_id: identity.command_id, idempotency_key: identity.idempotency_key, result_code: "FINANCIAL_REPORT_PUBLISHED", aggregate_refs: [{ aggregate_type: "FinancialReportSnapshot", aggregate_id: "report/1", aggregate_revision: 1 }], event_ids: ["event-1"], replayed: false };

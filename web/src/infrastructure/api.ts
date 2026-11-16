@@ -1,3 +1,4 @@
+import type {BuyerPricePreview, BuyerPricePreviewInput} from "../features/draft/buyerPriceTypes";
 import type { PreparationEntry, PreparationReadinessInput } from "../features/wizard/preparationOpeningTypes";
 import type {FinancialReportOptions} from "../features/draft/financialReportTypes";
 import type {CashView} from "../features/pricing/cashScheduleTypes";
@@ -1522,6 +1523,11 @@ export function createApiClient(
     getPublishedFinancialReport: (caseId: string, reportId: string) =>
       request<PublishedFinancialReport>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}`,
+      ),
+    previewBuyerPrice: (caseId: string, reportId: string, input: BuyerPricePreviewInput) =>
+      request<BuyerPricePreview>(
+        `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}/buyer-price-preview`,
+        {method: "POST", body: JSON.stringify(input)},
       ),
     publishFinancialReport: (
       caseId: string,
