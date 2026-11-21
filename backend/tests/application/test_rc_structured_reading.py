@@ -74,14 +74,23 @@ def test_structured_rc_reading_has_source_values_without_effects(session_factory
     )
     with session_factory() as session:
         reader = SqlAlchemyCaseDceReadingReader(session)
-        items = reader._read_requirements(tenant_id=tenant, dce_version_id=version)
+        requested_id = reader._read_requirements(tenant_id=tenant, dce_version_id=version)[
+            0
+        ].requirement_id
+        items = reader._read_requirements(
+            tenant_id=tenant, dce_version_id=version, source_requirement_id=requested_id
+        )
         assert len(items) == 1
         candidate = getattr(items[0], "structured_candidate", None)
         assert candidate is not None
         assert candidate.documents == ("DC1",) and candidate.lot_numbers == (2,)
         assert candidate.applicability == "UNKNOWN" and candidate.date_state == "UNKNOWN"
+        assert items[0].source_excerpt == "Le DC1 est obligatoire pour le lot 2."
+        assert items[0].source_excerpt_state == "EXACT_SOURCE"
         assert items[0].confirmation_outcome == "PENDING_HUMAN_CONFIRMATION"
-        assert items == reader._read_requirements(tenant_id=tenant, dce_version_id=version)
+        assert items == reader._read_requirements(
+            tenant_id=tenant, dce_version_id=version, source_requirement_id=requested_id
+        )
         assert reader._read_requirements(tenant_id=uuid4(), dce_version_id=version) == ()
 
 
@@ -176,13 +185,20 @@ def test_new_review_extraction_hides_previously_parsed_values(session_factory, t
             )
         )
     with session_factory() as session:
+        requested_id = (
+            SqlAlchemyCaseDceReadingReader(session)
+            ._read_requirements(tenant_id=tenant, dce_version_id=version)[0]
+            .requirement_id
+        )
         rows = SqlAlchemyCaseDceReadingReader(session)._read_requirements(
-            tenant_id=tenant, dce_version_id=version
+            tenant_id=tenant, dce_version_id=version, source_requirement_id=requested_id
         )
         assert len(rows) == 1
         assert rows[0].structured_candidate is not None
         assert rows[0].structured_candidate.state == "UNKNOWN"
         assert rows[0].structured_candidate.reason_code == "STALE_SOURCE"
+        assert rows[0].source_excerpt is None
+        assert rows[0].source_excerpt_state == "UNKNOWN"
         assert (
             rows[0].structured_candidate.documents == rows[0].structured_candidate.lot_numbers == ()
         )
@@ -262,10 +278,12 @@ def test_http_reads_structured_values_from_real_case_and_source_registers(
                     sa.select(CaseRecord.tenant_id).where(CaseRecord.id == case_id)
                 )
 
-        def get_case_dce_reading(self, *, tenant_id, case_id):
+        def get_case_dce_reading(self, *, tenant_id, case_id, source_requirement_id=None):
             with session_factory() as session:
                 return SqlAlchemyCaseDceReadingReader(session).get(
-                    tenant_id=tenant_id, case_id=case_id
+                    tenant_id=tenant_id,
+                    case_id=case_id,
+                    source_requirement_id=source_requirement_id,
                 )
 
     def client_for(actor_tenant):
@@ -296,6 +314,16 @@ def test_http_reads_structured_values_from_real_case_and_source_registers(
     body = response.json()
     assert body["dce"]["dce_version_id"] == str(version)
     requirement = body["requirements"][0]
+    assert "source_excerpt" not in requirement
+    source_response = client.get(
+        f"/api/v1/cases/{case_id}/dce-reading/requirements/{requirement['requirement_id']}/source",
+        headers=_headers(),
+    )
+    assert source_response.status_code == 200
+    assert source_response.json()["source_excerpt_state"] == "EXACT_SOURCE"
+    assert "Date limite de remise" in source_response.json()["source_excerpt"]
+    assert source_response.headers["cache-control"] == "no-store"
+    assert "sales_total_minor" not in source_response.text
     candidate = requirement["structured_candidate"]
     assert candidate["date_iso"] == "2034-11-21" and candidate["time_local"] == "10:30"
     assert candidate["timezone_state"] == candidate["applicability"] == "UNKNOWN"
@@ -305,3 +333,9 @@ def test_http_reads_structured_values_from_real_case_and_source_registers(
     assert body == client.get(f"/api/v1/cases/{case_id}/dce-reading", headers=_headers()).json()
     foreign = client_for(uuid4()).get(f"/api/v1/cases/{case_id}/dce-reading", headers=_headers())
     assert foreign.status_code == 404 and foreign.json() == {"detail": "NOT_FOUND_OR_FORBIDDEN"}
+    foreign_source = client_for(uuid4()).get(
+        f"/api/v1/cases/{case_id}/dce-reading/requirements/{requirement['requirement_id']}/source",
+        headers=_headers(),
+    )
+    assert foreign_source.status_code == 404
+    assert foreign_source.json() == {"detail": "NOT_FOUND_OR_FORBIDDEN"}

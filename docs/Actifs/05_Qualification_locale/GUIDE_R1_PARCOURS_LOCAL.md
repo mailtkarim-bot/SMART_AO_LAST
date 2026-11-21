@@ -46,3 +46,10 @@ Les étapes suivantes ne demandent aucune commande console, requête SQL ou API 
 Ce chemin est raccordé jusqu’à la préparation, au brouillon de travail sourcé avec manques sauvegardés et restaurés, au chiffrage privé publié, aux versions privées de prix et à leur reprise locale. Le nouveau paquet déterministe est vérifié par parsing Word, empreintes et classifieur natif ; son admission complète dans une nouvelle Affaire n’a pas été rejouée dans cette passe. Le passage natif V1/V2 antérieur utilisait des DOCX privés issus des mêmes textes et est distingué dans le relevé.
 
 Les raccordements préparation/snapshot/prix et le prix commercial dans le manifeste/P5/ZIP sont codés et testés. La réponse acheteur admissible, les actes humains et le pli exact de cette Affaire doivent encore être parcourus nativement, puis la suite Conducteur/exécution/clôture. Leur présence dans les menus ne les rend pas qualifiés. Le positif natif avec les octets commerciaux libérés reste ouvert ; les coûts, marges et flux privés ne sont pas exportés implicitement. Aucun dépôt externe, conformité présumée, promotion de porte ou GO public.
+
+
+### Relecture de l’exigence pendant la rédaction
+
+Dans le plan de réponse ou une contribution, « Relire le texte acheteur » demande seulement l’extrait exact de cette exigence. La lecture applique les droits DCE de l’Affaire, vérifie sa version et sa provenance, puis affiche l’extrait ; elle ne recopie rien dans la contribution et ne valide ni preuve ni couverture. Si l’extrait est inconnu, remplacé ou dépasse la limite de lecture, UNKNOWN reste visible. Ne pas remplacer cette absence par une reformulation inventée. La lecture globale DCE conserve son ancien contrat sans texte.
+
+Le curseur de développement est uniquement dans le plan global : R1-01 à R1-06. Ce guide ne constitue pas un second statut d’avancement.

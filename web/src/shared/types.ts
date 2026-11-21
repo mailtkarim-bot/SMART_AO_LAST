@@ -1906,6 +1906,14 @@ export type CaseDceReading = {
   }>;
 };
 
+export type DceRequirementSource = {
+  case_id: string; dce_version_id: string; requirement_id: string;
+  source_locator_label: string; document_family: string; source_anchor: DceSourceAnchor | null;
+  source_excerpt: string | null; source_excerpt_state: "EXACT_SOURCE" | "UNKNOWN";
+  source_excerpt_unknown_reason: "SOURCE_UNPROVEN" | "READ_BUDGET_EXCEEDED" | null;
+  coverage: "UNKNOWN";
+};
+
 export type DceStructuredRequirementCandidate = {
   projector_version: "1";
   state: "UNKNOWN" | "CANDIDATES_ONLY" | "REVIEW_REQUIRED";

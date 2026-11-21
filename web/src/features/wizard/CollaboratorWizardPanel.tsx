@@ -1,3 +1,4 @@
+import {ResponseRequirementSource} from "./ResponseRequirementSource";
 import { TaskCreationPanel } from "./TaskCreationPanel";
 import type {SelectedResponseAnnex} from "../../shared/types";
 import { ResponseCoveragePanel } from "./ResponseCoveragePanel";
@@ -39,6 +40,7 @@ const responsePlanSections: Array<[PreparationResponsePlanSection, string]> = [
 ];
 
 type CollaboratorWizardPanelProps = {
+  requirementSourceApi?: Pick<ApiClient, "getCaseDceRequirementSource">;
   taskCreationTools?: {api:ApiClient;sourceCurrent:boolean;onCreated:(taskId:string)=>void};
   buyerDocxTools?: {api:ApiClient;store:BuyerDocxIntentStore;onRecorded:()=>void|Promise<void>};
   wizardCaseId: string;
@@ -105,6 +107,7 @@ type CollaboratorWizardPanelProps = {
 };
 
 export function CollaboratorWizardPanel({
+  requirementSourceApi,
   taskCreationTools,
   buyerDocxTools,
   wizardCaseId,
@@ -464,6 +467,7 @@ export function CollaboratorWizardPanel({
                         <fieldset className="response-plan-item" key={`${requirement.requirement_id}-${index}`}>
                           <legend><span>Exigence {index + 1}</span><strong>{requirement.requirement_type}</strong></legend>
                           <p className="response-plan-requirement-state">{requirement.document_family} · {requirement.confirmation_outcome}</p>
+                          {requirementSourceApi && wizardPackage && <ResponseRequirementSource api={requirementSourceApi} scopeKey={JSON.stringify([contributionOwnerKey, wizardPackageId])} caseId={wizardPackage.case_id} dceVersionId={wizardPackage.dce_version_id} requirement={requirement} />}
                           <label htmlFor={sectionId}>Section de réponse</label>
                           <select
                             id={sectionId}
@@ -529,6 +533,7 @@ export function CollaboratorWizardPanel({
                   {contributions.map((item, index) => <div className="response-plan-item" key={`${item.requirement_id}/${item.section_code}`}>
                     <strong>Exigence {index + 1} · {responsePlanSections.find(([code]) => code === item.section_code)?.[1]}</strong>
                     <p>{wizardResponsePlan.requirements.find((requirement) => requirement.requirement_id === item.requirement_id)?.source_locator_label ?? "Source UNKNOWN"}</p>
+                    {requirementSourceApi && wizardPackage && (() => {const requirement = wizardResponsePlan.requirements.find(r => r.requirement_id === item.requirement_id); return requirement ? <ResponseRequirementSource api={requirementSourceApi} scopeKey={JSON.stringify([contributionOwnerKey, wizardPackageId])} caseId={wizardPackage.case_id} dceVersionId={wizardPackage.dce_version_id} requirement={requirement} /> : null;})()}
                     <label>Contribution humaine — exigence {index + 1}<textarea maxLength={12000} rows={5} value={item.content} onChange={(event) => updateContribution(`${item.requirement_id}/${item.section_code}`, { content: event.target.value })} /></label>
                     <label>Manques à confirmer — exigence {index + 1}<textarea maxLength={2000} rows={2} value={item.missing} onChange={(event) => updateContribution(`${item.requirement_id}/${item.section_code}`, { missing: event.target.value })} /></label>
                     <p>Couverture : UNKNOWN · {item.missing.trim() || (!item.content.trim() ? "Contenu non rédigé : préciser le manque avant enregistrement." : "Absence de manque non démontrée.")}</p>

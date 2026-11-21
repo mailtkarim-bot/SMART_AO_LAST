@@ -10,6 +10,8 @@ Write active project deliverables under `docs/`, never under `rapports/`.
 
 Use `docs/Actifs/00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md` as the operational roadmap. After every significant completed task, update its checkboxes, single active slice, evidence log, and next step; then synchronize the Basic Memory note `SMART AO - Plan global de conception et réalisation`. End every user-facing final response with `Prochaine étape : ...`, copied from the active slice.
 
+Le plan contient le « Curseur de réalisation » R1-01 à R1-06. À chaque reprise, lire ce curseur avant de choisir le travail ; une seule étape est EN COURS. Rapporter le curseur avant → après et ne le déplacer qu’après le résultat utilisateur défini, jamais après un seul adaptateur/test. Mettre à jour ensemble le curseur, la prochaine étape et le miroir ; nommer séparément code restant, preuve manquante et acte Owner en attente.
+
 For independent implementation work, use one managed Codex worktree per subject. Do not run concurrent changes in the same checkout. Before integrating a worktree, run the relevant tests and review its diff. Start worktrees from a committed base: untracked files in another checkout are not included.
 
 ## Tool activation contract

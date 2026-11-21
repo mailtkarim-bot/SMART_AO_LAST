@@ -4,9 +4,28 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1 — livrer la réponse acheteur rédigée et sourcée dans l’interface, puis son pli exact, avec un scénario synthétique complet et un scénario à manques visibles.
+**Prochaine étape unique :** R1-01 — rendre la réponse acheteur rédigée et sourcée admissible à la revue, avec les manques visibles.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
+
+## Curseur de réalisation — à conserver à chaque reprise
+
+**Curseur actif : R1-01 sur 6 étapes restantes.** Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+
+| Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
+|---|---|---|---|
+| R1-01 | ▶ EN COURS | Rédiger une réponse acheteur sourcée, avec couverture et manques compréhensibles | Réponse retrouvable dans l’interface, admissible à la revue selon les contrats ; aucune source inconnue transformée en preuve |
+| R1-02 | À SUIVRE | Revoir la réponse et transmettre son snapshot exact au Patron | Contenu/empreinte relus, actes humains exacts, snapshot et reçu retrouvables |
+| R1-03 | À SUIVRE | Relire et libérer le prix commercial versionné | Données fictives de référence explicites, octets relus, acte humain distinct et retrouvé |
+| R1-04 | À SUIVRE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
+| R1-05 | À SUIVRE | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
+| R1-06 | À SUIVRE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
+
+**Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
+
+**Dernier résultat sur R1-01 :** relecture unitaire de l’extrait acheteur codée dans le plan et les contributions. Source DCE/ancre/hash vérifiés, lecture Collaborateur autorisée sans résumé financier, UNKNOWN si la preuve manque ou change. Contrat de lecture globale conservé sans texte. Vérification native Préparateur : extrait de réception avec réserves affiché, HTTP200, finances privées absentes.86 tests backend ciblés et920 frontend/4 ignorés, types/lint/build et scan ciblé verts. Le curseur reste R1-01 : ce raccordement ne termine pas la réponse admissible.
+
+**Prochain travail sur R1-01 :** partir des exigences et extraits exacts désormais relisibles pour préparer le scénario synthétique de référence, rattacher ses preuves adéquates, rédiger et enregistrer la réponse ; caractériser/corriger tout refus logiciel jusqu’à l’entrée en revue. Les données manquantes du dossier actuel restent visibles et ne sont ni une preuve ni une raison de recommencer les fonctions déjà livrées.
 
 ## 1. Ce que le logiciel doit permettre
 

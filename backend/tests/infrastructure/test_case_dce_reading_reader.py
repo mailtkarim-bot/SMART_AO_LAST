@@ -255,3 +255,24 @@ def test_empty_inventory_is_unknown_and_fragment_count_mismatch_requires_review(
         case_scope_kind="CUSTOM",
     )
     assert coverage.documents[0].extraction_status == "REVIEW_REQUIRED"
+
+
+def test_only_proven_excerpts_are_exposed_with_a_shared_utf8_budget(monkeypatch):
+    import app.modules.dce.infrastructure.case_dce_reading_reader as module
+
+    monkeypatch.setattr(module, "MAX_READING_EXCERPT_BYTES", 4)
+    a, b, c, d = uuid4(), uuid4(), uuid4(), uuid4()
+    rows = [
+        SimpleNamespace(id=a, value_excerpt="été"),
+        SimpleNamespace(id=b, value_excerpt="ok"),
+        SimpleNamespace(id=c, value_excerpt="non prouvé"),
+        SimpleNamespace(id=d, value_excerpt="abc"),
+    ]
+    result = module._bounded_requirement_excerpts(
+        rows,
+        {a: "SOURCE_CURRENT", b: "SOURCE_CURRENT", c: "INVALID_SOURCE_PROOF", d: "SOURCE_CURRENT"},
+    )
+    assert result[a] == (None, "READ_BUDGET_EXCEEDED")
+    assert result[b] == ("ok", None)
+    assert result[c] == (None, "SOURCE_UNPROVEN")
+    assert result[d] == (None, "READ_BUDGET_EXCEEDED")

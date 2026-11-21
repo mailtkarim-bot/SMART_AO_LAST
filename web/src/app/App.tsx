@@ -1274,6 +1274,7 @@ function App() {
           }} />}
 
         <CollaboratorWizardPanel
+          requirementSourceApi={api}
           taskCreationTools={isCollaborator?{api,sourceCurrent:Boolean(wizardPackage && selectedCase?.case_id===wizardPackage.case_id && selectedCase.applicable_dce_version_id===wizardPackage.dce_version_id && dceKnowledge.reading?.case_id===wizardPackage.case_id && dceKnowledge.reading.dce_freshness==="CURRENT" && dceKnowledge.reading.dce.dce_version_id===wizardPackage.dce_version_id),onCreated:id=>{setWizardTaskId(id);void loadCollaboratorWizard(false);}}:undefined}
           buyerDocxTools={{api,store:buyerDocxPendingStore,onRecorded:()=>loadCollaboratorWizard(false)}}
           wizardCaseId={wizardCaseId}

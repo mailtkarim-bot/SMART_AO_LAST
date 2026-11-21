@@ -614,6 +614,8 @@ export function createApiClient(
       request<CaseAnalysisSummary>(`/api/v1/cases/${encodeURIComponent(caseId)}/analysis-summary`),
     confirmDceRequirement: (requirementId: string, input: import("../features/decision/commitmentTypes").RequirementConfirmationInput) =>
       request<CommandReceipt>(`/api/v1/dce-requirements/${encodeURIComponent(requirementId)}/confirmations`, {method: "POST", body: JSON.stringify(input)}),
+    getCaseDceRequirementSource: (caseId: string, requirementId: string) =>
+      request<import("../shared/types").DceRequirementSource>(`/api/v1/cases/${encodeURIComponent(caseId)}/dce-reading/requirements/${encodeURIComponent(requirementId)}/source`),
     getCaseDceReading: (caseId: string) =>
       request<CaseDceReading>(
         `/api/v1/cases/${encodeURIComponent(caseId)}/dce-reading`,

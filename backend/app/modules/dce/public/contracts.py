@@ -322,6 +322,35 @@ class CaseDceReadingRequirementResponse(PublicResponseModel):
         return self
 
 
+class CaseDceRequirementSourceResponse(PublicResponseModel):
+    case_id: UUID
+    dce_version_id: UUID
+    requirement_id: UUID
+    source_locator_label: str
+    document_family: str
+    source_anchor: CaseDceSourceAnchorResponse | None = None
+    source_excerpt: str | None = Field(default=None, max_length=12000)
+    source_excerpt_state: Literal["EXACT_SOURCE", "UNKNOWN"] = "UNKNOWN"
+    source_excerpt_unknown_reason: Literal["SOURCE_UNPROVEN", "READ_BUDGET_EXCEEDED"] | None = (
+        "SOURCE_UNPROVEN"
+    )
+    coverage: Literal["UNKNOWN"] = "UNKNOWN"
+
+    @model_validator(mode="after")
+    def validate_excerpt_provenance(self) -> CaseDceRequirementSourceResponse:
+        if self.source_excerpt_state == "EXACT_SOURCE":
+            if (
+                not self.source_excerpt
+                or not self.source_excerpt.strip()
+                or self.source_anchor is None
+                or self.source_excerpt_unknown_reason is not None
+            ):
+                raise ValueError("EXACT_EXCERPT_PROVENANCE_REQUIRED")
+        elif self.source_excerpt is not None or self.source_excerpt_unknown_reason is None:
+            raise ValueError("UNKNOWN_EXCERPT_MUST_NOT_EXPOSE_TEXT")
+        return self
+
+
 class CaseDceDocumentCoverageResponse(PublicResponseModel):
     document_id: UUID
     extraction_id: UUID | None

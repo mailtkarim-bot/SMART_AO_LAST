@@ -907,13 +907,16 @@ class AppRuntime:
                 session, tenant_id=tenant_id, case_id=case_id, before_revision=before_revision
             )
 
-    def get_case_dce_reading(self, *, tenant_id: UUID, case_id: UUID):
+    def get_case_dce_reading(
+        self, *, tenant_id: UUID, case_id: UUID, source_requirement_id: UUID | None = None
+    ):
         """Return the closed B projection scoped to one trusted tenant and Case."""
 
         with self.session_factory() as session:
             return SqlAlchemyCaseDceReadingReader(session).get(
                 tenant_id=tenant_id,
                 case_id=case_id,
+                source_requirement_id=source_requirement_id,
             )
 
     def get_case_resolution_index(

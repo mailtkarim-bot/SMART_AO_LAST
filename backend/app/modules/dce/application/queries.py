@@ -73,6 +73,9 @@ class CaseDceReadingRequirementProjection:
     source_locator_label: str
     source_anchor: DceSourceAnchorProjection | None = None
     structured_candidate: RcStructuredCandidate | None = None
+    source_excerpt: str | None = None
+    source_excerpt_state: str = "UNKNOWN"
+    source_excerpt_unknown_reason: str | None = "SOURCE_UNPROVEN"
     source_proof_state: str = "UNKNOWN"
     source_start_byte_offset: int | None = None
     source_end_byte_offset: int | None = None

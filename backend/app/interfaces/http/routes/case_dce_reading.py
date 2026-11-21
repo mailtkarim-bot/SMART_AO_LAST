@@ -6,7 +6,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Header, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, Response, status
 
 from app.interfaces.http.dependencies.auth import resolve_bearer_context as _resolve_context
 from app.interfaces.http.routes.consultations import ConsultationSecurityRuntime
@@ -18,6 +18,7 @@ from app.modules.dce.public.contracts import (
     CaseDceReadingDceResponse,
     CaseDceReadingRequirementResponse,
     CaseDceReadingResponse,
+    CaseDceRequirementSourceResponse,
     CaseDceSourceAnchorResponse,
     CaseDceSourceLocatorResponse,
     CaseDceStructuredCandidateResponse,
@@ -64,11 +65,7 @@ def build_case_dce_reading_router(
 
     router = APIRouter(prefix="/api/v1/cases", tags=["cases"])
 
-    @router.get("/{case_id}/dce-reading", response_model=CaseDceReadingResponse)
-    def get_case_dce_reading(
-        case_id: UUID,
-        authorization: str | None = Header(default=None),
-    ) -> CaseDceReadingResponse:
+    def authorized_context(case_id, authorization):
         context = _resolve_context(
             authorization=authorization,
             context_resolver=security_runtime.context_resolver,
@@ -102,6 +99,14 @@ def build_case_dce_reading_router(
                 )
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="FORBIDDEN")
 
+        return context
+
+    @router.get("/{case_id}/dce-reading", response_model=CaseDceReadingResponse)
+    def get_case_dce_reading(
+        case_id: UUID,
+        authorization: str | None = Header(default=None),
+    ) -> CaseDceReadingResponse:
+        context = authorized_context(case_id, authorization)
         lookup = runtime.get_case_dce_reading(tenant_id=context.tenant_id, case_id=case_id)
         if lookup is None:
             raise HTTPException(
@@ -168,6 +173,47 @@ def build_case_dce_reading_router(
                 )
                 for requirement in reading.requirements
             ],
+        )
+
+    @router.get(
+        "/{case_id}/dce-reading/requirements/{requirement_id}/source",
+        response_model=CaseDceRequirementSourceResponse,
+    )
+    def get_requirement_source(
+        case_id: UUID,
+        requirement_id: UUID,
+        response: Response,
+        authorization: str | None = Header(default=None),
+    ):
+        context = authorized_context(case_id, authorization)
+        lookup = runtime.get_case_dce_reading(
+            tenant_id=context.tenant_id, case_id=case_id, source_requirement_id=requirement_id
+        )
+        if lookup is None or lookup.reading is None:
+            raise HTTPException(status_code=404, detail="NOT_FOUND_OR_FORBIDDEN")
+        item = next(
+            (r for r in lookup.reading.requirements if r.requirement_id == requirement_id), None
+        )
+        if item is None:
+            raise HTTPException(status_code=404, detail="NOT_FOUND_OR_FORBIDDEN")
+        current = lookup.dce_freshness == "CURRENT"
+        response.headers["Cache-Control"] = "no-store"
+        return CaseDceRequirementSourceResponse(
+            case_id=case_id,
+            dce_version_id=lookup.reading.dce_version_id,
+            requirement_id=item.requirement_id,
+            document_family=item.document_family,
+            source_locator_label=item.source_locator_label,
+            source_anchor=_source_anchor_response(item.source_anchor),
+            source_excerpt=getattr(item, "source_excerpt", None) if current else None,
+            source_excerpt_state=getattr(item, "source_excerpt_state", "UNKNOWN")
+            if current
+            else "UNKNOWN",
+            source_excerpt_unknown_reason=getattr(
+                item, "source_excerpt_unknown_reason", "SOURCE_UNPROVEN"
+            )
+            if current
+            else "SOURCE_UNPROVEN",
         )
 
     return router

@@ -99,7 +99,7 @@ class _Runtime:
         self.tenant_calls.append(case_id)
         return self.tenant_id
 
-    def get_case_dce_reading(self, *, tenant_id, case_id):
+    def get_case_dce_reading(self, *, tenant_id, case_id, source_requirement_id=None):
         self.reading_calls.append((tenant_id, case_id))
         return self.lookup
 
@@ -410,3 +410,61 @@ def test_case_reading_exposes_structured_candidates_without_promoting_confirmati
     assert values["timezone"] is None and values["timezone_state"] == "UNKNOWN"
     assert body["confirmation_outcome"] == "PENDING_HUMAN_CONFIRMATION"
     assert "excerpt" not in values and "text" not in values
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"source_excerpt": "unverified text", "source_excerpt_state": "UNKNOWN"},
+        {
+            "source_excerpt": "text",
+            "source_excerpt_state": "EXACT_SOURCE",
+            "source_excerpt_unknown_reason": None,
+        },
+    ],
+)
+def test_closed_requirement_refuses_inconsistent_excerpt_provenance(fields):
+    from app.modules.dce.public.contracts import CaseDceRequirementSourceResponse
+    from pydantic import ValidationError
+
+    payload = {
+        "case_id": uuid4(),
+        "dce_version_id": uuid4(),
+        "requirement_id": uuid4(),
+        "source_locator_label": "article 4",
+        "document_family": "CCTP",
+    }
+    with pytest.raises(ValidationError):
+        CaseDceRequirementSourceResponse.model_validate({**payload, **fields})
+
+
+@pytest.mark.parametrize(
+    "decision,status_code",
+    [(_Decision(True), 200), (_Decision(False), 403), (_Decision(False, 404), 404)],
+)
+def test_requirement_source_uses_existing_case_dce_authorization(decision, status_code):
+    case_id = uuid4()
+    lookup = _available_lookup(case_id)
+    requirement_id = lookup.reading.requirements[0].requirement_id
+    runtime = _Runtime(lookup=lookup)
+    policy = _Policy(decision)
+    client = _client(runtime=runtime, policy=policy)
+    url = f"/api/v1/cases/{case_id}/dce-reading/requirements/{requirement_id}/source"
+    assert client.get(url).status_code == 401
+    response = client.get(url, headers=_headers())
+    assert response.status_code == status_code
+    assert policy.calls[-1]["request"].action.value == "case.dce.read"
+    if status_code == 200:
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["source_excerpt"] is None
+        assert response.json()["coverage"] == "UNKNOWN"
+        assert "gross_margin_minor" not in response.text
+        assert (
+            client.get(
+                f"/api/v1/cases/{case_id}/dce-reading/requirements/{uuid4()}/source",
+                headers=_headers(),
+            ).status_code
+            == 404
+        )
+    else:
+        assert runtime.reading_calls == []

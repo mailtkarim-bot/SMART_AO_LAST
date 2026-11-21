@@ -96,6 +96,27 @@ _SOURCE_LOCALIZED: Final[str] = "Source localisée"
 _PENDING_HUMAN_CONFIRMATION: Final[str] = "PENDING_HUMAN_CONFIRMATION"
 
 
+MAX_READING_EXCERPT_BYTES = 128 * 1024
+
+
+def _bounded_requirement_excerpts(rows, proof_reasons):
+    """Only exact validated observations, never the full private source fragment."""
+    remaining = MAX_READING_EXCERPT_BYTES
+    result: dict[UUID, tuple[str | None, str | None]] = {}
+    for row in rows:
+        if proof_reasons[row.id] != "SOURCE_CURRENT":
+            result[row.id] = (None, "SOURCE_UNPROVEN")
+            continue
+        text = row.value_excerpt
+        size = len(text.encode("utf-8"))
+        if len(text) > 12000 or size > remaining:
+            result[row.id] = (None, "READ_BUDGET_EXCEEDED")
+        else:
+            remaining -= size
+            result[row.id] = (text, None)
+    return result
+
+
 class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
     """Rebuild the closed DCE reading view for one Case from source registers.
 
@@ -112,6 +133,7 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
         *,
         tenant_id: UUID | str,
         case_id: UUID | str,
+        source_requirement_id: UUID | None = None,
     ) -> CaseDceReadingLookup | None:
         case = self._session.scalar(
             sa.select(CaseRecord).where(
@@ -140,7 +162,11 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
                 availability=CaseDceReadingAvailability.DCE_REFERENCE_BROKEN,
             )
 
-        requirements = self._read_requirements(tenant_id=tenant_id, dce_version_id=dce.id)
+        requirements = self._read_requirements(
+            tenant_id=tenant_id,
+            dce_version_id=dce.id,
+            source_requirement_id=source_requirement_id,
+        )
         counters = self._counters(requirements)
         return CaseDceReadingLookup(
             case_id=case.id,
@@ -678,6 +704,7 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
         *,
         tenant_id: UUID | str,
         dce_version_id: UUID,
+        source_requirement_id: UUID | None = None,
     ) -> tuple[CaseDceReadingRequirementProjection, ...]:
         latest_materialization = (
             sa.select(DceRequirementMaterializationRunRecord.id)
@@ -900,6 +927,15 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
             )
             for row in rows
         }
+        excerpts: dict[UUID, tuple[str | None, str | None]] = {
+            row.id: (None, "SOURCE_UNPROVEN") for row in rows
+        }
+        if source_requirement_id is not None:
+            excerpts.update(
+                _bounded_requirement_excerpts(
+                    [row for row in rows if row.id == source_requirement_id], proof_reasons
+                )
+            )
         projections = tuple(
             replace(
                 self._requirement_projection(
@@ -913,6 +949,11 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
                     locator_json=row.locator_json,
                     source_anchor=source_anchors.get(row.source_fragment_id),
                 ),
+                source_excerpt=excerpts[row.id][0],
+                source_excerpt_state="EXACT_SOURCE"
+                if excerpts[row.id][0] is not None
+                else "UNKNOWN",
+                source_excerpt_unknown_reason=excerpts[row.id][1],
                 source_proof_state="CURRENT_SOURCE"
                 if proof_reasons[row.id] == "SOURCE_CURRENT"
                 else "UNKNOWN",
