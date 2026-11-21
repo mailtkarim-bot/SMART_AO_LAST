@@ -1126,10 +1126,18 @@ export function createApiClient(
           }),
         },
       ),
+    listSubmissionPreparations: (caseId: string) =>
+      request<{case_id: string; items: {package_id: string; revision: number; state: string; dce_version_id: string; dce_current: boolean}[]}>(
+        `/api/v1/patron/cases/${encodeURIComponent(caseId)}/submission-preparations`,
+      ),
+    listSubmissionPriceReleases: (preparationPackageId: string) =>
+      request<{preparation_package_id: string; items: {release_id: string; document_id: string; version: number; sha256: string}[]}>(
+        `/api/v1/patron/preparation/${encodeURIComponent(preparationPackageId)}/buyer-price-releases`,
+      ),
     prepareSubmissionPackage: (
       preparationPackageId: string,
       expectedRevision: number,
-      options: { submission_mode?: SubmissionMode; candidature_only_reason?: string } = {},
+      options: { submission_mode?: SubmissionMode; candidature_only_reason?: string; buyer_price_release_id?: string; preparation_snapshot_source?: {snapshot_id: string; snapshot_version: number; manifest_sha256: string} } = {},
     ) =>
       request<SubmissionPackageReceipt>(
         `/api/v1/patron/preparation/${encodeURIComponent(preparationPackageId)}/submission-packages`,

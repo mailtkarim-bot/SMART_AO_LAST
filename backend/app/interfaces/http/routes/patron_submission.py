@@ -30,6 +30,48 @@ def build_patron_submission_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1/patron", tags=["patron-submission"])
 
+    @router.get("/cases/{case_id}/submission-preparations")
+    def list_preparations(
+        case_id: UUID, response: Response, authorization: str | None = Header(default=None)
+    ):
+        context = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            result = service.list_preparations(
+                actor=context, case_id=case_id, now=datetime.now(tz=UTC)
+            )
+        except PermissionError as error:
+            code = 404 if str(error) == "NOT_FOUND_OR_FORBIDDEN" else 403
+            raise HTTPException(
+                status_code=code, detail="NOT_FOUND_OR_FORBIDDEN" if code == 404 else "FORBIDDEN"
+            ) from error
+        response.headers["Cache-Control"] = "no-store"
+        return result
+
+    @router.get("/preparation/{preparation_package_id}/buyer-price-releases")
+    def list_price_releases(
+        preparation_package_id: UUID,
+        response: Response,
+        authorization: str | None = Header(default=None),
+    ):
+        context = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            result = service.list_price_releases(
+                actor=context,
+                preparation_package_id=preparation_package_id,
+                now=datetime.now(tz=UTC),
+            )
+        except PermissionError as error:
+            code = 404 if str(error) == "NOT_FOUND_OR_FORBIDDEN" else 403
+            raise HTTPException(
+                status_code=code, detail="NOT_FOUND_OR_FORBIDDEN" if code == 404 else "FORBIDDEN"
+            ) from error
+        response.headers["Cache-Control"] = "no-store"
+        return result
+
     @router.post(
         "/preparation/{preparation_package_id}/submission-packages",
         status_code=status.HTTP_201_CREATED,

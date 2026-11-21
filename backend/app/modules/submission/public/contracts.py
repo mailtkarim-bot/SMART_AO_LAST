@@ -23,6 +23,7 @@ class PrepareSubmissionPackageRequest(BaseModel):
     submission_mode: Literal["FULL", "CANDIDATURE_ONLY"] = "FULL"
     candidature_only_reason: str | None = Field(default=None, min_length=1, max_length=1_000)
 
+    buyer_price_release_id: UUID | None = None
     preparation_snapshot_source: PreparationSnapshotSource | None = None
 
     def to_command(self, *, preparation_package_id: UUID):
@@ -36,6 +37,7 @@ class PrepareSubmissionPackageRequest(BaseModel):
             submission_mode=self.submission_mode,
             candidature_only_reason=self.candidature_only_reason,
             preparation_snapshot_source=self.preparation_snapshot_source,
+            buyer_price_release_id=self.buyer_price_release_id,
         )
 
 

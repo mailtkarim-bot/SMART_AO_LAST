@@ -19,11 +19,14 @@ class PrepareSubmissionPackageCommand(ApplicationCommand):
     submission_mode: Literal["FULL", "CANDIDATURE_ONLY"] = "FULL"
     candidature_only_reason: str | None = Field(default=None, min_length=1, max_length=1_000)
 
+    buyer_price_release_id: UUID | None = None
     preparation_snapshot_source: PreparationSnapshotSource | None = None
 
     @model_serializer(mode="wrap")
     def preserve_legacy_intent_hash(self, handler: SerializerFunctionWrapHandler) -> dict:
         serialized = handler(self)
+        if self.buyer_price_release_id is None:
+            serialized.pop("buyer_price_release_id", None)
         if self.preparation_snapshot_source is None:
             serialized.pop("preparation_snapshot_source", None)
         return serialized

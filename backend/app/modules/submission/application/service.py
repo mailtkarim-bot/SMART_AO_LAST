@@ -4,6 +4,7 @@ import hashlib
 import json
 import tempfile
 import zipfile
+from contextlib import suppress
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -37,6 +38,10 @@ from app.modules.submission.application.notifications import SUBMISSION_EXPORT_E
 from app.modules.submission.application.ports import (
     SubmissionDecisionGateReader,
     SubmissionPreparationSourceReader,
+)
+from app.modules.submission.infrastructure.buyer_price import (
+    manifest_price_files,
+    read_released_price,
 )
 from app.modules.submission.infrastructure.models import (
     SubmissionPackageAuthorizationRecord,
@@ -246,6 +251,7 @@ class SubmissionPackageService:
                     )
                     for item in preparation_source["annexes"]
                 ]
+            price_files = manifest_price_files(session=session, package=record)
             with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b") as archive:
                 with zipfile.ZipFile(
                     archive,
@@ -262,6 +268,7 @@ class SubmissionPackageService:
                             technical_bytes,
                         ),
                         *annex_files,
+                        *price_files,
                     ):
                         info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
                         info.compress_type = zipfile.ZIP_DEFLATED
@@ -569,7 +576,11 @@ class SubmissionPackageService:
                             if current
                             else "NEWER_PUBLISHED_REPORT",
                         )
+            price_current = False
+            with suppress(CommandExecutionError):
+                price_current = bool(manifest_price_files(session=session, package=package))
             return build_final_control(
+                price_current=price_current,
                 package=package,
                 coverage=coverage,
                 source_state=source_state,
@@ -607,6 +618,133 @@ class SubmissionPackageService:
         if authorization is None:
             raise CommandExecutionError("SUBMISSION_PACKAGE_NOT_AUTHORIZED")
 
+    def list_preparations(self, *, actor, case_id, now):
+        from app.modules.membership.infrastructure.buyer_price_drafts import _require_owner
+
+        if actor.actor_kind is not ActorKind.PATRON_ADMIN:
+            raise PermissionError("FORBIDDEN")
+        decision = self._policy.authorize(
+            context=actor,
+            request=AuthorizationRequest(
+                action=Capability.SUBMISSION_AUTHORIZE,
+                resource=AuthorizationResource(
+                    resource_type="CASE",
+                    resource_id=case_id,
+                    tenant_id=actor.tenant_id,
+                    classification=DataClassification.FINANCIAL_PRIVATE,
+                ),
+                evaluated_at=now,
+                mfa_required=True,
+            ),
+        )
+        if not decision.allowed:
+            raise PermissionError("FORBIDDEN")
+        with self._session_factory.begin() as session:
+            _require_owner(
+                session,
+                tenant_id=actor.tenant_id,
+                membership_id=actor.membership_id,
+                identity_id=actor.identity_id,
+                actor_kind=actor.actor_kind.value,
+            )
+            case = session.scalar(
+                sa.select(CaseRecord).where(
+                    CaseRecord.tenant_id == actor.tenant_id, CaseRecord.id == case_id
+                )
+            )
+            if case is None:
+                raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+            packages = session.scalars(
+                sa.select(PreparationPackageRecord)
+                .where(
+                    PreparationPackageRecord.tenant_id == actor.tenant_id,
+                    PreparationPackageRecord.case_id == case_id,
+                )
+                .order_by(
+                    PreparationPackageRecord.created_at.desc(), PreparationPackageRecord.id.desc()
+                )
+                .limit(20)
+            ).all()
+            return {
+                "case_id": str(case_id),
+                "items": [
+                    {
+                        "package_id": str(p.id),
+                        "revision": p.aggregate_revision,
+                        "state": p.state,
+                        "dce_version_id": str(p.dce_version_id),
+                        "dce_current": p.dce_version_id == case.applicable_dce_version_id,
+                    }
+                    for p in packages
+                ],
+            }
+
+    def list_price_releases(self, *, actor, preparation_package_id, now):
+        from app.modules.membership.infrastructure.buyer_price_drafts import _require_owner
+        from app.modules.pricing.infrastructure.models.buyer_price_release import (
+            buyer_price_release_acts,
+        )
+
+        if actor.actor_kind is not ActorKind.PATRON_ADMIN:
+            raise PermissionError("FORBIDDEN")
+        decision = self._policy.authorize(
+            context=actor,
+            request=AuthorizationRequest(
+                action=Capability.SUBMISSION_AUTHORIZE,
+                resource=AuthorizationResource(
+                    resource_type="PREPARATION_PACKAGE_SUBMISSION",
+                    resource_id=preparation_package_id,
+                    tenant_id=actor.tenant_id,
+                    classification=DataClassification.FINANCIAL_PRIVATE,
+                ),
+                evaluated_at=now,
+                mfa_required=True,
+            ),
+        )
+        if not decision.allowed:
+            raise PermissionError("FORBIDDEN")
+        with self._session_factory.begin() as session:
+            _require_owner(
+                session,
+                tenant_id=actor.tenant_id,
+                membership_id=actor.membership_id,
+                identity_id=actor.identity_id,
+                actor_kind=actor.actor_kind.value,
+            )
+            preparation = session.scalar(
+                sa.select(PreparationPackageRecord).where(
+                    PreparationPackageRecord.tenant_id == actor.tenant_id,
+                    PreparationPackageRecord.id == preparation_package_id,
+                )
+            )
+            if preparation is None:
+                raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+            ids = session.scalars(
+                sa.select(buyer_price_release_acts.c.id)
+                .where(
+                    buyer_price_release_acts.c.tenant_id == actor.tenant_id,
+                    buyer_price_release_acts.c.case_id == preparation.case_id,
+                )
+                .order_by(
+                    buyer_price_release_acts.c.created_at.desc(),
+                    buyer_price_release_acts.c.id.desc(),
+                )
+                .limit(50)
+            ).all()
+            items = []
+            for release_id in ids:
+                try:
+                    entry, _ = read_released_price(
+                        session=session,
+                        tenant_id=actor.tenant_id,
+                        case_id=preparation.case_id,
+                        release_id=release_id,
+                    )
+                except CommandExecutionError:
+                    continue
+                items.append(entry)
+            return {"preparation_package_id": str(preparation_package_id), "items": items}
+
     def prepare(
         self,
         *,
@@ -627,7 +765,8 @@ class SubmissionPackageService:
                     classification=DataClassification.FINANCIAL_PRIVATE,
                 ),
                 evaluated_at=now,
-                mfa_required=command.preparation_snapshot_source is not None,
+                mfa_required=command.preparation_snapshot_source is not None
+                or command.buyer_price_release_id is not None,
             ),
         )
         if not decision.allowed:
@@ -816,6 +955,23 @@ class PrepareSubmissionPackageHandler:
                     "revision": snapshot.aggregate_revision,
                 }
             )
+        if command.buyer_price_release_id is not None:
+            if submission_mode != "FULL":
+                raise CommandExecutionError("BUYER_PRICE_NOT_APPLICABLE")
+            price_entry, _ = read_released_price(
+                session=session,
+                tenant_id=context.tenant_id,
+                case_id=preparation.case_id,
+                release_id=command.buyer_price_release_id,
+            )
+            if (
+                snapshot is None
+                or case.applicable_dce_version_id != preparation.dce_version_id
+                or price_entry["report_id"] != str(snapshot.id)
+                or price_entry["report_revision"] != snapshot.aggregate_revision
+            ):
+                raise CommandExecutionError("BUYER_PRICE_RELEASE_STALE")
+            entries.append(price_entry)
         entries.extend(enterprise_entries)
         if origin is not None and origin.get("annexes"):
             annexes = origin["annexes"]
@@ -840,6 +996,12 @@ class PrepareSubmissionPackageHandler:
             "exclusions": ["private_storage", "financial_amounts", "external_submission_result"],
             "external_submission": "NOT_PERFORMED",
         }
+        if command.buyer_price_release_id is not None:
+            manifest["exclusions"] = [
+                "private_storage",
+                "private_financial_data",
+                "external_submission_result",
+            ]
         if origin is not None:
             manifest["schema_version"] = 3
             manifest["preparation_source"] = origin
@@ -1039,6 +1201,9 @@ class AuthorizeSubmissionPackageHandler:
         ).encode("utf-8")
         if hashlib.sha256(manifest_bytes).hexdigest() != package.manifest_sha256:
             raise CommandExecutionError("SUBMISSION_MANIFEST_INTEGRITY_FAILED")
+        price_files = manifest_price_files(session=session, package=package)
+        if price_files and command.expected_manifest_sha256 is None:
+            raise CommandExecutionError("PRICE_MANIFEST_SHA256_REQUIRED")
         preparation_source = package.manifest_json.get("preparation_source")
         if command.expected_manifest_sha256 is not None and (
             command.expected_manifest_sha256 != package.manifest_sha256

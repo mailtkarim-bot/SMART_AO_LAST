@@ -561,3 +561,37 @@ def test_transition_action_maps_service_errors(error, status_code, detail):
 
     assert response.status_code == status_code
     assert response.json() == {"detail": detail}
+
+
+def test_price_release_selection_is_passed_to_command_and_list_is_private():
+    preparation_id, release_id = uuid4(), uuid4()
+    seen = []
+
+    def prepare(**kwargs):
+        seen.append(kwargs["command"])
+        return _result()
+
+    service = SimpleNamespace(
+        prepare=prepare,
+        list_preparations=lambda **kw: {"case_id": str(kw["case_id"]), "items": []},
+        list_price_releases=lambda **kw: {
+            "preparation_package_id": str(kw["preparation_package_id"]),
+            "items": [],
+        },
+    )
+    client = _client(submission=service)
+    path = f"/api/v1/patron/preparation/{preparation_id}"
+    assert client.get(path + "/buyer-price-releases").status_code == 401
+    headers = {"Authorization": "Bearer test-token"}
+    preparations_path = f"/api/v1/patron/cases/{uuid4()}/submission-preparations"
+    assert client.get(preparations_path).status_code == 401
+    preparations = client.get(preparations_path, headers=headers)
+    assert preparations.status_code == 200 and preparations.headers["cache-control"] == "no-store"
+    listed = client.get(path + "/buyer-price-releases", headers=headers)
+    assert listed.status_code == 200 and listed.headers["cache-control"] == "no-store"
+    assert listed.json() == {"preparation_package_id": str(preparation_id), "items": []}
+    payload = {**_submission_payload(), "buyer_price_release_id": str(release_id)}
+    assert (
+        client.post(path + "/submission-packages", headers=headers, json=payload).status_code == 201
+    )
+    assert seen[0].buyer_price_release_id == release_id

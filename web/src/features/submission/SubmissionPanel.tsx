@@ -1,3 +1,6 @@
+import {PreparationPicker, SubmissionSnapshotSelection} from "./SubmissionSources";
+import {ReleasedPriceSelection} from "./ReleasedPriceSelection";
+import type {ReactNode} from "react";
 import { SubmissionFinalControl } from "./SubmissionFinalControl";
 import type { SubmissionFinalControl as FinalControl } from "../../shared/types";
 import type { Dispatch, SetStateAction } from "react";
@@ -8,13 +11,19 @@ import type {
   SubmissionPackageManifestProjection,
 } from "../../shared/types";
 
-export function SubmissionWorkspace({ api, setMessage }: {
+export function SubmissionWorkspace({ api, setMessage, caseId = "" }: {
+  caseId?: string;
   api: Parameters<typeof useSubmissionActions>[0];
   setMessage: Parameters<typeof useSubmissionActions>[1];
 }) {
   const actions = useSubmissionActions(api, setMessage);
   return <SubmissionPanel
     {...actions}
+    sourceSelection={<>
+      <PreparationPicker api={api} caseId={caseId} onChoose={(id, revision) => {actions.setPreparationPackageId(id); actions.setPreparationRevision(String(revision));}} />
+      <SubmissionSnapshotSelection key={actions.preparationPackageId.trim()} api={api} preparationId={actions.preparationPackageId.trim()} selected={actions.snapshotSource?.snapshot_id ?? ""} onSelect={actions.setSnapshotSource} />
+    </>}
+    priceSelection={actions.submissionMode === "FULL" ? <ReleasedPriceSelection key={actions.preparationPackageId.trim()} api={api} preparationId={actions.preparationPackageId} selected={actions.buyerPriceReleaseId} onSelect={actions.setBuyerPriceReleaseId} /> : null}
     onPrepare={() => void actions.prepareSubmissionPackage()}
     onAuthorize={() => void actions.authorizeSubmissionPackage()}
     onLoadManifest={() => void actions.loadSubmissionPackageManifest()}
@@ -35,6 +44,8 @@ export type SubmissionEvidenceForm = {
 };
 
 type SubmissionPanelProps = {
+  sourceSelection?: ReactNode;
+  priceSelection?: ReactNode;
   finalControl: FinalControl | null;
   onLoadFinalControl: () => void;
   signatureConfirmed: boolean;
@@ -82,6 +93,7 @@ type SubmissionPanelProps = {
 };
 
 export function SubmissionPanel({
+  priceSelection, sourceSelection,
   finalControl, onLoadFinalControl, signatureConfirmed, setSignatureConfirmed,
   signatureRationale, setSignatureRationale, signatureBusy, signatureIntent,
   preparationPackageId,
@@ -147,6 +159,7 @@ export function SubmissionPanel({
               <p>La préparation est une commande patronale révisée et idempotente.</p>
             </div>
           </div>
+          {sourceSelection}
           <label>
             <span>Identifiant de préparation</span>
             <input
@@ -165,6 +178,7 @@ export function SubmissionPanel({
               onChange={(event) => setPreparationRevision(event.target.value)}
             />
           </label>
+          {priceSelection}
           <label>
             <span>Mode de remise</span>
             <select

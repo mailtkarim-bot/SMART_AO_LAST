@@ -10,7 +10,9 @@ from app.modules.submission.public.final_control_contracts import (
 from app.platform.events.dispatcher import CommandExecutionError
 
 
-def build_final_control(*, package, coverage, source_state, authorization, pricing_reference=None):
+def build_final_control(
+    *, package, coverage, source_state, authorization, pricing_reference=None, price_current=False
+):
     manifest = package.manifest_json
     source = manifest.get("preparation_source") or {}
     entries = manifest.get("entries")
@@ -60,6 +62,18 @@ def build_final_control(*, package, coverage, source_state, authorization, prici
                     if source_state == "CURRENT"
                     else None,
                     presence=presence,
+                )
+            )
+        elif entry["kind"] == "RELEASED_BUYER_PRICE":
+            files.append(
+                FinalControlFile(
+                    archive_path=entry["archive_path"],
+                    document_kind="RELEASED_BUYER_PRICE",
+                    media_type=entry["media_type"],
+                    document_id=entry["document_id"],
+                    sha256=entry["sha256"],
+                    byte_size=entry["byte_size"],
+                    presence="VERIFIED_SOURCE" if price_current else "UNKNOWN",
                 )
             )
         elif entry["kind"] != "SOURCE_ANNEX":

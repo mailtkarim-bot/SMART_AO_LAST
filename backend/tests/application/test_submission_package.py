@@ -1205,3 +1205,269 @@ def test_final_control_keeps_legacy_unknown_and_does_not_create_a_human_act(
     other_tenant = replace(actor, tenant_id=uuid4())
     with pytest.raises(PermissionError, match="NOT_FOUND_OR_FORBIDDEN"):
         submission.read_final_control(actor=other_tenant, submission_package_id=package_id, now=NOW)
+
+
+def _seed_released_price(session_factory, *, actor, case_id, snapshot_id):
+    from app.modules.membership.application.buyer_price_preview import project_commercial_price
+    from app.modules.pricing.infrastructure.models.buyer_price_draft import (
+        BuyerPriceDraftRecord,
+        BuyerPriceDraftVersionRecord,
+    )
+    from app.modules.pricing.infrastructure.models.buyer_price_release import (
+        buyer_price_release_acts,
+    )
+    from app.platform.security.models import TenantMembershipRecord
+
+    document_id, release_id = uuid4(), uuid4()
+    preview = {
+        "schema_version": 1,
+        "state": "PRIVATE_PREVIEW",
+        "coverage": "UNKNOWN",
+        "gate_effect": "NONE",
+        "currency_code": "EUR",
+        "lines": [
+            {
+                "lot_reference": "1",
+                "buyer_label": "Offre synthétique relue",
+                "quantity_decimal": "1",
+                "unit": "forfait",
+                "amount_minor": 100000,
+                "unit_price_ht_minor": 100000,
+                "missing": [],
+            }
+        ],
+    }
+    private = json.dumps(preview, sort_keys=True, separators=(",", ":"))
+    private_sha = hashlib.sha256(private.encode()).hexdigest()
+    commercial = project_commercial_price(preview)
+    with session_factory.begin() as session:
+        case = session.scalar(
+            sa.select(CaseRecord).where(
+                CaseRecord.tenant_id == actor.tenant_id, CaseRecord.id == case_id
+            )
+        )
+        session.get(TenantMembershipRecord, actor.membership_id).role = "PATRON_ADMIN"
+        session.add(
+            BuyerPriceDraftRecord(
+                id=document_id, tenant_id=actor.tenant_id, case_id=case_id, aggregate_revision=1
+            )
+        )
+        session.flush()
+        session.add(
+            BuyerPriceDraftVersionRecord(
+                id=uuid4(),
+                tenant_id=actor.tenant_id,
+                document_id=document_id,
+                case_id=case_id,
+                version=1,
+                report_id=snapshot_id,
+                report_revision=4,
+                content_text=private,
+                content_sha256=private_sha,
+                patron_membership_id=actor.membership_id,
+            )
+        )
+        session.flush()
+        session.execute(
+            buyer_price_release_acts.insert().values(
+                id=release_id,
+                tenant_id=actor.tenant_id,
+                case_id=case_id,
+                document_id=document_id,
+                version=1,
+                private_sha256=private_sha,
+                commercial_sha256=hashlib.sha256(commercial).hexdigest(),
+                commercial_content=commercial.decode(),
+                justification="Acte de test synthétique",
+                patron_membership_id=actor.membership_id,
+                created_at=NOW,
+                dce_version_id=case.applicable_dce_version_id,
+                case_scope_fingerprint=case.scope_fingerprint,
+                case_revision=case.aggregate_revision,
+            )
+        )
+    return release_id, commercial
+
+
+@pytest.mark.db
+def test_selected_released_price_is_frozen_exported_and_rechecked(services, session_factory):
+    _, submission = services
+    actor, preparation_id, case_id = _prepare_generated_document(services, session_factory)
+    snapshot_id = _publish_snapshot(session_factory, tenant_id=actor.tenant_id, case_id=case_id)
+    release_id, commercial = _seed_released_price(
+        session_factory, actor=actor, case_id=case_id, snapshot_id=snapshot_id
+    )
+    catalogue = submission.list_preparations(actor=actor, case_id=case_id, now=NOW)
+    assert catalogue["case_id"] == str(case_id)
+    assert catalogue["items"][0]["package_id"] == str(preparation_id)
+    assert catalogue["items"][0]["revision"] == 3
+    with pytest.raises(PermissionError, match="NOT_FOUND_OR_FORBIDDEN"):
+        submission.list_preparations(actor=actor, case_id=uuid4(), now=NOW)
+    options = submission.list_price_releases(
+        actor=actor, preparation_package_id=preparation_id, now=NOW
+    )
+    assert options["preparation_package_id"] == str(preparation_id)
+    assert [i["release_id"] for i in options["items"]] == [str(release_id)]
+    with pytest.raises(PermissionError):
+        submission.list_price_releases(
+            actor=replace(actor, actor_kind=ActorKind.COLLABORATEUR),
+            preparation_package_id=preparation_id,
+            now=NOW,
+        )
+    command = PrepareSubmissionPackageCommand(
+        command_id=uuid4(),
+        idempotency_key=uuid4(),
+        preparation_package_id=preparation_id,
+        expected_preparation_revision=3,
+        buyer_price_release_id=release_id,
+    )
+    receipt = submission.prepare(actor=actor, command=command, now=NOW)
+    package_id = UUID(receipt.aggregate_refs[0]["aggregate_id"])
+    manifest = submission.read_manifest(actor=actor, submission_package_id=package_id, now=NOW)
+    price = [e for e in manifest["manifest"]["entries"] if e["kind"] == "RELEASED_BUYER_PRICE"]
+    assert len(price) == 1 and price[0]["release_id"] == str(release_id)
+    with pytest.raises(CommandExecutionError, match="PRICE_MANIFEST_SHA256_REQUIRED"):
+        _authorize_package(submission, actor, package_id)
+    submission.authorize(
+        actor=actor,
+        now=NOW,
+        command=AuthorizeSubmissionPackageCommand(
+            command_id=uuid4(),
+            idempotency_key=uuid4(),
+            authorization_id=uuid4(),
+            submission_package_id=package_id,
+            expected_package_version=1,
+            expected_manifest_sha256=manifest["manifest_sha256"],
+            rationale="Contrôle synthétique exact",
+        ),
+    )
+    second = submission.prepare(
+        actor=actor,
+        now=NOW,
+        command=command.model_copy(update={"command_id": uuid4(), "idempotency_key": uuid4()}),
+    )
+    second_id = UUID(second.aggregate_refs[0]["aggregate_id"])
+    second_manifest = submission.read_manifest(
+        actor=actor, submission_package_id=second_id, now=NOW
+    )
+    assert second_manifest["authorization_status"] == "NOT_AUTHORIZED"
+    archive = submission.export(actor=actor, submission_package_id=package_id, now=NOW)
+    with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+        assert bundle.read("buyer-price.json") == commercial
+        assert hashlib.sha256(bundle.read("buyer-price.json")).hexdigest() == price[0]["sha256"]
+        assert b"gross_margin" not in bundle.read("buyer-price.json")
+    control = submission.read_final_control(actor=actor, submission_package_id=package_id, now=NOW)
+    assert any(f.archive_path == "buyer-price.json" for f in control.files)
+    assert "RELEASED_BUYER_PRICE" not in control.entries_without_exported_file
+    with session_factory.begin() as session:
+        case = session.scalar(
+            sa.select(CaseRecord).where(
+                CaseRecord.id == case_id, CaseRecord.tenant_id == actor.tenant_id
+            )
+        )
+        case.aggregate_revision += 1
+    with pytest.raises(CommandExecutionError, match="BUYER_PRICE_RELEASE_STALE"):
+        submission.authorize(
+            actor=actor,
+            now=NOW,
+            command=AuthorizeSubmissionPackageCommand(
+                command_id=uuid4(),
+                idempotency_key=uuid4(),
+                authorization_id=uuid4(),
+                submission_package_id=second_id,
+                expected_package_version=2,
+                expected_manifest_sha256=second_manifest["manifest_sha256"],
+                rationale="Nouvelle revue requise",
+            ),
+        )
+    assert (
+        submission.list_price_releases(actor=actor, preparation_package_id=preparation_id, now=NOW)[
+            "items"
+        ]
+        == []
+    )
+    with pytest.raises(CommandExecutionError, match="BUYER_PRICE_RELEASE_STALE"):
+        submission.export(actor=actor, submission_package_id=package_id, now=NOW)
+    control = submission.read_final_control(actor=actor, submission_package_id=package_id, now=NOW)
+    assert (
+        next(f for f in control.files if f.archive_path == "buyer-price.json").presence == "UNKNOWN"
+    )
+
+    fresh_release, fresh_content = _seed_released_price(
+        session_factory, actor=actor, case_id=case_id, snapshot_id=snapshot_id
+    )
+    rebuilt = submission.prepare(
+        actor=actor,
+        now=NOW,
+        command=command.model_copy(
+            update={
+                "command_id": uuid4(),
+                "idempotency_key": uuid4(),
+                "buyer_price_release_id": fresh_release,
+            }
+        ),
+    )
+    rebuilt_id = UUID(rebuilt.aggregate_refs[0]["aggregate_id"])
+    rebuilt_manifest = submission.read_manifest(
+        actor=actor, submission_package_id=rebuilt_id, now=NOW
+    )
+    assert rebuilt_manifest["authorization_status"] == "NOT_AUTHORIZED"
+    assert rebuilt_manifest["manifest_sha256"] != manifest["manifest_sha256"]
+    submission.authorize(
+        actor=actor,
+        now=NOW,
+        command=AuthorizeSubmissionPackageCommand(
+            command_id=uuid4(),
+            idempotency_key=uuid4(),
+            authorization_id=uuid4(),
+            submission_package_id=rebuilt_id,
+            expected_package_version=3,
+            expected_manifest_sha256=rebuilt_manifest["manifest_sha256"],
+            rationale="Nouvelle revue synthétique",
+        ),
+    )
+    with zipfile.ZipFile(
+        io.BytesIO(submission.export(actor=actor, submission_package_id=rebuilt_id, now=NOW))
+    ) as bundle:
+        assert bundle.read("buyer-price.json") == fresh_content
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("replacement", ["publication", "document", "scope", "dce"])
+def test_released_price_refuses_replaced_sources(services, session_factory, replacement):
+    from app.modules.pricing.infrastructure.models.buyer_price_draft import BuyerPriceDraftRecord
+    from app.modules.submission.infrastructure.buyer_price import read_released_price
+
+    actor, preparation_id, case_id = _prepare_generated_document(services, session_factory)
+    snapshot_id = _publish_snapshot(session_factory, tenant_id=actor.tenant_id, case_id=case_id)
+    release_id, _ = _seed_released_price(
+        session_factory, actor=actor, case_id=case_id, snapshot_id=snapshot_id
+    )
+    with session_factory.begin() as session:
+        if replacement == "publication":
+            old = session.scalar(
+                sa.select(FinancialReportSnapshotRecord).where(
+                    FinancialReportSnapshotRecord.id == snapshot_id
+                )
+            )
+            values = {column.name: getattr(old, column.name) for column in old.__table__.columns}
+            values.update(id=uuid4(), published_at=NOW + timedelta(seconds=1))
+            session.add(FinancialReportSnapshotRecord(**values))
+        elif replacement == "document":
+            root = session.scalar(
+                sa.select(BuyerPriceDraftRecord).where(BuyerPriceDraftRecord.case_id == case_id)
+            )
+            root.aggregate_revision += 1
+        else:
+            case = session.scalar(sa.select(CaseRecord).where(CaseRecord.id == case_id))
+            if replacement == "scope":
+                case.scope_fingerprint = "0" * 64
+            else:
+                case.applicable_dce_version_id = None
+    with (
+        session_factory.begin() as session,
+        pytest.raises(CommandExecutionError, match="BUYER_PRICE_RELEASE_STALE"),
+    ):
+        read_released_price(
+            session=session, tenant_id=actor.tenant_id, case_id=case_id, release_id=release_id
+        )

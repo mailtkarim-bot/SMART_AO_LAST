@@ -745,6 +745,31 @@ def test_human_release_persists_the_exact_two_hashes_and_replays(session_factory
     first = dispatcher.dispatch(command=command, context=context)
     assert first.result_code == "BUYER_PRICE_RELEASE_RECORDED"
     assert dispatcher.dispatch(command=command, context=context).replayed
+    from app.modules.submission.infrastructure.buyer_price import read_released_price
+    from app.platform.events.dispatcher import CommandExecutionError
+
+    with session_factory.begin() as session:
+        entry, exported = read_released_price(
+            session=session,
+            tenant_id=saved.actor.tenant_id,
+            case_id=saved.case_id,
+            release_id=command.command_id,
+        )
+        assert exported == commercial
+        assert (
+            entry["sha256"]
+            == hashlib.sha256(exported).hexdigest()
+            == command.expected_commercial_sha256
+        )
+        assert entry["archive_path"] == "buyer-price.json"
+        assert b"PRIVATE_SOURCE_LABEL" not in exported
+        with pytest.raises(CommandExecutionError, match="BUYER_PRICE_RELEASE_UNKNOWN"):
+            read_released_price(
+                session=session,
+                tenant_id=uuid4(),
+                case_id=saved.case_id,
+                release_id=command.command_id,
+            )
     endpoint = f"/api/v1/patron/cases/{saved.case_id}/buyer-price-drafts/"
     endpoint += saved.command["document_id"] + "/versions/2/releases"
     body = command.model_dump(mode="json", exclude={"case_id", "document_id", "version"})

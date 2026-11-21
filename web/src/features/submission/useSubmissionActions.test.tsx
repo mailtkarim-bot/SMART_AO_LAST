@@ -197,6 +197,30 @@ describe("useSubmissionActions", () => {
     });
   });
 
+  it("includes only the act selected for this preparation and drops it on context change", async () => {
+    const api = {prepareSubmissionPackage: vi.fn().mockResolvedValue(packageReceipt())};
+    const {result} = renderSubmissionHook(api as unknown as SubmissionApi, vi.fn());
+    act(() => result.current.setPreparationPackageId("prep-1"));
+    act(() => {
+      result.current.setBuyerPriceReleaseId("act-1");
+      result.current.setSnapshotSource({snapshot_id: "snap-1", snapshot_version: 2, manifest_sha256: "a".repeat(64)});
+    });
+    await act(async () => {await result.current.prepareSubmissionPackage();});
+    expect(api.prepareSubmissionPackage.mock.calls[0][2].buyer_price_release_id).toBe("act-1");
+    expect(api.prepareSubmissionPackage.mock.calls[0][2].preparation_snapshot_source).toEqual({snapshot_id: "snap-1", snapshot_version: 2, manifest_sha256: "a".repeat(64)});
+    act(() => result.current.setPreparationPackageId("prep-2"));
+    expect(result.current.buyerPriceReleaseId).toBe("");
+    expect(result.current.snapshotSource).toBeNull();
+    await act(async () => {await result.current.prepareSubmissionPackage();});
+    expect(api.prepareSubmissionPackage.mock.calls[1][2].buyer_price_release_id).toBeUndefined();
+    act(() => result.current.setPreparationPackageId("prep-1"));
+    expect(result.current.buyerPriceReleaseId).toBe("");
+    expect(result.current.snapshotSource).toBeNull();
+    await act(async () => {await result.current.prepareSubmissionPackage();});
+    expect(api.prepareSubmissionPackage.mock.calls[2][2].buyer_price_release_id).toBeUndefined();
+    expect(api.prepareSubmissionPackage.mock.calls[2][2].preparation_snapshot_source).toBeUndefined();
+  });
+
   it("requires a reason for a candidature-only package", async () => {
     const api = {
       prepareSubmissionPackage: vi.fn(),

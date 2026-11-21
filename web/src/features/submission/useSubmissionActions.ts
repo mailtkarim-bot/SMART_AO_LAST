@@ -1,3 +1,4 @@
+import type {SubmissionSnapshotSource} from "./SubmissionSources";
 import type { SubmissionFinalControl, SubmissionSignatureIntentMetadata } from "../../shared/types";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -24,6 +25,10 @@ type SignatureIntent = {
 };
 
 type SubmissionActions = {
+  snapshotSource: SubmissionSnapshotSource | null;
+  setSnapshotSource: (source: SubmissionSnapshotSource | null) => void;
+  buyerPriceReleaseId: string;
+  setBuyerPriceReleaseId: (id: string) => void;
   preparationPackageId: string;
   preparationRevision: string;
   submissionPackageId: string;
@@ -97,7 +102,23 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
     if (activeScopeRef.current) publishMessage(message);
   };
   const manifestReadGenerationRef = useRef(0);
-  const [preparationPackageId, setPreparationPackageId] = useState("");
+  const [preparationPackageId, setPreparationPackageIdState] = useState("");
+  const preparationIdRef = useRef("");
+  const setPreparationPackageId: Dispatch<SetStateAction<string>> = action => {
+    const next = typeof action === "function" ? action(preparationIdRef.current) : action;
+    if (next.trim() !== preparationIdRef.current.trim()) {
+      setSnapshotSelection(null);
+      setPriceSelection(null);
+    }
+    preparationIdRef.current = next;
+    setPreparationPackageIdState(next);
+  };
+  const [snapshotSelection, setSnapshotSelection] = useState<{preparationId: string; source: SubmissionSnapshotSource | null} | null>(null);
+  const snapshotSource = snapshotSelection?.preparationId === preparationPackageId.trim() ? snapshotSelection.source : null;
+  const setSnapshotSource = (source: SubmissionSnapshotSource | null) => setSnapshotSelection({preparationId: preparationPackageId.trim(), source});
+  const [priceSelection, setPriceSelection] = useState<{preparationId: string; releaseId: string} | null>(null);
+  const buyerPriceReleaseId = priceSelection?.preparationId === preparationPackageId.trim() ? priceSelection.releaseId : "";
+  const setBuyerPriceReleaseId = (releaseId: string) => setPriceSelection({preparationId: preparationPackageId.trim(), releaseId});
   const [preparationRevision, setPreparationRevision] = useState("1");
   const [submissionPackageId, setSubmissionPackageIdState] = useState("");
   const submissionPackageIdRef = useRef("");
@@ -172,6 +193,8 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
         Number(preparationRevision),
         {
           submission_mode: submissionMode,
+          ...(snapshotSource ? {preparation_snapshot_source: snapshotSource} : {}),
+          ...(submissionMode === "FULL" && buyerPriceReleaseId ? {buyer_price_release_id: buyerPriceReleaseId} : {}),
           candidature_only_reason: submissionMode === "CANDIDATURE_ONLY" ? reason : undefined,
         },
       );
@@ -518,6 +541,7 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
   const visibleManifest = submissionManifest?.submission_package_id === submissionPackageId.trim()
     ? submissionManifest : null;
   return {
+    snapshotSource, setSnapshotSource, buyerPriceReleaseId, setBuyerPriceReleaseId,
     finalControl, loadFinalControl, signatureConfirmed, setSignatureConfirmed,
     signatureRationale, setSignatureRationale, signatureBusy, signatureIntent,
     preparationPackageId,
