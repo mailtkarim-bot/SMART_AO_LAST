@@ -55,7 +55,7 @@ function matches(preview: BuyerPricePreview, report: PublishedFinancialReport, i
 
 export function BuyerPricePreviewContent({preview}: {preview: BuyerPricePreview}) {
   return <>
-      <p>À relire humainement. Couverture : UNKNOWN. Aucun accord enregistré.</p>
+      <p>À relire humainement. Couverture : UNKNOWN.</p>
       {preview.lines.map(line => <article className="response-plan-row" key={line.source_line_id}>
         <strong>Lot {line.lot_reference} · {line.buyer_label}</strong>
         <p>{line.quantity_decimal} {line.unit} · montant {formatMinorMoney(line.amount_minor, preview.currency_code)} · nature {line.amount_basis}</p>

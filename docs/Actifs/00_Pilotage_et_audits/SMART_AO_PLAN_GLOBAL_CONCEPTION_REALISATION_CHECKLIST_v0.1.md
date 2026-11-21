@@ -2,7 +2,7 @@
 
 **Révisé le :**16 novembre2026, à la demande Owner : remettre le plan à jour et le suivre jusqu’aux résultats complets.
 **Statut global :** R0 clos ; R1 incomplet ; pilote et production non qualifiés.
-**Actualisé le :**21 novembre2026 — A1 privé sauvegardable et retrouvable ; offre/pli toujours en cours.
+**Actualisé le :**21 novembre2026 — A1 privé et acte Patron exact implémentés ; réponse/manifeste toujours en cours.
 **Jalon actif :** R1 — parcours utilisateur complet local.
 **Seul bloc actif :** A — offre jusqu’au pli exact.
 **Prochaine étape unique :** R1 — qualifier la réponse acheteur et l’acte humain de libération du prix versionné pour constituer le pli exact, avec sources et manques explicites.
@@ -26,7 +26,7 @@ La date d’usage local complet se fixe à l’issue de R1 ; aucun délai de pro
 
 Checkout principal, branche `codex/r1-user-acceptance-20261113`. Dernière vérification avant cette révision : propre sur `5e98bbcb6a9100f2634a574d975a9edf90380b00`. Recontrôler Git et le WIP à chaque reprise. Les corrections R1 sont distinctes du socle R0 ; leur présence ne qualifie pas la recette complète.
 
-Conserver l’Affaire et les comptes synthétiques existants. DCE V2 admis et signaux confirmés ; préparation et brouillon de travail v2 retrouvables ; chiffrage privé publié relisible depuis son catalogue. Les versions privées de prix sont maintenant sauvegardables, retrouvables après reload et téléchargeables avec leur SHA exact. Le travail continue sur leur libération commerciale explicite et le raccordement réponse/pli ; ces versions privées ne constituent pas un prix publié ni une pièce admise. La base locale est en149 avec histoire non vide : préserver le code correspondant et ne pas forcer un retour148. Ne pas recommencer installation, MFA, comptes ou DCE pour une correction locale.
+Conserver l’Affaire et les comptes synthétiques existants. DCE V2 admis et signaux confirmés ; préparation et brouillon de travail v2 retrouvables ; chiffrage privé publié relisible depuis son catalogue. Les versions privées de prix sont maintenant sauvegardables, retrouvables après reload et téléchargeables avec leur SHA exact. Le travail continue sur leur libération commerciale explicite et le raccordement réponse/pli ; ces versions privées ne constituent pas un prix publié ni une pièce admise. La base locale est en150 avec histoire privée non vide : préserver le code correspondant et ne pas forcer un retour de migration. Ne pas recommencer installation, MFA, comptes ou DCE pour une correction locale.
 
 ## Séquence de codage active V3.1
 
@@ -42,15 +42,15 @@ Une unité d’acceptation est un bloc complet ci-dessous. Les adaptateurs, form
 
 | Réf. | Reste à réaliser | Points d’insertion et preuves attendues |
 |---|---|---|
-| A1 | **Privé réalisé :** enregistrer/retrouver les versions et leurs octets. **Commercial encore ouvert :** acte humain exact et libération vers A3 | Réutiliser l’aperçu et les services financiers Patron ; source PUBLISHED/révision/hash relus, stockage privé append-only, liste/relecture par Affaire, formulaire natif sans UUID ; retry, concurrence, reload, tenant/rôle/MFA et sources discordantes |
+| A1 | **Privé réalisé :** enregistrer/retrouver les versions et leurs octets. **Acte commercial implémenté :** décision persistée sur les deux empreintes et le contexte courant. **Ouvert :** inclusion vers A3 | Réutiliser l’aperçu et les services financiers Patron ; source PUBLISHED/révision/hash relus, stockage privé append-only, liste/relecture par Affaire, formulaire natif sans UUID ; retry, concurrence, reload, tenant/rôle/MFA et sources discordantes |
 | A2 | Relier réponse, justificatifs, annexes et contrôles des pièces/signatures au résultat exact | Modules natifs Préparation/Submission, writer et revues existants ; ne pas abaisser l’admission formelle du plan UNKNOWN ; montrer chaque manque et chaque acte nécessaire ; compléter les raccordements UI réellement absents |
 | A3 | Inclure seulement le contenu commercial explicitement libéré dans le pli exact et reprendre après rectificatif/prix remplacé | Manifeste et lecteurs de source partagés, vérification des octets, revue Patron et P5 exacts, nouveau paquet/version ; aucune reprise d’accord antérieur, aucun coût/marge/cash interne transmis |
 
 **Point courant A1 (21/11).** Enregistrement/relecture/catalogue/fichier exact privés et histoire versionnée réalisés ; preuve native v1→reload→v2 avec v1 inchangée. Retry/OCC/révocation/isolation et migration149 qualifiés ; source publiée immuable conservée. Le prix reste FINANCIAL_PRIVATE, HT/prix unitaire UNKNOWN si absents, sans acte commercial ni effet P5. [Preuves et limites](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md). A1 n’est pas assimilé à la clôture de A.
 
-**Relecture commerciale raccordée.** La version ouverte permet la revue des octets commerciaux filtrés. Le serveur exige une version documentaire et un publié courants, des données HT complètes et un rapprochement exact.64 tests backend ciblés verts. Le prochain raccord est la décision Patron persistée sur le SHA commercial, avec refus après remplacement, puis le manifeste. Le détail des preuves et limites est dans le relevé R1.
+**Acte commercial exact implémenté (21/11).** La revue relit la dernière version et le dernier publié dans un même snapshot ; l’acte exige confirmation explicite, motif, SHA privé, SHA commercial et révision de l’Affaire. Stockage append-only, reprise idempotente et contrôle des droits avant restitution d’un reçu. Remplacement du publié ou de version, contexte modifié et prix incomplet sont refusés.73 tests backend ciblés,907 frontend/4 ignorés, types/lint et Semgrep ciblé verts. Ce reçu ne constitue pas une admission au pli ni P5. Le refus natif sur la version synthétique incomplète est observé ; le parcours navigateur positif et A3 restent à qualifier.
 
-**Prochain travail dans A :** confronter les28 rattachements absents aux exigences exactes et aux cahiers pour distinguer données/actes réellement manquants et raccordements logiciels ; poursuivre A2 et la préparation de l’acte commercial exact A3. Ne pas repartir sur l’installation, le catalogue ou une nouvelle variante de prix privé ; ne pas fabriquer une preuve d’entreprise pour obtenir SOURCES_CURRENT.
+**Prochain travail dans A :** confronter les28 rattachements absents aux exigences exactes pour distinguer données/actes manquants et raccordements logiciels ; raccorder les seuls octets commerciaux explicitement libérés au manifeste et aux revues existantes. Ne pas fabriquer une preuve d’entreprise pour obtenir SOURCES_CURRENT.
 
 **Choix d’implémentation réversible :** préparer le parcours depuis les ventes explicitement cochées du publié. Une préférence technique n’est pas une décision Owner de libération financière. La désignation acheteur, le lot, HT et le prix unitaire doivent être relus ; les absences restent UNKNOWN. La publication commerciale est un acte humain séparé sur des octets/hash exacts. Présenter cet objet concret pour décision si son périmètre reste ouvert ; ne pas répéter une question abstraite comme préalable à tout travail privé autorisé.
 
@@ -86,6 +86,7 @@ L’ingénieur peut utiliser le lanceur et une base de tests jetable explicite p
 |12/11 — R0 | PR1, tag `r0-recette-20261112`, CI43328769583 : [preuves historiques](../../Archive/00_Pilotage/PLAN_GLOBAL_AVANT_RECENTRAGE_R1_2026-11-16.md) ; ne qualifient pas le WIP R1 |
 |13–16/11 — R1 | [Relevé unique](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md), [guide utilisateur](../05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md) ; dernier code contrôlé `5e98bbc`, checkout propre avant recentrage |
 |16/11 — recentrage Owner | Commit c0f47a5 : trois blocs A/B/C, liste finie A1–A3 et critères de sortie ; aucun acquis reclassé en parcours complet |
+|21/11 — acte exact | Migration150, décision Patron liée aux octets et au contexte, refus et retry ;73 backend ciblés et907 frontend/4 ignorés. A2/A3 ouverts ; aucun acte P5 ni effet externe |
 |21/11 — A1 privé | Sauvegarde/relecture/histoire/fichier, reprise native et protections qualifiées ;78 backend,904 frontend/4 ignorés, types/lint/build. Voir le relevé unique ; aucune clôture A/R1 ni publication commerciale |
 
 Autorités de périmètre et invariants : [Owner Freeze v3.1](../01_Cahiers_des_charges/SMART_AO_Cahier_Directeur_Produit_Metier_OWNER_FREEZE_v3.1.md), [Métier Master v3.1](../01_Cahiers_des_charges/SMART_AO_CAHIER_DIRECTEUR_METIER_MASTER_v3.1.md), [Technique v3.1](../01_Cahiers_des_charges/SMART_AO_CAHIER_TECHNIQUE_EXECUTION_v3.1.md), [index actif](../00_INDEX_DOCUMENTATION_ACTIVE.md). Les anciennes recettes L01–L11/T01–T03 sont historiques ; le plan conserve seul le statut.

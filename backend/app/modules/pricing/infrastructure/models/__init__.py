@@ -2,6 +2,7 @@ from app.modules.pricing.infrastructure.models.buyer_price_draft import (
     BuyerPriceDraftRecord,
     BuyerPriceDraftVersionRecord,
 )
+from app.modules.pricing.infrastructure.models.buyer_price_release import buyer_price_release_acts
 from app.modules.pricing.infrastructure.models.case_contract_change import (
     CaseContractChangeActionExecutionEvidenceLinkRecord,
     CaseContractChangeActionExecutionRecord,
@@ -52,6 +53,7 @@ from app.modules.pricing.infrastructure.models.position_review import (
 )
 
 __all__ = [
+    "buyer_price_release_acts",
     "BuyerPriceDraftRecord",
     "BuyerPriceDraftVersionRecord",
     "PricingPositionReviewRecord",

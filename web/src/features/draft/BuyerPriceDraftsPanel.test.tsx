@@ -23,6 +23,8 @@ function harness() {
   const api = {
     downloadBuyerPriceDraft: vi.fn(),
     readBuyerPriceCommercialReview: vi.fn(),
+    recordBuyerPriceRelease: vi.fn(),
+    listBuyerPriceReleases: vi.fn(),
     listBuyerPriceDrafts: vi.fn(async (caseId: string) => ({case_id: caseId, coverage: "PARTIAL" as const, items: stored && caseId === "case-1" ? [stored.reference] : []})),
     getBuyerPriceDraftVersion: vi.fn(async () => {if (!stored) throw {status: 404}; return structuredClone(stored);}),
     saveBuyerPriceDraft: vi.fn(async (_case: string, _report: string, input: SaveBuyerPriceDraftInput) => persist(input)),
@@ -63,15 +65,23 @@ describe("private durable price workspace", () => {
     expect(h.api.saveBuyerPriceDraft).toHaveBeenCalledOnce();
   });
 
-  it("reads the commercial bytes for the opened price version", async () => {
+  it.each([false, true])("records the reviewed price with stable identity after lost response=%s", async lost => {
     const h = harness();
     h.persist({expected_revision: 2, items: [{source_line_id: "sale-1", lot_reference: "1", buyer_label: "Prestation", amount_is_ht: true, unit_price_ht_minor: 1000}], document_id: "price-review", expected_document_version: 0, expected_preview_sha256: "a".repeat(64), command_id: "command-1", idempotency_key: "retry-1", correlation_id: "correlation-1"});
     const stored = h.stored();
     const line = stored.preview!.lines[0];
     Object.assign(line, {amount_basis: "HT", unit_price_ht_minor: 1000, missing: []});
+    let calls = 0;
+    h.api.recordBuyerPriceRelease.mockImplementation(async (_case, _document, _version, input) => {
+      calls++;
+      if (lost && calls === 1) throw new TypeError("lost response");
+      return ({command_id: input.command_id, idempotency_key: input.idempotency_key, result_code: "BUYER_PRICE_RELEASE_RECORDED", aggregate_refs: [{aggregate_type: "BuyerPriceRelease", aggregate_id: input.command_id, aggregate_revision: 1}], event_ids: ["release-event"], replayed: calls > 1});
+    });
+    h.api.listBuyerPriceReleases.mockResolvedValue({case_id: "case-1", document_id: "price-review", version: 1, items: []});
     const content = '{"currency_code":"EUR","schema_version":1}';
     const bytes = new TextEncoder().encode(content);
-    h.api.readBuyerPriceCommercialReview.mockResolvedValue({size: bytes.length, arrayBuffer: async () => bytes.buffer});
+    const commercialSha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), value => value.toString(16).padStart(2, "0")).join("");
+    h.api.readBuyerPriceCommercialReview.mockResolvedValue({case_id: "case-1", document_id: "price-review", version: 1, case_revision: 1, private_sha256: "a".repeat(64), commercial_sha256: commercialSha, content});
     render(<BuyerPriceDraftsPanel api={h.api} caseId="case-1" ownerKey="owner-1" report={null}/>);
     await screen.findByRole("option", {name: /price-review/});
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "price-review/1"}});
@@ -79,6 +89,53 @@ describe("private durable price workspace", () => {
     fireEvent.click(await screen.findByRole("button", {name: "Relire le prix destiné à l’acheteur"}));
     expect(await screen.findByRole("region", {name: "Prix commercial proposé"})).toHaveTextContent(content);
     expect(h.api.readBuyerPriceCommercialReview).toHaveBeenCalledWith("case-1", "price-review", 1);
+    const release = screen.getByRole("button", {name: "Enregistrer l’acte du Patron"});
+    expect(release).toBeDisabled();
+    expect(h.api.recordBuyerPriceRelease).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Motif de la décision"), {target: {value: "Relecture synthétique du prix"}});
+    fireEvent.click(screen.getByRole("checkbox", {name: /Je confirme la libération/}));
+    fireEvent.click(release);
+    if (lost) {
+      const retry = await screen.findByRole("button", {name: "Réessayer le même acte du Patron"});
+      expect(screen.getByLabelText("Motif de la décision")).toBeDisabled();
+      fireEvent.click(retry);
+    }
+    await screen.findByText(/Acte du Patron enregistré/);
+    expect(h.api.recordBuyerPriceRelease).toHaveBeenCalledTimes(lost ? 2 : 1);
+    if (lost) expect(h.api.recordBuyerPriceRelease.mock.calls[0]).toEqual(h.api.recordBuyerPriceRelease.mock.calls[1]);
+    const request = h.api.recordBuyerPriceRelease.mock.calls[0][3];
+    expect(request.expected_case_revision).toBe(1);
+    expect(request.expected_private_sha256).toBe("a".repeat(64));
+    expect(request.expected_commercial_sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(request.human_confirmed).toBe(true);
+
+  });
+
+  it("keeps the new release visible after an older empty history response", async () => {
+    const h = harness();
+    h.persist({expected_revision: 2, items: [{source_line_id: "sale-1", lot_reference: "1", buyer_label: "Prestation", amount_is_ht: true, unit_price_ht_minor: 1000}], document_id: "price-review", expected_document_version: 0, expected_preview_sha256: "a".repeat(64), command_id: "command-1", idempotency_key: "retry-1", correlation_id: "correlation-1"});
+    Object.assign(h.stored().preview!.lines[0], {amount_basis: "HT", unit_price_ht_minor: 1000, missing: []});
+    const content = '{"currency_code":"EUR","schema_version":1}';
+    const bytes = new TextEncoder().encode(content);
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), value => value.toString(16).padStart(2, "0")).join("");
+    h.api.readBuyerPriceCommercialReview.mockResolvedValue({case_id: "case-1", document_id: "price-review", version: 1, case_revision: 1, private_sha256: "a".repeat(64), commercial_sha256: digest, content});
+    const empty = {case_id: "case-1", document_id: "price-review", version: 1, items: []};
+    let resolveOld!: (value: typeof empty) => void;
+    h.api.listBuyerPriceReleases.mockImplementationOnce(() => new Promise(r => {resolveOld = r;})).mockResolvedValue({...empty, items: [{release_id: "release-1", private_sha256: "a".repeat(64), commercial_sha256: digest, justification: "Relecture du prix", created_at: "2026-11-21T12:00:00Z", dce_version_id: null, case_scope_fingerprint: "b".repeat(64)}]});
+    h.api.recordBuyerPriceRelease.mockImplementation(async (_case, _doc, _version, input) => ({command_id: input.command_id, idempotency_key: input.idempotency_key, result_code: "BUYER_PRICE_RELEASE_RECORDED", aggregate_refs: [{aggregate_type: "BuyerPriceRelease", aggregate_id: input.command_id, aggregate_revision: 1}], event_ids: ["event-1"], replayed: false}));
+    render(<BuyerPriceDraftsPanel api={h.api} caseId="case-1" ownerKey="owner-1" report={null}/>);
+    await screen.findByRole("option", {name: /price-review/});
+    fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "price-review/1"}});
+    fireEvent.click(screen.getByRole("button", {name: "Ouvrir la version choisie"}));
+    fireEvent.click(await screen.findByRole("button", {name: "Relire le prix destiné à l’acheteur"}));
+    await screen.findByRole("region", {name: "Prix commercial proposé"});
+    fireEvent.click(screen.getByRole("button", {name: "Relire les actes enregistrés"}));
+    fireEvent.change(screen.getByLabelText("Motif de la décision"), {target: {value: "Relecture du prix"}});
+    fireEvent.click(screen.getByRole("checkbox", {name: /Je confirme la libération/}));
+    fireEvent.click(screen.getByRole("button", {name: "Enregistrer l’acte du Patron"}));
+    await waitFor(() => expect(screen.getByRole("region", {name: "Actes Patron enregistrés"})).toHaveTextContent("Relecture du prix"));
+    await act(async () => resolveOld(empty));
+    expect(screen.getByRole("region", {name: "Actes Patron enregistrés"})).toHaveTextContent("Relecture du prix");
   });
 
   it("requires opening a catalog selection before another save can choose its destination", async () => {

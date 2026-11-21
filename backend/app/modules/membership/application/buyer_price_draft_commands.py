@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.modules.membership.application.buyer_price_preview import BuyerPriceSelection
 from app.platform.events.command_contracts import ApplicationCommand
@@ -36,3 +36,24 @@ class SaveBuyerPriceDraftCommand(ApplicationCommand):
     expected_document_version: int = Field(ge=0, le=2_147_483_646, strict=True)
     expected_preview_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     items: list[BuyerPriceItemInput] = Field(min_length=1, max_length=50)
+
+
+class ReleaseBuyerPriceCommand(ApplicationCommand):
+    """Explicit human intent tied to both source bytes and commercial bytes."""
+
+    command_type = "ReleaseBuyerPrice"
+    case_id: UUID
+    document_id: UUID
+    version: int = Field(ge=1, le=2_147_483_647, strict=True)
+    expected_case_revision: int = Field(ge=0, strict=True)
+    expected_private_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    expected_commercial_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    human_confirmed: bool = Field(strict=True)
+    justification: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("human_confirmed")
+    @classmethod
+    def require_confirmation(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError("HUMAN_CONFIRMATION_REQUIRED")
+        return value

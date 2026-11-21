@@ -94,5 +94,47 @@ class BuyerPriceDraftVersionResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
     state: Literal["PRIVATE_DRAFT"] = "PRIVATE_DRAFT"
     reference: BuyerPriceDraftReferenceResponse
+    case_revision: int | None = None
     source_state: Literal["EXACT_PUBLISHED", "UNKNOWN"]
     preview: BuyerPricePreviewResponse | None
+
+
+class ReleaseBuyerPriceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    command_id: UUID
+    idempotency_key: UUID
+    correlation_id: UUID | None = None
+    expected_case_revision: int = Field(ge=0, strict=True)
+    expected_private_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    expected_commercial_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    human_confirmed: bool = Field(strict=True)
+    justification: str = Field(min_length=1, max_length=2000)
+
+
+class BuyerPriceReleaseReceipt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    command_id: UUID
+    idempotency_key: UUID
+    result_code: Literal["BUYER_PRICE_RELEASE_RECORDED"]
+    aggregate_refs: list[dict]
+    event_ids: list[UUID]
+    replayed: bool
+
+
+class BuyerPriceReleaseActReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    release_id: UUID
+    private_sha256: str
+    commercial_sha256: str
+    justification: str
+    created_at: datetime
+    dce_version_id: UUID | None
+    case_scope_fingerprint: str
+
+
+class BuyerPriceReleaseActsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_id: UUID
+    document_id: UUID
+    version: int
+    items: list[BuyerPriceReleaseActReference]

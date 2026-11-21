@@ -22,7 +22,10 @@ from app.modules.dce.public.contracts import (
     FinancialReportPublicationResponse,
     PublishFinancialReportRequest,
 )
-from app.modules.membership.application.buyer_price_draft_commands import SaveBuyerPriceDraftCommand
+from app.modules.membership.application.buyer_price_draft_commands import (
+    ReleaseBuyerPriceCommand,
+    SaveBuyerPriceDraftCommand,
+)
 from app.modules.membership.application.buyer_price_drafts import PatronBuyerPriceDraftService
 from app.modules.membership.application.buyer_price_preview import build_buyer_price_preview
 from app.modules.membership.application.financial_report import (
@@ -41,6 +44,9 @@ from app.modules.membership.public.buyer_price_contracts import (
     BuyerPriceDraftVersionResponse,
     BuyerPricePreviewRequest,
     BuyerPricePreviewResponse,
+    BuyerPriceReleaseActsResponse,
+    BuyerPriceReleaseReceipt,
+    ReleaseBuyerPriceRequest,
     SaveBuyerPriceDraftRequest,
 )
 from app.modules.membership.public.contracts import (
@@ -195,6 +201,112 @@ def build_patron_financial_report_router(
             raise price_error(error) from error
         response.headers["Cache-Control"] = "no-store"
         return BuyerPriceDraftVersionResponse.model_validate(asdict(view))
+
+    @router.get(
+        "/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}/releases",
+        response_model=BuyerPriceReleaseActsResponse,
+    )
+    def read_buyer_price_release_acts(
+        case_id: UUID,
+        document_id: UUID,
+        version: Annotated[int, ApiPath(ge=1, le=2_147_483_647)],
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            items = price_service().list_releases(
+                actor=actor,
+                case_id=case_id,
+                document_id=document_id,
+                version=version,
+                now=datetime.now(tz=UTC),
+            )
+        except PermissionError as error:
+            raise price_error(error) from error
+        body = BuyerPriceReleaseActsResponse.model_validate(
+            {
+                "case_id": case_id,
+                "document_id": document_id,
+                "version": version,
+                "items": list(items),
+            }
+        )
+        return JSONResponse(
+            content=body.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
+        )
+
+    @router.post(
+        "/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}/releases",
+        response_model=BuyerPriceReleaseReceipt,
+    )
+    def record_buyer_price_release(
+        case_id: UUID,
+        document_id: UUID,
+        version: Annotated[int, ApiPath(ge=1, le=2_147_483_647)],
+        request: ReleaseBuyerPriceRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            result = price_service().release(
+                actor=actor,
+                command=ReleaseBuyerPriceCommand(
+                    **request.model_dump(),
+                    case_id=case_id,
+                    document_id=document_id,
+                    version=version,
+                ),
+                now=datetime.now(tz=UTC),
+            )
+        except (PermissionError, CommandExecutionError, ValueError) as error:
+            raise price_error(error) from error
+        receipt = BuyerPriceReleaseReceipt.model_validate(
+            {
+                "command_id": result.command_id,
+                "idempotency_key": result.idempotency_key,
+                "result_code": result.result_code,
+                "aggregate_refs": list(result.aggregate_refs),
+                "event_ids": list(result.event_ids),
+                "replayed": result.replayed,
+            }
+        )
+        return JSONResponse(
+            status_code=200 if result.replayed else 201,
+            content=receipt.model_dump(mode="json"),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.get(
+        "/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}/commercial-review-context"
+    )
+    def commercial_price_context(
+        case_id: UUID,
+        document_id: UUID,
+        version: Annotated[int, ApiPath(ge=1, le=2_147_483_647)],
+        response: Response,
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            result = price_service().read_commercial_review_context(
+                actor=actor,
+                case_id=case_id,
+                document_id=document_id,
+                version=version,
+                now=datetime.now(tz=UTC),
+            )
+        except PermissionError as error:
+            raise price_error(error) from error
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        response.headers["Cache-Control"] = "no-store"
+        return result
 
     @router.get(
         "/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}/commercial-review"

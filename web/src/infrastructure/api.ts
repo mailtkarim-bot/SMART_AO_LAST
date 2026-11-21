@@ -1,3 +1,5 @@
+import type {BuyerPriceCommercialReviewContext} from "../features/draft/buyerPriceTypes";
+import type {BuyerPriceReleaseInput, BuyerPriceReleaseReceipt, BuyerPriceReleaseActs} from "../features/draft/buyerPriceTypes";
 import type {BuyerPricePreview, BuyerPricePreviewInput, BuyerPriceDraftCatalog, BuyerPriceDraftVersion, SaveBuyerPriceDraftInput, BuyerPriceDraftReceipt} from "../features/draft/buyerPriceTypes";
 import type { PreparationEntry, PreparationReadinessInput } from "../features/wizard/preparationOpeningTypes";
 import type {FinancialReportOptions} from "../features/draft/financialReportTypes";
@@ -1524,8 +1526,12 @@ export function createApiClient(
       request<PublishedFinancialReport>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}`,
       ),
+    recordBuyerPriceRelease: (caseId: string, documentId: string, version: number, input: BuyerPriceReleaseInput) =>
+      request<BuyerPriceReleaseReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/releases`, {method: "POST", body: JSON.stringify(input)}),
+    listBuyerPriceReleases: (caseId: string, documentId: string, version: number) =>
+      request<BuyerPriceReleaseActs>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/releases`),
     readBuyerPriceCommercialReview: (caseId: string, documentId: string, version: number) =>
-      requestBlob(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/commercial-review`),
+      request<BuyerPriceCommercialReviewContext>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/commercial-review-context`),
     downloadBuyerPriceDraft: (caseId: string, documentId: string, version: number) => requestBlob(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/file`),
     listBuyerPriceDrafts: (caseId: string) => request<BuyerPriceDraftCatalog>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts`),
     getBuyerPriceDraftVersion: (caseId: string, documentId: string, version: number) => request<BuyerPriceDraftVersion>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}`),

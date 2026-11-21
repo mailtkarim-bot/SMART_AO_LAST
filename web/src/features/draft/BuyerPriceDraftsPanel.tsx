@@ -7,7 +7,7 @@ import {useOwnedState} from "../../shared/useOwnedState";
 import {BuyerPricePreviewContent, BuyerPricePreviewPanel, isPrivateBuyerPricePreview} from "./BuyerPricePreviewPanel";
 import type {BuyerPriceDraftCatalog, BuyerPriceDraftReference, BuyerPriceDraftVersion, BuyerPricePreview, BuyerPricePreviewInput, SaveBuyerPriceDraftInput} from "./buyerPriceTypes";
 
-type Api = Pick<ApiClient, "readBuyerPriceCommercialReview" | "downloadBuyerPriceDraft" | "listBuyerPriceDrafts" | "getBuyerPriceDraftVersion" | "saveBuyerPriceDraft" | "previewBuyerPrice">;
+type Api = Pick<ApiClient, "recordBuyerPriceRelease" | "listBuyerPriceReleases" | "readBuyerPriceCommercialReview" | "downloadBuyerPriceDraft" | "listBuyerPriceDrafts" | "getBuyerPriceDraftVersion" | "saveBuyerPriceDraft" | "previewBuyerPrice">;
 type Pending = {request: SaveBuyerPriceDraftInput; reportId: string; received: boolean};
 function validReference(ref: BuyerPriceDraftReference): boolean {
   return !!ref && typeof ref.document_id === "string" && !!ref.document_id && typeof ref.report_id === "string" && !!ref.report_id

@@ -189,7 +189,17 @@ class SqlAlchemyBuyerPriceDraftReader:
                         source_state = "EXACT_PUBLISHED"
                 except ValueError:
                     pass
-            return BuyerPriceDraftView(_reference(row), source_state, preview)
+            case_revision = (
+                session.scalar(
+                    sa.select(CaseRecord.aggregate_revision).where(
+                        CaseRecord.tenant_id == tenant_id,
+                        CaseRecord.id == case_id,
+                    )
+                )
+                if current_only
+                else None
+            )
+            return BuyerPriceDraftView(_reference(row), source_state, preview, case_revision)
 
     def get_file(self, *, actor, case_id, document_id, version):
         with self._sessions() as session:
@@ -214,6 +224,57 @@ class SqlAlchemyBuyerPriceDraftReader:
             if hashlib.sha256(content).hexdigest() != row.content_sha256:
                 raise CommandExecutionError("PRIVATE_PRICE_CONTENT_UNKNOWN")
             return content, row.content_sha256
+
+    def list_release_acts(self, *, actor, case_id, document_id, version):
+        from app.modules.pricing.infrastructure.models.buyer_price_release import (
+            buyer_price_release_acts,
+        )
+
+        with self._sessions() as session:
+            _require_owner(
+                session,
+                tenant_id=actor.tenant_id,
+                membership_id=actor.membership_id,
+                identity_id=actor.identity_id,
+                actor_kind=actor.actor_kind.value,
+            )
+            exists = session.scalar(
+                sa.select(BuyerPriceDraftVersionRecord.id).where(
+                    BuyerPriceDraftVersionRecord.tenant_id == actor.tenant_id,
+                    BuyerPriceDraftVersionRecord.case_id == case_id,
+                    BuyerPriceDraftVersionRecord.document_id == document_id,
+                    BuyerPriceDraftVersionRecord.version == version,
+                )
+            )
+            if exists is None:
+                return None
+            rows = (
+                session.execute(
+                    sa.select(
+                        buyer_price_release_acts.c.id.label("release_id"),
+                        buyer_price_release_acts.c.private_sha256,
+                        buyer_price_release_acts.c.commercial_sha256,
+                        buyer_price_release_acts.c.justification,
+                        buyer_price_release_acts.c.created_at,
+                        buyer_price_release_acts.c.dce_version_id,
+                        buyer_price_release_acts.c.case_scope_fingerprint,
+                    )
+                    .where(
+                        buyer_price_release_acts.c.tenant_id == actor.tenant_id,
+                        buyer_price_release_acts.c.case_id == case_id,
+                        buyer_price_release_acts.c.document_id == document_id,
+                        buyer_price_release_acts.c.version == version,
+                    )
+                    .order_by(
+                        buyer_price_release_acts.c.created_at.desc(),
+                        buyer_price_release_acts.c.id.desc(),
+                    )
+                    .limit(50)
+                )
+                .mappings()
+                .all()
+            )
+            return tuple(dict(row) for row in rows)
 
 
 class SaveBuyerPriceDraftHandler:

@@ -53,7 +53,7 @@ describe("aperçu de ventes privé", () => {
     submit();
     await screen.findByRole("region", {name: "Aperçu privé calculé"});
     expect(previewBuyerPrice.mock.calls[1][2].items[0].unit_price_ht_minor).toBe(1000);
-    expect(screen.getByText(/Aucun accord enregistré/)).toBeVisible();
+    expect(screen.getByText(/Couverture : UNKNOWN/)).toBeVisible();
     expect(screen.queryByRole("button", {name: /Publier|Télécharger/})).toBeNull();
   });
 

@@ -427,6 +427,7 @@ from app.modules.membership.infrastructure.buyer_price_drafts import (
     SaveBuyerPriceDraftHandler,
     SqlAlchemyBuyerPriceDraftReader,
 )
+from app.modules.membership.infrastructure.buyer_price_release import ReleaseBuyerPriceHandler
 from app.modules.membership.infrastructure.collab_capability_reader import (
     SqlAlchemyCollaboratorCapabilityReader,
 )
@@ -764,6 +765,9 @@ class AppRuntime:
                 RecordDceRequirementMaterializationRunHandler()
             ),
             "RecordDceRequirementConfirmation": RecordDceRequirementConfirmationHandler(),
+            "ReleaseBuyerPrice": ReleaseBuyerPriceHandler(
+                SqlAlchemyFinancialReportReader(session_factory)
+            ),
             "SaveBuyerPriceDraft": SaveBuyerPriceDraftHandler(
                 SqlAlchemyFinancialReportReader(session_factory)
             ),

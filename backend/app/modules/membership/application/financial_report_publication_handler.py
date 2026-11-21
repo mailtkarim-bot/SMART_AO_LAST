@@ -7,6 +7,7 @@ from uuid import uuid4
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
+from app.modules.case.infrastructure.models.case import CaseRecord
 from app.modules.dce.application.commands import PublishFinancialReportCommand
 from app.modules.pricing.infrastructure.models import (
     FinancialReportPublicationRecord,
@@ -33,6 +34,16 @@ class PublishFinancialReportHandler:
     ) -> HandlerOutcome:
         if context.actor_kind != ActorKind.PATRON_ADMIN.value or context.membership_id is None:
             raise CommandExecutionError("FINANCIAL_REPORT_PATRON_REQUIRED")
+        case = session.scalar(
+            sa.select(CaseRecord)
+            .where(
+                CaseRecord.tenant_id == context.tenant_id,
+                CaseRecord.id == command.case_id,
+            )
+            .with_for_update()
+        )
+        if case is None:
+            raise CommandExecutionError("NOT_FOUND_OR_FORBIDDEN")
         snapshot = session.scalar(
             sa.select(FinancialReportSnapshotRecord)
             .where(

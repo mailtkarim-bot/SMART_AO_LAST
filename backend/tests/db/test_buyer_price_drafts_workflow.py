@@ -83,6 +83,7 @@ def _client(session_factory, actor):
         SaveBuyerPriceDraftHandler,
         SqlAlchemyBuyerPriceDraftReader,
     )
+    from app.modules.membership.infrastructure.buyer_price_release import ReleaseBuyerPriceHandler
     from app.modules.membership.infrastructure.financial_draft_case_reader import (
         SqlAlchemyFinancialDraftCaseReader,
     )
@@ -94,6 +95,9 @@ def _client(session_factory, actor):
     dispatcher = CommandDispatcher(
         session_factory=session_factory,
         handlers={
+            "ReleaseBuyerPrice": ReleaseBuyerPriceHandler(
+                SqlAlchemyFinancialReportReader(session_factory)
+            ),
             "SaveBuyerPriceDraft": SaveBuyerPriceDraftHandler(
                 SqlAlchemyFinancialReportReader(session_factory)
             ),
@@ -521,7 +525,7 @@ def test_price_history_is_append_only_and_nonempty_downgrade_is_refused(session_
     with pytest.raises(RuntimeError, match="BUYER_PRICE_DRAFT_HISTORY_DOWNGRADE_REFUSED"):
         command.downgrade(config, "20261115_0148")
     with session_factory() as session:
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261116_0149"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261121_0150"
         assert session.scalar(sa.text("SELECT count(*) FROM buyer_price_draft_versions")) == 1
     assert (
         saved.client.get(
@@ -544,7 +548,7 @@ def test_empty_price_migration_roundtrip_preserves_existing_financial_data(sessi
         assert session.scalar(sa.text("SELECT count(*) FROM financial_report_snapshots")) == 1
     command.upgrade(config, "head")
     with session_factory() as session:
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261116_0149"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261121_0150"
         assert session.scalar(sa.text("SELECT count(*) FROM financial_report_snapshots")) == 1
 
 
@@ -677,3 +681,135 @@ def test_new_published_report_creates_fresh_price_version_without_rewriting_old_
         "detail": "BUYER_PRICE_SOURCE_UNKNOWN"
     }
     assert saved.client.get(root + "2", headers=saved.headers).json()["preview"] == preview
+
+
+def test_human_release_persists_the_exact_two_hashes_and_replays(session_factory):
+    import hashlib
+    from copy import deepcopy
+
+    from app.modules.membership.application.buyer_price_draft_commands import (
+        ReleaseBuyerPriceCommand,
+    )
+    from app.modules.membership.application.buyer_price_preview import project_commercial_price
+    from app.modules.membership.infrastructure.buyer_price_release import ReleaseBuyerPriceHandler
+    from app.platform.events.dispatcher import CommandContext, CommandDispatcher
+
+    saved = _saved_price(session_factory)
+    request = deepcopy(saved.command)
+    request.update(
+        command_id=str(uuid4()), idempotency_key=str(uuid4()), expected_document_version=1
+    )
+    request["items"][0].update(amount_is_ht=True, unit_price_ht_minor=1000)
+    preview = saved.client.post(
+        saved.base + "/buyer-price-preview",
+        headers=saved.headers,
+        json={key: request[key] for key in ("expected_revision", "items")},
+    ).json()
+    request["expected_preview_sha256"] = preview["content_sha256"]
+    assert (
+        saved.client.post(
+            saved.base + "/buyer-price-drafts", headers=saved.headers, json=request
+        ).status_code
+        == 201
+    )
+    commercial = project_commercial_price(preview)
+    command = ReleaseBuyerPriceCommand(
+        command_id=uuid4(),
+        idempotency_key=uuid4(),
+        case_id=saved.case_id,
+        document_id=saved.command["document_id"],
+        version=2,
+        expected_case_revision=1,
+        expected_private_sha256=preview["content_sha256"],
+        expected_commercial_sha256=hashlib.sha256(commercial).hexdigest(),
+        human_confirmed=True,
+        justification="Relecture synthétique des octets commerciaux",
+    )
+    context = CommandContext(
+        tenant_id=saved.actor.tenant_id,
+        actor_id=saved.actor.actor_id,
+        actor_kind="PATRON_ADMIN",
+        received_at=datetime.now(UTC),
+        identity_id=saved.actor.identity_id,
+        membership_id=saved.actor.membership_id,
+        case_id=saved.case_id,
+    )
+    dispatcher = CommandDispatcher(
+        session_factory=session_factory,
+        handlers={
+            "ReleaseBuyerPrice": ReleaseBuyerPriceHandler(
+                SqlAlchemyFinancialReportReader(session_factory)
+            )
+        },
+    )
+    first = dispatcher.dispatch(command=command, context=context)
+    assert first.result_code == "BUYER_PRICE_RELEASE_RECORDED"
+    assert dispatcher.dispatch(command=command, context=context).replayed
+    endpoint = f"/api/v1/patron/cases/{saved.case_id}/buyer-price-drafts/"
+    endpoint += saved.command["document_id"] + "/versions/2/releases"
+    body = command.model_dump(mode="json", exclude={"case_id", "document_id", "version"})
+    response = saved.client.post(endpoint, headers=saved.headers, json=body)
+    assert response.status_code == 200 and response.json()["replayed"] is True
+    stale_context = {
+        **body,
+        "command_id": str(uuid4()),
+        "idempotency_key": str(uuid4()),
+        "expected_case_revision": 0,
+    }
+    assert saved.client.post(endpoint, headers=saved.headers, json=stale_context).status_code == 422
+    listed = saved.client.get(endpoint, headers=saved.headers)
+    assert listed.status_code == 200 and len(listed.json()["items"]) == 1
+    assert listed.json()["items"][0]["commercial_sha256"] == body["expected_commercial_sha256"]
+    wrong = {
+        **body,
+        "command_id": str(uuid4()),
+        "idempotency_key": str(uuid4()),
+        "expected_commercial_sha256": "0" * 64,
+    }
+    assert saved.client.post(endpoint, headers=saved.headers, json=wrong).status_code == 422
+    missing = {
+        **body,
+        "command_id": str(uuid4()),
+        "idempotency_key": str(uuid4()),
+        "human_confirmed": False,
+    }
+    assert saved.client.post(endpoint, headers=saved.headers, json=missing).status_code == 422
+    with session_factory() as session:
+        row = session.execute(
+            sa.text(
+                "SELECT private_sha256, commercial_sha256, commercial_content "
+                "FROM buyer_price_release_acts"
+            )
+        ).one()
+        assert row.private_sha256 == preview["content_sha256"]
+        assert row.commercial_content.encode("utf-8") == commercial
+
+    from alembic import command as migrations
+    from alembic.config import Config
+    from tests.support.database import ALEMBIC_INI, DATABASE_URL
+
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", DATABASE_URL)
+    with pytest.raises(RuntimeError, match="BUYER_PRICE_RELEASE_HISTORY_DOWNGRADE_REFUSED"):
+        migrations.downgrade(config, "20261116_0149")
+
+    from app.platform.security.context import ActorKind
+    from app.platform.security.models import TenantMembershipRecord
+
+    for role in (ActorKind.COLLABORATEUR, ActorKind.PATRON_DELEGATE):
+        restricted = _client(session_factory, replace(saved.actor, actor_kind=role))
+        assert restricted.post(endpoint, headers=saved.headers, json=body).status_code == 403
+        assert restricted.get(endpoint, headers=saved.headers).status_code == 403
+    no_mfa = _client(session_factory, replace(saved.actor, mfa_verified_at=None))
+    assert no_mfa.post(endpoint, headers=saved.headers, json=body).status_code == 403
+    assert no_mfa.get(endpoint, headers=saved.headers).status_code == 403
+    peer, _, _, _ = _seed_source(session_factory)
+    foreign = _client(session_factory, peer)
+    assert foreign.post(endpoint, headers=saved.headers, json=body).status_code == 404
+    assert foreign.get(endpoint, headers=saved.headers).status_code == 404
+    with session_factory.begin() as session:
+        member = session.get(TenantMembershipRecord, saved.actor.membership_id)
+        member.state = "REVOKED"
+        member.revoked_at = datetime.now(UTC)
+    assert saved.client.post(endpoint, headers=saved.headers, json=body).status_code == 403
+    assert saved.client.get(endpoint, headers=saved.headers).status_code == 403

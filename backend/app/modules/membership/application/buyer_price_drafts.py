@@ -1,11 +1,15 @@
 """Patron-only private price history; saving does not release any financial data."""
 
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from app.modules.membership.application.buyer_price_draft_commands import SaveBuyerPriceDraftCommand
+from app.modules.membership.application.buyer_price_draft_commands import (
+    ReleaseBuyerPriceCommand,
+    SaveBuyerPriceDraftCommand,
+)
 from app.modules.membership.application.buyer_price_preview import project_commercial_price
 from app.platform.events.dispatcher import CommandContext, CommandDispatcher, DispatchResult
 from app.platform.security.authorization import (
@@ -32,6 +36,7 @@ class BuyerPriceDraftView:
     reference: BuyerPriceDraftReference
     source_state: str
     preview: dict | None
+    case_revision: int | None = None
 
 
 class BuyerPriceDraftReader(Protocol):
@@ -50,6 +55,9 @@ class BuyerPriceDraftReader(Protocol):
     def get_file(
         self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int
     ) -> tuple[bytes, str] | None: ...
+    def list_release_acts(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int
+    ) -> tuple[dict, ...] | None: ...
 
 
 class PatronBuyerPriceDraftService:
@@ -64,13 +72,17 @@ class PatronBuyerPriceDraftService:
         self._dispatcher = dispatcher
         self._policy = policy
 
-    def _authorize(self, actor: ActorContext, case_id: UUID, now: datetime, *, write=False):
+    def _authorize(
+        self, actor: ActorContext, case_id: UUID, now: datetime, *, write=False, release=False
+    ):
         if actor.actor_kind is not ActorKind.PATRON_ADMIN or actor.membership_id is None:
             raise PermissionError("FORBIDDEN")
         decision = self._policy.authorize(
             context=actor,
             request=AuthorizationRequest(
-                action=Capability.FINANCIAL_REPORT_CREATE
+                action=Capability.FINANCIAL_REPORT_PUBLISH
+                if release
+                else Capability.FINANCIAL_REPORT_CREATE
                 if write
                 else Capability.FINANCIAL_REPORT_READ,
                 resource=AuthorizationResource(
@@ -159,3 +171,61 @@ class PatronBuyerPriceDraftService:
         if view.source_state != "EXACT_PUBLISHED" or view.preview is None:
             raise ValueError("BUYER_PRICE_SOURCE_UNKNOWN")
         return project_commercial_price(view.preview)
+
+    def release(
+        self, *, actor: ActorContext, command: ReleaseBuyerPriceCommand, now: datetime
+    ) -> DispatchResult:
+        self._authorize(actor, command.case_id, now, release=True)
+        return self._dispatcher.dispatch(
+            command=command,
+            context=CommandContext(
+                tenant_id=actor.tenant_id,
+                actor_id=actor.actor_id,
+                actor_kind=actor.actor_kind.value,
+                received_at=now,
+                identity_id=actor.identity_id,
+                membership_id=actor.membership_id,
+                session_id=actor.session_id,
+                case_id=command.case_id,
+                correlation_id=actor.correlation_id,
+            ),
+        )
+
+    def list_releases(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int, now: datetime
+    ):
+        self._authorize(actor, case_id, now)
+        result = self._reader.list_release_acts(
+            actor=actor, case_id=case_id, document_id=document_id, version=version
+        )
+        if result is None:
+            raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+        return result
+
+    def read_commercial_review_context(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int, now: datetime
+    ):
+        view = self.read_version(
+            actor=actor,
+            case_id=case_id,
+            document_id=document_id,
+            version=version,
+            now=now,
+            current_only=True,
+        )
+        if (
+            view.source_state != "EXACT_PUBLISHED"
+            or view.preview is None
+            or view.case_revision is None
+        ):
+            raise ValueError("BUYER_PRICE_SOURCE_UNKNOWN")
+        content = project_commercial_price(view.preview)
+        return {
+            "case_id": str(case_id),
+            "document_id": str(document_id),
+            "version": version,
+            "case_revision": view.case_revision,
+            "private_sha256": view.reference.content_sha256,
+            "commercial_sha256": hashlib.sha256(content).hexdigest(),
+            "content": content.decode("utf-8"),
+        }

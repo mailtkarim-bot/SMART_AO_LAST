@@ -48,3 +48,27 @@ export type BuyerPriceDraftReceipt = {
   aggregate_refs: Array<{aggregate_type: string; aggregate_id: string; aggregate_revision: number}>;
   event_ids: string[]; replayed: boolean;
 };
+
+export type BuyerPriceReleaseInput = {
+  command_id: string; idempotency_key: string; correlation_id: string;
+  expected_case_revision: number;
+  expected_private_sha256: string; expected_commercial_sha256: string;
+  human_confirmed: boolean; justification: string;
+};
+export type BuyerPriceReleaseReceipt = Omit<BuyerPriceDraftReceipt, "result_code"> & {
+  result_code: "BUYER_PRICE_RELEASE_RECORDED";
+};
+export type BuyerPriceReleaseActs = {
+  case_id: string; document_id: string; version: number;
+  items: Array<{
+    release_id: string; private_sha256: string; commercial_sha256: string;
+    justification: string; created_at: string; dce_version_id: string | null;
+    case_scope_fingerprint: string;
+  }>;
+};
+
+
+export type BuyerPriceCommercialReviewContext = {
+  case_id: string; document_id: string; version: number; case_revision: number;
+  private_sha256: string; commercial_sha256: string; content: string;
+};
