@@ -1524,6 +1524,8 @@ export function createApiClient(
       request<PublishedFinancialReport>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}`,
       ),
+    readBuyerPriceCommercialReview: (caseId: string, documentId: string, version: number) =>
+      requestBlob(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/commercial-review`),
     downloadBuyerPriceDraft: (caseId: string, documentId: string, version: number) => requestBlob(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/file`),
     listBuyerPriceDrafts: (caseId: string) => request<BuyerPriceDraftCatalog>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts`),
     getBuyerPriceDraftVersion: (caseId: string, documentId: string, version: number) => request<BuyerPriceDraftVersion>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}`),

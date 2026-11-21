@@ -22,6 +22,7 @@ function harness() {
   };
   const api = {
     downloadBuyerPriceDraft: vi.fn(),
+    readBuyerPriceCommercialReview: vi.fn(),
     listBuyerPriceDrafts: vi.fn(async (caseId: string) => ({case_id: caseId, coverage: "PARTIAL" as const, items: stored && caseId === "case-1" ? [stored.reference] : []})),
     getBuyerPriceDraftVersion: vi.fn(async () => {if (!stored) throw {status: 404}; return structuredClone(stored);}),
     saveBuyerPriceDraft: vi.fn(async (_case: string, _report: string, input: SaveBuyerPriceDraftInput) => persist(input)),
@@ -47,6 +48,7 @@ describe("private durable price workspace", () => {
     fireEvent.click(button); fireEvent.click(button);
     await screen.findByRole("region", {name: "Version privée de prix ouverte"});
     expect(h.api.saveBuyerPriceDraft).toHaveBeenCalledOnce();
+    expect(screen.getByText(/Complétez les données de prix/)).toBeVisible();
     expect(screen.getByRole("button", {name: "Aperçu déjà enregistré"})).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: ""}});
     expect(screen.getByRole("button", {name: "Aperçu déjà enregistré"})).toBeDisabled();
@@ -59,6 +61,24 @@ describe("private durable price workspace", () => {
     expect(opened).toHaveTextContent("Prestation privée retrouvée");
     expect(opened).toHaveTextContent("UNKNOWN");
     expect(h.api.saveBuyerPriceDraft).toHaveBeenCalledOnce();
+  });
+
+  it("reads the commercial bytes for the opened price version", async () => {
+    const h = harness();
+    h.persist({expected_revision: 2, items: [{source_line_id: "sale-1", lot_reference: "1", buyer_label: "Prestation", amount_is_ht: true, unit_price_ht_minor: 1000}], document_id: "price-review", expected_document_version: 0, expected_preview_sha256: "a".repeat(64), command_id: "command-1", idempotency_key: "retry-1", correlation_id: "correlation-1"});
+    const stored = h.stored();
+    const line = stored.preview!.lines[0];
+    Object.assign(line, {amount_basis: "HT", unit_price_ht_minor: 1000, missing: []});
+    const content = '{"currency_code":"EUR","schema_version":1}';
+    const bytes = new TextEncoder().encode(content);
+    h.api.readBuyerPriceCommercialReview.mockResolvedValue({size: bytes.length, arrayBuffer: async () => bytes.buffer});
+    render(<BuyerPriceDraftsPanel api={h.api} caseId="case-1" ownerKey="owner-1" report={null}/>);
+    await screen.findByRole("option", {name: /price-review/});
+    fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "price-review/1"}});
+    fireEvent.click(screen.getByRole("button", {name: "Ouvrir la version choisie"}));
+    fireEvent.click(await screen.findByRole("button", {name: "Relire le prix destiné à l’acheteur"}));
+    expect(await screen.findByRole("region", {name: "Prix commercial proposé"})).toHaveTextContent(content);
+    expect(h.api.readBuyerPriceCommercialReview).toHaveBeenCalledWith("case-1", "price-review", 1);
   });
 
   it("requires opening a catalog selection before another save can choose its destination", async () => {

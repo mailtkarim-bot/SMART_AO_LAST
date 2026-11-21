@@ -106,9 +106,11 @@ class SqlAlchemyBuyerPriceDraftReader:
             ).all()
             return tuple(_reference(row) for row in rows)
 
-    def get_version(self, *, actor, case_id, document_id, version):
+    def get_version(self, *, actor, case_id, document_id, version, current_only=False):
         tenant_id = actor.tenant_id
         with self._sessions() as session:
+            if current_only:
+                session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
             _require_owner(
                 session,
                 tenant_id=tenant_id,
@@ -149,6 +151,29 @@ class SqlAlchemyBuyerPriceDraftReader:
             except (KeyError, TypeError, ValueError):
                 return BuyerPriceDraftView(_reference(row), "UNKNOWN", None)
             preview = {**content, "content_sha256": row.content_sha256}
+            if current_only:
+                latest_version = session.scalar(
+                    sa.select(BuyerPriceDraftRecord.aggregate_revision).where(
+                        BuyerPriceDraftRecord.tenant_id == tenant_id,
+                        BuyerPriceDraftRecord.case_id == case_id,
+                        BuyerPriceDraftRecord.id == document_id,
+                    )
+                )
+                latest_report = session.scalar(
+                    sa.select(FinancialReportSnapshotRecord.id)
+                    .where(
+                        FinancialReportSnapshotRecord.tenant_id == tenant_id,
+                        FinancialReportSnapshotRecord.case_id == case_id,
+                        FinancialReportSnapshotRecord.state == "PUBLISHED",
+                    )
+                    .order_by(
+                        FinancialReportSnapshotRecord.published_at.desc(),
+                        FinancialReportSnapshotRecord.id.desc(),
+                    )
+                    .limit(1)
+                )
+                if latest_version != version or latest_report != row.report_id:
+                    return BuyerPriceDraftView(_reference(row), "UNKNOWN", preview)
             report = self._financial.get_in_session(
                 session,
                 tenant_id=tenant_id,

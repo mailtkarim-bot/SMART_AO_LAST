@@ -624,6 +624,12 @@ def test_new_published_report_creates_fresh_price_version_without_rewriting_old_
         json={**identity(), "expected_revision": 1},
     )
     assert published.status_code == 201
+    old_review = saved.client.get(
+        f"/api/v1/patron/cases/{saved.case_id}/buyer-price-drafts/"
+        f"{saved.command['document_id']}/versions/1/commercial-review",
+        headers=saved.headers,
+    )
+    assert old_review.json() == {"detail": "BUYER_PRICE_SOURCE_UNKNOWN"}
     source = saved.client.get(collection + f"/{report_id}", headers=saved.headers).json()
     request = deepcopy(saved.command)
     request.update(**identity(), expected_document_version=1)
@@ -632,8 +638,8 @@ def test_new_published_report_creates_fresh_price_version_without_rewriting_old_
             "source_line_id": source["lines"][0]["line_id"],
             "lot_reference": "1",
             "buyer_label": "Nouvelle offre privée déclarée",
-            "amount_is_ht": False,
-            "unit_price_ht_minor": None,
+            "amount_is_ht": True,
+            "unit_price_ht_minor": 2500,
         }
     ]
     base = collection + f"/{report_id}"
@@ -654,5 +660,20 @@ def test_new_published_report_creates_fresh_price_version_without_rewriting_old_
     current = saved.client.get(root + "2", headers=saved.headers).json()
     assert previous["preview"] == saved.preview
     assert current["preview"] == preview and current["reference"]["report_id"] == report_id
-    assert current["preview"]["lines"][0]["amount_basis"] == "UNKNOWN"
+    assert current["preview"]["lines"][0]["amount_basis"] == "HT"
     assert current["state"] == "PRIVATE_DRAFT" and current["preview"]["gate_effect"] == "NONE"
+
+    review = saved.client.get(root + "2/commercial-review", headers=saved.headers)
+    assert review.status_code == 200 and review.json()["lines"][0]["total_ht_minor"] == 2500
+
+    request.update(**identity(), expected_document_version=2)
+    assert (
+        saved.client.post(
+            base + "/buyer-price-drafts", headers=saved.headers, json=request
+        ).status_code
+        == 201
+    )
+    assert saved.client.get(root + "2/commercial-review", headers=saved.headers).json() == {
+        "detail": "BUYER_PRICE_SOURCE_UNKNOWN"
+    }
+    assert saved.client.get(root + "2", headers=saved.headers).json()["preview"] == preview

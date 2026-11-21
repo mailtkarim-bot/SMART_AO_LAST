@@ -67,6 +67,7 @@ def _client(
     draft_service=None,
     publication_service=None,
     resolver_error=None,
+    price_draft_service=None,
 ):
     app = FastAPI()
     app.include_router(
@@ -76,6 +77,7 @@ def _client(
             draft_creation_service=draft_service or cast(Any, _FinancialCommandService()),
             publication_service=publication_service or cast(Any, _FinancialCommandService()),
             security_runtime=_runtime(resolver_error=resolver_error),
+            price_draft_service=price_draft_service,
         )
     )
     return TestClient(app, raise_server_exceptions=False)
@@ -608,3 +610,26 @@ def test_buyer_price_preview_does_not_invent_a_rounding_agreement():
     response = client.post(path, headers={"Authorization": "Bearer test-token"}, json=payload)
     assert response.status_code == 200
     assert response.json()["lines"][0]["missing"] == ["TOTAL_RECONCILIATION_REQUIRED"]
+
+
+def test_commercial_review_download_binds_saved_version_and_bytes():
+    import hashlib
+
+    content = b'{"currency_code":"EUR","lines":[],"schema_version":1}'
+    expected = hashlib.sha256(content).hexdigest()
+    case_id, document_id = uuid4(), uuid4()
+
+    def review(**kwargs):
+        assert kwargs["case_id"] == case_id
+        assert kwargs["document_id"] == document_id
+        assert kwargs["version"] == 2
+        return content
+
+    response = _client(price_draft_service=SimpleNamespace(read_commercial_review=review)).get(
+        f"/api/v1/patron/cases/{case_id}/buyer-price-drafts/{document_id}/versions/2/commercial-review",
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert response.status_code == 200
+    assert response.content == content
+    assert response.headers["x-content-sha256"] == expected
+    assert response.headers["cache-control"] == "no-store"

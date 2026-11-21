@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Annotated
@@ -194,6 +195,40 @@ def build_patron_financial_report_router(
             raise price_error(error) from error
         response.headers["Cache-Control"] = "no-store"
         return BuyerPriceDraftVersionResponse.model_validate(asdict(view))
+
+    @router.get(
+        "/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}/commercial-review"
+    )
+    def read_commercial_price_review(
+        case_id: UUID,
+        document_id: UUID,
+        version: Annotated[int, ApiPath(ge=1, le=2_147_483_647)],
+        authorization: str | None = Header(default=None),
+    ) -> Response:
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            content = price_service().read_commercial_review(
+                actor=actor,
+                case_id=case_id,
+                document_id=document_id,
+                version=version,
+                now=datetime.now(tz=UTC),
+            )
+        except PermissionError as error:
+            raise price_error(error) from error
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        return Response(
+            content=content,
+            media_type="application/json",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-SHA256": hashlib.sha256(content).hexdigest(),
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @router.get("/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}/file")
     def download_private_buyer_price(

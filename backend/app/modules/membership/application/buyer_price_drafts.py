@@ -6,6 +6,7 @@ from typing import Protocol
 from uuid import UUID
 
 from app.modules.membership.application.buyer_price_draft_commands import SaveBuyerPriceDraftCommand
+from app.modules.membership.application.buyer_price_preview import project_commercial_price
 from app.platform.events.dispatcher import CommandContext, CommandDispatcher, DispatchResult
 from app.platform.security.authorization import (
     AuthorizationPolicyPort,
@@ -38,7 +39,13 @@ class BuyerPriceDraftReader(Protocol):
         self, *, actor: ActorContext, case_id: UUID
     ) -> tuple[BuyerPriceDraftReference, ...] | None: ...
     def get_version(
-        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int
+        self,
+        *,
+        actor: ActorContext,
+        case_id: UUID,
+        document_id: UUID,
+        version: int,
+        current_only: bool = False,
     ) -> BuyerPriceDraftView | None: ...
     def get_file(
         self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int
@@ -106,11 +113,22 @@ class PatronBuyerPriceDraftService:
         return result
 
     def read_version(
-        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int, now: datetime
+        self,
+        *,
+        actor: ActorContext,
+        case_id: UUID,
+        document_id: UUID,
+        version: int,
+        now: datetime,
+        current_only: bool = False,
     ):
         self._authorize(actor, case_id, now)
         result = self._reader.get_version(
-            actor=actor, case_id=case_id, document_id=document_id, version=version
+            actor=actor,
+            case_id=case_id,
+            document_id=document_id,
+            version=version,
+            current_only=current_only,
         )
         if result is None:
             raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
@@ -126,3 +144,18 @@ class PatronBuyerPriceDraftService:
         if result is None:
             raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
         return result
+
+    def read_commercial_review(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int, now: datetime
+    ) -> bytes:
+        view = self.read_version(
+            actor=actor,
+            case_id=case_id,
+            document_id=document_id,
+            version=version,
+            now=now,
+            current_only=True,
+        )
+        if view.source_state != "EXACT_PUBLISHED" or view.preview is None:
+            raise ValueError("BUYER_PRICE_SOURCE_UNKNOWN")
+        return project_commercial_price(view.preview)

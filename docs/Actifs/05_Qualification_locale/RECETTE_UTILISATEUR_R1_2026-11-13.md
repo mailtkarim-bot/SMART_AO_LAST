@@ -196,3 +196,16 @@ Nouvelle rédaction privée sauvegardée en version2 du même document, sans dé
 Le prix reste un brouillon FINANCIAL_PRIVATE : pas d’acte de publication commerciale, pas de signature ou conformité présumée, pas de rattachement automatique au manifeste/P5, pas de diffusion au Collaborateur/Conducteur. La définition et la validation du contenu libérable restent à faire sur cet objet exact. Les28 liens de sources entreprise absents sont à qualifier dans A2 ; la note de méthode ne leur est pas affectée génériquement. A2/A3 et la continuité B/C restent ouverts. Suite backend globale, CI R1, installation indépendante et dépôt externe non exécutés.
 
 La base locale contient maintenant l’historique149 : reprise avec le code correspondant et son WIP/commit, jamais depuis c0f47a5/5e98bbc seuls en oubliant ces changements. Le downgrade ne doit pas être forcé pour effacer l’historique. R1 demeure le jalon actif ; aucune ouverture publique n’est déduite de cette livraison privée.
+
+
+## Relecture commerciale du prix versionné
+
+La version privée ouverte peut fournir des octets commerciaux déterministes pour revue Patron. La projection conserve lot, désignation acheteur, quantité, unité, prix unitaire HT, total HT et devise. Les références internes et la synthèse financière restent dans le dossier privé. Le serveur refuse la projection si HT ou prix unitaire manquent, ou si le rapprochement exact échoue.
+
+La route commercial-review relit la dernière version du document et le dernier chiffrage publié dans une transaction PostgreSQL REPEATABLE READ. Un nouveau publié ou une nouvelle version du document rend l’ancienne revue indisponible avec BUYER_PRICE_SOURCE_UNKNOWN. Les lectures historiques privées restent accessibles. La régression a été observée rouge puis corrigée. L’écran affiche les octets proposés et leur SHA, avec garde du propriétaire et retrait des réponses tardives.
+
+64 tests backend ciblés passent, incluant la génération commerciale, les routes et le workflow PostgreSQL de remplacement. Ruff, types et contrôles frontend sont vérifiés dans la passe de consolidation. Semgrep ciblé sur le contrôle de fraîcheur a exécuté79 règles sans constat. Les tests React de relecture passent. La recette navigateur de cette nouvelle revue reste à exécuter.
+
+Le parcours attend encore l’enregistrement append-only de la décision Patron sur ces octets, puis son rattachement au manifeste exact. La relecture calcule un contenu proposé. Aucun acte commercial n’a été enregistré dans cette passe.
+
+Consolidation vérifiée avec905 tests frontend réussis et4 ignorés, mypy1300 sources, Ruff/TypeScript/ESLint verts, Semgrep99 règles sur4 nouveaux producteurs/écran sans constat et scan de fraîcheur79 règles sur3 fichiers sans constat. Recette navigateur commerciale et acte persistant restent ouverts.

@@ -1,12 +1,13 @@
 import {useCallback, useEffect} from "react";
 import type {ApiClient} from "../../infrastructure/api";
 import type {PublishedFinancialReport} from "../../shared/types";
+import {BuyerPriceCommercialReview} from "./BuyerPriceCommercialReview";
 import {BuyerPriceDraftDownload} from "./BuyerPriceDraftDownload";
 import {useOwnedState} from "../../shared/useOwnedState";
 import {BuyerPricePreviewContent, BuyerPricePreviewPanel, isPrivateBuyerPricePreview} from "./BuyerPricePreviewPanel";
 import type {BuyerPriceDraftCatalog, BuyerPriceDraftReference, BuyerPriceDraftVersion, BuyerPricePreview, BuyerPricePreviewInput, SaveBuyerPriceDraftInput} from "./buyerPriceTypes";
 
-type Api = Pick<ApiClient, "downloadBuyerPriceDraft" | "listBuyerPriceDrafts" | "getBuyerPriceDraftVersion" | "saveBuyerPriceDraft" | "previewBuyerPrice">;
+type Api = Pick<ApiClient, "readBuyerPriceCommercialReview" | "downloadBuyerPriceDraft" | "listBuyerPriceDrafts" | "getBuyerPriceDraftVersion" | "saveBuyerPriceDraft" | "previewBuyerPrice">;
 type Pending = {request: SaveBuyerPriceDraftInput; reportId: string; received: boolean};
 function validReference(ref: BuyerPriceDraftReference): boolean {
   return !!ref && typeof ref.document_id === "string" && !!ref.document_id && typeof ref.report_id === "string" && !!ref.report_id
@@ -140,6 +141,9 @@ export function BuyerPriceDraftsPanel({api, caseId, ownerKey, report}: {api: Api
         <p>Source : {state.view.source_state === "EXACT_PUBLISHED" ? "Publié exact relu" : "UNKNOWN — source à requalifier"}. Aucun accord transféré.</p>
         {state.view.preview ? <BuyerPricePreviewContent preview={state.view.preview}/> : <p>Contenu non vérifiable : UNKNOWN. Aucun contenu présenté comme courant.</p>}
         {state.view.preview && <BuyerPriceDraftDownload api={api} ownerKey={ownerKey} caseId={caseId} reference={state.view.reference}/>}
+        {state.view.source_state === "EXACT_PUBLISHED" && state.view.preview?.lines.every(line => line.missing.length === 0)
+          ? <BuyerPriceCommercialReview api={api} ownerKey={ownerKey} caseId={caseId} reference={state.view.reference}/>
+          : <p>Complétez les données de prix et relisez leur source avant la revue commerciale.</p>}
         <p>Les versions précédentes restent dans l’historique. Un nouvel enregistrement crée une version privée supplémentaire du brouillon ouvert.</p>
       </div>}
     </section>

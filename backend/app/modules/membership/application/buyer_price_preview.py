@@ -100,3 +100,38 @@ def build_buyer_price_preview(
         json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
     return {**body, "content_sha256": digest}
+
+
+def build_buyer_price_release_content(
+    report: FinancialReportProjection,
+    expected_revision: int,
+    selections: list[BuyerPriceSelection],
+) -> bytes:
+    """Build the exact commercial bytes for review before any release act."""
+    preview = build_buyer_price_preview(report, expected_revision, selections)
+    return project_commercial_price(preview)
+
+
+def project_commercial_price(preview: dict[str, object]) -> bytes:
+    """Project an already verified private preview into buyer-facing bytes."""
+    rows = preview["lines"]
+    if not isinstance(rows, list) or not rows or any(row["missing"] for row in rows):
+        raise ValueError("BUYER_PRICE_INCOMPLETE")
+    content = {
+        "schema_version": 1,
+        "currency_code": preview["currency_code"],
+        "lines": [
+            {
+                "lot_reference": row["lot_reference"],
+                "buyer_label": row["buyer_label"],
+                "quantity_decimal": row["quantity_decimal"],
+                "unit": row["unit"],
+                "total_ht_minor": row["amount_minor"],
+                "unit_price_ht_minor": row["unit_price_ht_minor"],
+            }
+            for row in rows
+        ],
+    }
+    return json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+        "utf-8"
+    )
