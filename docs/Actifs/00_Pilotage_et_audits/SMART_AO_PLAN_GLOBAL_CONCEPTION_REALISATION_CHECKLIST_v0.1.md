@@ -1,97 +1,126 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :**16 novembre2026, à la demande Owner : remettre le plan à jour et le suivre jusqu’aux résultats complets.
-**Statut global :** R0 clos ; R1 incomplet ; pilote et production non qualifiés.
-**Actualisé le :**21 novembre2026 — Prix libéré raccordé au manifeste/P5/ZIP ; sélecteurs préparation/snapshot/prix livrés ; recette positive encore ouverte.
-**Jalon actif :** R1 — parcours utilisateur complet local.
-**Seul bloc actif :** A — offre jusqu’au pli exact.
-**Prochaine étape unique :** R1 — qualifier la réponse acheteur et l’acte humain de libération du prix versionné pour constituer le pli exact, avec sources et manques explicites.
+**Révisé le :** 21 novembre 2026, après demande Owner de retrouver la vision métier et une progression visible.
+**État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
+**Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
+**Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
+**Prochaine étape unique :** R1 — livrer la réponse acheteur rédigée et sourcée dans l’interface, puis son pli exact, avec un scénario synthétique complet et un scénario à manques visibles.
 
-Ce fichier est l’unique statut opérationnel. Basic Memory en est le miroir. Le [relevé R1](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md) contient les preuves datées et le [guide](../05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md) les gestes utilisateur. Ils ne constituent pas des files de travail concurrentes. L’[état du plan avant ce recentrage](../../Archive/00_Pilotage/PLAN_GLOBAL_AVANT_RECENTRAGE_R1_2026-11-16.md) est conservé ; ses consignes déjà exécutées ne sont plus à reprendre.
+Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
-## Vision et sortie du projet
+## 1. Ce que le logiciel doit permettre
 
-Une PME doit pouvoir ouvrir une Affaire, recevoir son DCE et ses rectificatifs, traiter les risques, décider humainement, chiffrer, construire un pli exact puis retrouver les engagements dans la passation, l’exécution et la clôture. Les sources, droits, inconnus et actes restent visibles tout au long du parcours.
+Une PME ouvre une Affaire, reçoit le DCE et ses rectificatifs, analyse ses risques, décide humainement, chiffre, produit une réponse et un pli contrôlé. Après attribution déclarée, le Conducteur retrouve les engagements, suit les changements et actions, puis la réception, les réserves et le paiement déclaré. Les sources, droits, inconnus et décisions restent visibles.
 
-| Jalon | Critère de sortie | Statut |
+**Quand sera-t-il opérationnel ?** La version locale sera livrable après les résultats 1, 2 et 3 ci-dessous. Cela ne vaut pas mise en production. Le pilote et l’exploitation sont les jalons R2 et R3, avec autorisation et preuves propres. Une date de production ou un pourcentage d’achèvement n’est pas établi par les éléments disponibles.
+
+## 2. Faits métier : ce qui existe et ce qui manque
+
+« Code présent » signifie modules et interfaces présents, pas parcours complet accepté. Les preuves du 03–05/11 restent historiques ; elles ne sont pas transformées en recette R1 actuelle.
+
+| Besoin utilisateur / cahier | Code présent | Fait vérifié et limite actuelle |
 |---|---|---|
-| R0 — socle traçable | Intégration Git vérifiée, CI, version de recette figée | Clos sur `r0-recette-20261112` ; PR1 fusionnée,8 jobs verts,4254 backend et805 frontend/4 ignorés à ce socle historique |
-| R1 — usage local complet | Trois rôles, une Affaire de bout en bout, remplacement DCE/prix et reprise, sans API/SQL métier manuels ; limitations exactes acceptées | En cours : bloc A actif, B et C à démontrer |
-| R2 — pilote représentatif | Corpus/environnement autorisés, robustesse, sources périmées, gros fichiers, sauvegarde/restauration et budget mesuré | Non commencé |
-| R3 — exploitation encadrée | Sécurité, migrations, restauration, supervision, support et décision Owner d’ouverture sur preuves | Non commencé ; aucun déploiement ni GO public |
+| L01 — opportunité → Affaire sans doublon | `opportunity`, `case` ; interfaces `opportunities`, `cases` | Qualification humaine/dédoublonnage prouvés dans la campagne du03/11. Création/reprise d’Affaire exercée dans R1 ; collecte live non qualifiée. |
+| L02 — documents entreprise → profil → adoption | `enterprise` ; interface Entreprise | Pièces, versions, adoption et historique présents. Une note de méthode synthétique a été acceptée dans R1 ; aucune validité officielle ni couverture générale déduite. |
+| L03 — recevoir le DCE et reprendre un rectificatif | `dce`, `knowledge` ; Espace DCE / lecture | V1 puis V2 admises dans la recette native ; inventaire et signaux accessibles. Une réception ne démontre pas une lecture exhaustive. |
+| L04 — analyser les douze axes | `case`, `dce` ; interfaces d’analyse | Traitements humains, sources et inconnus présents, campagne locale datée. L’analyse exhaustive automatique n’est pas acquise ; ne pas redémarrer un chantier OCR/retrieval par défaut. |
+| L05 — décider avec motifs et conditions | `decision` ; interface Décision | Carte, décision humaine et reprise après changement de DCE présentes et prouvées localement. La décision de cette Affaire de recette n’est pas à inventer. |
+| L06 — chiffrer et rapprocher les offres partenaires | `pricing`, `partner`, `membership` ; Chiffrage privé | Publié privé retrouvable, versions de prix sauvegardables et relisibles dans R1. Répartition des coûts et rapprochements présents ; pas de prix certain ni d’allocation automatique. |
+| L07 — capacités et trésorerie déclarées | `pricing`, `membership` ; Capacité / échéancier | Déclarations datées, hypothèses, manques et histoire présents. Pas de capacité garantie, de trésorerie certaine ni de portefeuille agrégé. Continuité dans la même recette à vérifier. |
+| L08 — réponse acheteur et pli exact | `preparation`, `submission` ; Wizard / Revue / Dépôt | Prix commercial lié à un acte précis, manifeste/P5/ZIP et choix des sources codés et testés. **Le brouillon natif reste non admissible, sans snapshot transmis ni acte de prix courant : l’offre utilisateur n’est pas livrée.** |
+| L09 — passation au Conducteur | `case` ; `results/CaseHandoverPanel.tsx` | Passation et reçu exacts présents, preuves locales datées. À enchaîner depuis le pli de la livraison1, sans finances privées ni héritage implicite. |
+| L10 — changements et actions d’exécution | `case`, `pricing` ; `decision/CaseContractChangePanel.tsx` | Changements sourcés, impacts et actions présents. La continuité A1/C3 couplée n’est pas démontrée par des positifs isolés. |
+| L11 — réception, réserves et paiement | `case`, `pricing` ; `decision/CaseClosurePanel.tsx` | Dossier, réserves, paiements déclarés et requalification présents. La clôture complète de la même Affaire reste à démontrer ; aucun paiement bancaire certain. |
+| T01–T03 — droits, reprise et historique | Contrôles transverses et tests existants | Preuves locales bornées ; pas de couverture universelle des routes, caches, pannes ou reprises après redémarrage. À vérifier sur le parcours final, pas par une nouvelle série de variantes sans résultat utilisateur. |
 
-La date d’usage local complet se fixe à l’issue de R1 ; aucun délai de production n’est déduit des nombres de tests. Les L01–L11 et T01–T03 restent le périmètre fonctionnel des cahiers, pas une boucle de tâches à recommencer.
+Dossiers d’appui : [bilan daté L01–L11/T01–T03](BILAN_LOCAL_L01_L11_T01_T03_2026-11-05.md), [preuves R1 actualisées](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md), [guide utilisateur](../05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md). Les preuves se recouvrent : ne pas additionner leurs compteurs comme un taux de complétude.
 
-## Reprise immédiate
+## 3. Ce qui a réellement été codé récemment
 
-Checkout principal, branche `codex/r1-user-acceptance-20261113`. Dernière vérification avant cette révision : propre sur `5e98bbcb6a9100f2634a574d975a9edf90380b00`. Recontrôler Git et le WIP à chaque reprise. Les corrections R1 sont distinctes du socle R0 ; leur présence ne qualifie pas la recette complète.
-
-Conserver l’Affaire et les comptes synthétiques existants. DCE V2 admis et signaux confirmés ; préparation et brouillon de travail v2 retrouvables ; chiffrage privé publié relisible depuis son catalogue. Les versions privées de prix sont maintenant sauvegardables, retrouvables après reload et téléchargeables avec leur SHA exact. Le travail continue sur leur libération commerciale explicite et le raccordement réponse/pli ; ces versions privées ne constituent pas un prix publié ni une pièce admise. La base locale est en150 avec histoire privée non vide : préserver le code correspondant et ne pas forcer un retour de migration. Ne pas recommencer installation, MFA, comptes ou DCE pour une correction locale.
-
-## Séquence de codage active V3.1
-
-Une unité d’acceptation est un bloc complet ci-dessous. Les adaptateurs, formulaires, assertions et migrations sont ses sous-tâches ; ils ne déplacent pas seuls le marqueur actif.
-
-| Bloc R1 | Résultat utilisateur à livrer | Condition de clôture | État |
-|---|---|---|---|
-| A — offre jusqu’au pli exact | Réponse et prix versionnés, relus humainement, assemblés avec pièces/signatures et manques visibles ; reconstruction après source remplacée | Le Patron retrouve les octets exacts, leurs sources et le manifeste ; revue/P5 portent sur cette version ; remplacement invalide les anciens accords ; un positif synthétique et les refus sont exercés par interface | **ACTIF** |
-| B — continuité jusqu’à la clôture | Le Conducteur retrouve la passation exacte ; changements/actions, réception, réserves et paiement restent rattachés et reprenables | Même Affaire et même pli issus de A ; continuité A1/C3 effectivement exercée ; clôture/requalification et histoire sans SQL de fabrication ni exposition financière privée | À suivre après A |
-| C — recette intégrée reproductible | Une personne suit le guide depuis un démarrage propre avec les trois rôles et retrouve le résultat après interruptions | Parcours A+B rejoué, remplacement DCE/prix et perte de réponse inclus ; aucune API/SQL métier manuelle ; contrôles d’intégration pertinents et état Git/CI exacts ; liste courte de limites acceptées | À suivre après B |
-
-### A — contrat d’implémentation et liste fermée des restes
-
-| Réf. | Reste à réaliser | Points d’insertion et preuves attendues |
+| Commit local | Résultat métier apporté | Point de code principal |
 |---|---|---|
-| A1 | **Privé réalisé :** enregistrer/retrouver les versions et leurs octets. **Acte commercial implémenté :** décision persistée sur les deux empreintes et le contexte courant. **Raccordé :** sélection explicite et inclusion commerciale vers A3 ; positif navigateur encore ouvert | Réutiliser l’aperçu et les services financiers Patron ; source PUBLISHED/révision/hash relus, stockage privé append-only, liste/relecture par Affaire, formulaire natif sans UUID ; retry, concurrence, reload, tenant/rôle/MFA et sources discordantes |
-| A2 | **Raccordé :** retrouver la préparation par Affaire, ouvrir sa revue et sélectionner un snapshot transmis sans UUID. **Ouvert :** réponse admissible avec sources et actes exacts | Modules natifs Préparation/Submission, writer et revues existants ; ne pas abaisser l’admission formelle du plan UNKNOWN ; montrer chaque manque et chaque acte nécessaire ; compléter les raccordements UI réellement absents |
-| A3 | **Implémenté et testé :** prix commercial sélectionné, manifeste, P5 exact, ZIP et refus/reconstruction après sources remplacées. **Ouvert :** positif natif de la même Affaire | Manifeste et lecteurs de source partagés, vérification des octets, revue Patron et P5 exacts, nouveau paquet/version ; aucune reprise d’accord antérieur, aucun coût/marge/cash interne transmis |
+| `0b40de1` | Enregistrer, retrouver et télécharger des versions privées de prix sans perdre l’ancienne version | `membership/infrastructure/buyer_price_drafts.py`, migration149, `BuyerPriceDraftsPanel.tsx` |
+| `960e3a4` | Relire uniquement les données commerciales proposées du prix courant ; refuser une source remplacée | Projection commerciale et contrôle de fraîcheur du prix |
+| `f7d0816` | Enregistrer l’acte Patron avec motif et empreintes exactes ; reprendre sans doublon | `membership/infrastructure/buyer_price_release.py`, migration150, `BuyerPriceCommercialReview.tsx` |
+| `ec0a419` | Retrouver la préparation sans UUID, choisir snapshot et prix, inclure les octets commerciaux dans le pli, recontrôler avant P5/export | `submission/application/service.py`, `submission/infrastructure/buyer_price.py`, `SubmissionSources.tsx` |
 
-**Point courant A1 (21/11).** Enregistrement/relecture/catalogue/fichier exact privés et histoire versionnée réalisés ; preuve native v1→reload→v2 avec v1 inchangée. Retry/OCC/révocation/isolation et migration149 qualifiés ; source publiée immuable conservée. Le prix reste FINANCIAL_PRIVATE, HT/prix unitaire UNKNOWN si absents, sans acte commercial ni effet P5. [Preuves et limites](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md). A1 n’est pas assimilé à la clôture de A.
+Ces ajouts sont du code de production, avec leurs tests. Ils complètent L06/L08 ; ils ne constituent pas quatre nouvelles livraisons utilisateur ni une clôture de R1.
 
-**Acte commercial exact implémenté (21/11).** La revue relit la dernière version et le dernier publié dans un même snapshot ; l’acte exige confirmation explicite, motif, SHA privé, SHA commercial et révision de l’Affaire. Stockage append-only, reprise idempotente et contrôle des droits avant restitution d’un reçu. Remplacement du publié ou de version, contexte modifié et prix incomplet sont refusés.73 tests backend ciblés,907 frontend/4 ignorés, types/lint et Semgrep ciblé verts. Ce reçu ne constitue pas une admission au pli ni P5. Le refus natif sur la version synthétique incomplète est observé ; le parcours navigateur positif et A3 restent à qualifier.
+## 4. File de livraison : trois résultats, dans cet ordre
 
-**Raccordements A2/A3 (21/11).** Le Patron retrouve les préparations de l’Affaire avec DCE courant/historique et révision ; ce choix est réutilisable en Revue et dans Dépôt. Le snapshot transmis et l’acte de prix sont choisis séparément. Tout changement de préparation, y compris A→B→A, efface les deux choix. Le manifeste fige seulement les octets commerciaux ; P5 exige son SHA exact et l’export recontrôle document/publié/DCE/périmètre/révision. Les anciens accords ne sont pas transférés au paquet reconstruit.152 backend ciblés et913 frontend/4 ignorés ; détails et limites dans le relevé unique.
+### Livraison 1 — Produire une offre acheteur utilisable — ACTIVE
 
-**Frontière native observée.** La préparation V2 est retrouvée sans UUID, révision5. Le brouillon de travail reste non admissible ; aucun snapshot n’a été transmis et aucun acte commercial n’existe dans cette base. HT/prix unitaire sont UNKNOWN. Après expiration de MFA, le catalogue refuse la lecture ; après renouvellement, ses lectures, celles des snapshots et des prix réussissent et montrent les manques. Ce n’est pas un pli complet ni une validation humaine.
+**Démonstration attendue :** depuis le DCE synthétique, le Préparateur rédige une réponse sourcée, le Patron relit ses pièces et le prix proposé, puis retrouve un ZIP exact après les actes autorisés. Un rectificatif ou un prix remplacé impose une nouvelle version et de nouvelles revues ; l’ancien paquet reste historique.
 
-**Prochain travail dans A :** poursuivre la réponse sourcée depuis les exigences exactes et les justificatifs disponibles, sans affecter la note de méthode aux28 autres exigences. Les données HT/prix unitaire fictives doivent être déclarées, puis la revue et la libération portent sur les octets exacts. Compléter/transmettre un snapshot revu et exercer le pli natif ; ne pas recommencer les catalogues ou la sauvegarde privée. A, R1, B et C ne sont pas clos par les seules preuves automatisées.
+- [x] Prix privé durable, versionné, retrouvable et relisible.
+- [x] Relecture commerciale et acte exact implémentés ; pas de libération implicite.
+- [x] Choix natifs préparation/snapshot/prix et inclusion des octets commerciaux dans manifeste/P5/ZIP implémentés ; contrôles de remplacement testés.
+- [ ] Faire aboutir la **réponse rédigée et admissible** dans l’interface : exigences choisies explicitement, preuves adéquates, contributions, manques de couverture, revue et transmission.
+- [ ] Exécuter un positif natif sur un jeu synthétique de référence suffisamment renseigné, puis un scénario à manques. Ne pas attendre des données réelles pour tester du logiciel ; ne pas déclarer vrais des faits inconnus ni accepter un acte humain à la place de l’Owner.
+- [ ] Reprendre après rectificatif/prix remplacé et retrouver le nouveau pli sans accord hérité.
+- [ ] Décider la clôture locale de cette livraison sur le résultat visible et une liste courte de limites.
 
-**Choix d’implémentation réversible :** préparer le parcours depuis les ventes explicitement cochées du publié. Une préférence technique n’est pas une décision Owner de libération financière. La désignation acheteur, le lot, HT et le prix unitaire doivent être relus ; les absences restent UNKNOWN. La publication commerciale est un acte humain séparé sur des octets/hash exacts. Présenter cet objet concret pour décision si son périmètre reste ouvert ; ne pas répéter une question abstraite comme préalable à tout travail privé autorisé.
+**Prochain code précis.** Partir du chemin `useCollaboratorWizard.ts` → `preparation/application/review.py` → couverture / `BuyerDocxForm.tsx` → `PreparationReviewPanel.tsx` → snapshot transmis. Vérifier d’abord pourquoi la réponse reste non admissible, distinguer ce qui relève du contrat et du logiciel, puis corriger le minimum jusqu’au document rédigé et transmis. Ne pas refaire la sauvegarde de prix, les catalogues ou le moteur DOCX clos localement.
 
-### B — restes à vérifier dans la même recette
+**Données de recette, pas liste de bugs.** L’Affaire conservée contient29 exigences, une proposition liée et28 rattachements absents. Cela ne démontre ni28 bugs ni28 justificatifs obligatoires de même nature. Examiner la portée exacte de chaque exigence et la couverture de réponse ; ne pas affecter la note de méthode génériquement ni supprimer des exigences pour obtenir un statut vert. Le prix fictif courant reste UNKNOWN sur HT/prix unitaire tant qu’une hypothèse n’est pas explicitement déclarée.
 
-Passation issue du pli A exact → reçu Conducteur → changements/actions → réception/réserves/paiement → remplacement de source et requalification humaine. Les fonctions présentes et leurs recettes anciennes sont des points de départ, pas des preuves de cette continuité. Corriger les raccordements ou refus réellement observés ensemble. A1/C3 doit être prouvé sur une source courante du parcours, sans insertion SQL ni héritage d’un accord. Les montants et flux FINANCIAL_PRIVATE ne sont pas transmis au Conducteur.
+**Actes humains.** Préparer les documents et leurs empreintes avant de solliciter les décisions nécessaires. Regrouper les décisions concrètes présentables ; un consentement ne vaut que pour son objet/version. Une attente Owner ne doit pas être présentée comme du code manquant ni empêcher le travail logiciel indépendant de la suite. La livraison ne sera pas déclarée acceptée avant ses actes et sa démonstration.
 
-### C — preuve finale et décision sur R1
+### Livraison 2 — Retrouver les engagements et suivre le chantier jusqu’à la clôture
 
-L’ingénieur peut utiliser le lanceur et une base de tests jetable explicite pour préparer l’environnement. Tous les gestes métier de la recette se font dans l’interface et le gestionnaire de fichiers. Regrouper les défauts d’une même traversée, les corriger puis rejouer le parcours affecté une fois. Exécuter la passe d’intégration au bon moment, après le code pertinent ; publier une branche ou intégrer main seulement en distinguant ces opérations et leurs preuves. R1 ne se ferme qu’après le résultat complet, avec limites identifiées et acceptées ; R2 ne démarre pas sur un aperçu, un nombre de tests ou une hypothèse de conformité.
+**Démonstration attendue :** le Conducteur ouvre la passation du pli exact, retrouve les engagements, déclare un changement et ses actions, puis la réception, les réserves et le paiement déclaré. Une source remplacée retire les validations courantes sans effacer l’historique.
 
-## Acquis réutilisables et blocages exacts
+- [ ] Raccorder et exercer la même Affaire issue de la livraison1, depuis `CaseHandoverPanel.tsx` jusqu’à `CaseContractChangePanel.tsx` et `CaseClosurePanel.tsx`.
+- [ ] Résoudre les raccordements réellement manquants, notamment la continuité couplée A1/C3, sans contourner le refus quand la source manque.
+- [ ] Vérifier les nouvelles sources/actes après invalidation et l’absence de coûts, marges ou cash privés dans l’espace Conducteur.
+- [ ] Décider la clôture locale avec réserves et reports explicités ; aucune réception ou règlement certain déduit.
 
-| Catégorie | État vérifié / traitement |
-|---|---|
-| Acquis de recette | Lanceur local, comptes/MFA, invitations/affectations, réception DCE et rectificatif, préparation/tâches, catalogue du chiffrage et publié, sélection explicite des preuves, brouillon de travail restauré, aperçu privé de prix et reprise sans doublon ; voir le relevé R1 pour les limites de chaque preuve |
-| Manques à coder | A1–A3, puis les raccordements de B constatés dans le même parcours ; enfin la recette et l’intégration C. Un aperçu de prix non sauvegardé ne remplit pas A1 |
-| Données et actes manquants | Plan de réponse actuel :29 exigences,1 proposition liée,28 liens entreprise absents. Les manques restent visibles ; la note de méthode n’est pas une preuve générique. L’acceptation Owner de cette note précise ne vaut pas pour d’autres pièces. Demander uniquement l’acte ou la donnée réellement nécessaire, avec objet/source exacts préparés |
-| Reports Owner / hors autorisation locale | Corpus réel, live, VPS, dépôt externe, P3 réel, activation de candidat et GO public. Ces reports restent distincts des défauts logiciels à coder |
+Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L11 depuis zéro et ne pas annoncer leur intégration à partir de tests isolés.
 
-## Règles de progression et économie de vérification
+### Livraison 3 — Fournir une version locale installable et une recette reproductible
 
-- Un seul bloc actif. Finir son contrat ou nommer un blocage réel, son objet exact, son responsable et le travail indépendant encore possible.
-- Ne pas clore une tâche utilisateur après un adaptateur, un aperçu ou une variante de test. Ne pas inventer de nouveau chantier documentaire pour chaque constat.
-- Les décisions techniques réversibles se prennent dans le périmètre autorisé. Les validations humaines et libérations de données restent explicites, sans transfert d’accord ni conformité présumée.
-- Tests ciblés après changement ; suite plus large après correction, échec ou intégration. Pas de répétition d’une suite inchangée pour produire un nouveau compteur. Revue, types/lint/build, sécurité et migrations selon le périmètre ; toute preuve non exécutée reste signalée.
-- Après une vraie livraison : cocher son résultat ici, inscrire commit/preuve/limites ci-dessous et synchroniser le miroir. La réponse utilisateur nomme le résultat obtenu, le reste exact et copie la prochaine étape active.
+**Démonstration attendue :** une personne suit le guide depuis un démarrage propre avec les trois rôles, sans console/SQL métier ni UUID à rechercher, retrouve ses données après interruption et obtient les résultats1+2.
 
-## Journal de preuves et liens d’autorité
+- [ ] Fournir un jeu synthétique de référence et une variante à manques, avec données/hypothèses et étapes d’import explicites.
+- [ ] Rejouer les parcours, changements de rôle/Affaire, rectificatif, prix remplacé et interruption/reprise ; corriger les défauts utilisateur observés ensemble.
+- [ ] Vérifier l’installation et la restauration sans effacer l’histoire ; qualifier les limites de reprise encore ouvertes.
+- [ ] Faire une passe d’intégration : backend approprié, frontend, types/lint/build, migrations et sécurité. Les tests PostgreSQL partagent une base jetable séquentiellement ; frontend à un worker sur cette machine, sans constructions lourdes simultanées.
+- [ ] Consolider Git/CI et figer la version de recette, en distinguant commit local, branche publiée et intégration main réellement validée.
+- [ ] Présenter l’acceptation R1 avec liste des limites. **R1 ne se ferme qu’ici.**
 
-| Date / référence | Preuve et portée |
-|---|---|
-|12/11 — R0 | PR1, tag `r0-recette-20261112`, CI43328769583 : [preuves historiques](../../Archive/00_Pilotage/PLAN_GLOBAL_AVANT_RECENTRAGE_R1_2026-11-16.md) ; ne qualifient pas le WIP R1 |
-|13–16/11 — R1 | [Relevé unique](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md), [guide utilisateur](../05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md) ; dernier code contrôlé `5e98bbc`, checkout propre avant recentrage |
-|16/11 — recentrage Owner | Commit c0f47a5 : trois blocs A/B/C, liste finie A1–A3 et critères de sortie ; aucun acquis reclassé en parcours complet |
-|21/11 — sources et pli | Sélecteurs natifs préparation/snapshot/prix, octets commerciaux dans manifeste/ZIP et vérifications P5/export ;152 backend ciblés,913 frontend/4 ignorés. Natif : sources manquantes visibles, MFA expirée refusée puis reprise. Positif natif et clôture A/R1 non démontrés |
-|21/11 — acte exact | Migration150, décision Patron liée aux octets et au contexte, refus et retry ;73 backend ciblés et907 frontend/4 ignorés. A2/A3 ouverts ; aucun acte P5 ni effet externe |
-|21/11 — A1 privé | Sauvegarde/relecture/histoire/fichier, reprise native et protections qualifiées ;78 backend,904 frontend/4 ignorés, types/lint/build. Voir le relevé unique ; aucune clôture A/R1 ni publication commerciale |
+## 5. Après R1 : ce qui reste au projet
 
-Autorités de périmètre et invariants : [Owner Freeze v3.1](../01_Cahiers_des_charges/SMART_AO_Cahier_Directeur_Produit_Metier_OWNER_FREEZE_v3.1.md), [Métier Master v3.1](../01_Cahiers_des_charges/SMART_AO_CAHIER_DIRECTEUR_METIER_MASTER_v3.1.md), [Technique v3.1](../01_Cahiers_des_charges/SMART_AO_CAHIER_TECHNIQUE_EXECUTION_v3.1.md), [index actif](../00_INDEX_DOCUMENTATION_ACTIVE.md). Les anciennes recettes L01–L11/T01–T03 sont historiques ; le plan conserve seul le statut.
+| Jalon | Résultat attendu | État / précondition |
+|---|---|---|
+| R0 — socle | Socle Git/CI traçable et reproductible | Clos historiquement sur `r0-recette-20261112`, PR1 ; ne qualifie pas les corrections R1 actuelles |
+| R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | En cours, livraison1 active |
+| R2 — pilote représentatif | Corpus autorisé, formats/volumes représentatifs, robustesse, restauration, budget et limites métier mesurés | Non commencé ; autorisation et corpus à préparer |
+| R3 — exploitation encadrée | Sécurité, supervision, support, sauvegardes/restauration, déploiement et décision d’ouverture sur preuves | Non commencé ; pas de GO public |
+
+Les reports PF31-09 restent hors de la première promesse : moteur juridique/calendaire validé, sanctions quantitatives, DGD/règlement structuré, cash portefeuille, assurance/HSE automatisés, MIRP avancé et extension multi-métiers/corpus privé. Ils restent dans les cahiers comme cible future. ERP, comptabilité/paie et dépôt autonome ne sont pas ajoutés à R1.
+
+## 6. Règles pour avancer sans nouvelle boucle de micro-tâches
+
+1. Une livraison se juge par le geste utilisateur et son résultat. Une route, une matrice, un test ou une nouvelle variante n’est pas une nouvelle livraison.
+2. Chaque travail indique : **fait métier obtenu ; code modifié ; preuve ; reste à coder ; donnée/acte manquant ; prochaine action**. Aucun compteur de tests présenté comme avancement produit.
+3. Une anomalie observée reçoit son test rouge, le correctif minimal et une preuve verte. Relancer une suite inchangée uniquement pour un défaut, un changement ou une intégration justifiée.
+4. Distinguer les trois files : défaut logiciel à corriger, validation/donnée humaine exacte en attente, report produit explicite. Ne pas reporter automatiquement un manque logiciel sur l’Owner.
+5. Ne pas réécrire les cahiers ni ouvrir une architecture nouvelle pour contourner les protections. UNKNOWN, droits/tenant/MFA, provenance, append-only et portes restent inchangés.
+6. Après résultat significatif, actualiser ce plan et son miroir ; donner directement le prochain travail métier. Pas de nouveau document de pilotage concurrent.
+
+## 7. Reprise et preuves de référence
+
+Checkout principal, branche `codex/r1-user-acceptance-20261113`. Dernier code métier vérifié : `ec0a419`. Vérifier HEAD/WIP à la reprise ; préserver tout changement, sans reset/clean/stash. Schéma150 avec histoire privée non vide : pas de downgrade forcé. Conserver l’Affaire et les comptes synthétiques ; ne pas recommencer installation/MFA/DCE pour une correction locale.
+
+Preuves du dernier code, **non relancées pour cette réorganisation documentaire** :152 backend ciblés ;913 frontend/4 ignorés ; types/lint/build ; Semgrep ciblé19 fichiers sans constat. La passe frontend parallèle saturée avait échoué ; la reprise bornée verte est consignée. Navigateur : préparation V2/révision5 retrouvée sans UUID ; brouillons non admissibles, aucun snapshot transmis ni acte de prix courant ; MFA expirée refusée puis reprise après renouvellement. Aucune suite backend globale ou CI R1 nouvelle n’est déduite de ces preuves.
+
+La demande Owner du12/11 autorise commits, intégrations et pushes nécessaires ; aucune suppression aveugle, force-push, activation de candidat, utilisation réelle, dépôt externe, déploiement ou GO public. Une publication Git ne vaut pas intégration main ni mise en production.
+
+## 8. Lire les cahiers sans perdre le statut
+
+- [Owner Freeze v3.1](../01_Cahiers_des_charges/SMART_AO_Cahier_Directeur_Produit_Metier_OWNER_FREEZE_v3.1.md) : promesse métier, invariants et reports, notamment PF31-09.
+- [Métier Master v3.1](../01_Cahiers_des_charges/SMART_AO_CAHIER_DIRECTEUR_METIER_MASTER_v3.1.md) : règles, parcours et actes ; ce qui doit être vrai pour l’utilisateur.
+- [Technique v3.1](../01_Cahiers_des_charges/SMART_AO_CAHIER_TECHNIQUE_EXECUTION_v3.1.md) : contrats d’implémentation. CT31-31 à40 encadrent réponse/revue/snapshot/P5 ; CT31-14 à17 la passation et les changements. Les constats et résultats datés sont historiques, pas le statut du checkout.
+- [Index actif](../00_INDEX_DOCUMENTATION_ACTIVE.md), [relevé R1](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md) et [guide](../05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md) : accès aux preuves et gestes ; aucun de ces documents ne remplace la file de livraison ci-dessus.
+
+Cette réorganisation corrige le pilotage et retire les restes obsolètes du plan ; elle ne prétend pas avoir réalisé un nouvel audit exhaustif de toutes les exigences, écrit du code métier ou clos R1.

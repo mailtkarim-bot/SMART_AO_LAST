@@ -4,6 +4,14 @@
 Spécification de production future, non certificat de production publique. Le nom v3.1 de ce cahier ne remplace pas l'architecture logicielle v3.1 Phase 0 par une migration globale.
 
 
+## Lecture opérationnelle — clarification du 21 novembre 2026
+
+Ce cahier décrit les contrats techniques et conserve des constats d’implémentation datés. **Il n’est pas une liste de tâches encore ouvertes.** Les mentions anciennes « à réaliser », baselines et compteurs se rapportent à leur date ; elles ne certifient ni n’infirment le code courant.
+
+Pour suivre le travail, ouvrir le [plan de codage unique](../00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) : état métier L01–L11, code présent, reste exact et trois résultats R1 — offre acheteur, chantier/clôture, version locale reproductible. Pour la livraison active, consulter CT31-31 à40 (réponse, revue, snapshot, P5), puis les fichiers indiqués dans le plan. CT31-09 continue de régir les preuves ; aucun nouveau passage de porte ni exigence de sécurité n’est introduit par cette clarification.
+
+Les exigences v3.1 et les reports restent inchangés. Cette note facilite la lecture ; elle ne transforme aucun chapitre historique en livraison acceptée.
+
 ## CONSOLIDATION V3.1 — lecture intégrale et arbitrages de compatibilité
 
 Le cahier actif comprend le cadrage V3.1 et les chapitres détaillés intégrés ci-dessous. **Périmètre cible complet ≠ première livraison ≠ code qualifié.** Les exigences différées restent écrites et applicables à leur future tranche ; les capacités existantes et leurs protections restent maintenues.
