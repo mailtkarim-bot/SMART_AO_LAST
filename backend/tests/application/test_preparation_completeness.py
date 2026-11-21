@@ -59,6 +59,7 @@ def preparation_service(
         ),
     )
     return PreparationService(
+        entry_reader=SqlAlchemyPreparationDceReader(),
         session_factory=session_factory,
         dispatcher=dispatcher,
         policy=AuthorizationPolicy(),

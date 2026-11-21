@@ -15,12 +15,30 @@ from app.modules.dce.infrastructure.models.dce_requirements import DceRequiremen
 from app.modules.dce.infrastructure.models.dce_version import DceVersionRecord
 from app.modules.preparation.application.ports import (
     PreparationDceInput,
+    PreparationDceReference,
     PreparationRequirementInput,
 )
 
 
 class SqlAlchemyPreparationDceReader:
     """Translate DCE ORM records into the preparation read contract."""
+
+    def read_reference(
+        self, *, session: Session, tenant_id: UUID, dce_version_id: UUID
+    ) -> PreparationDceReference | None:
+        version = session.scalar(
+            sa.select(DceVersionRecord).where(
+                DceVersionRecord.tenant_id == tenant_id, DceVersionRecord.id == dce_version_id
+            )
+        )
+        if version is None:
+            return None
+        return PreparationDceReference(
+            id=version.id,
+            lifecycle=version.lifecycle,
+            integrity=version.integrity,
+            corpus_hash=version.corpus_hash,
+        )
 
     def read(
         self,

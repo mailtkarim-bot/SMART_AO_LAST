@@ -1,0 +1,128 @@
+"""Patron-only private price history; saving does not release any financial data."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+from uuid import UUID
+
+from app.modules.membership.application.buyer_price_draft_commands import SaveBuyerPriceDraftCommand
+from app.platform.events.dispatcher import CommandContext, CommandDispatcher, DispatchResult
+from app.platform.security.authorization import (
+    AuthorizationPolicyPort,
+    AuthorizationRequest,
+    AuthorizationResource,
+)
+from app.platform.security.capabilities import Capability
+from app.platform.security.context import ActorContext, ActorKind, DataClassification
+
+
+@dataclass(frozen=True, slots=True)
+class BuyerPriceDraftReference:
+    document_id: UUID
+    version: int
+    report_id: UUID
+    report_revision: int
+    content_sha256: str
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class BuyerPriceDraftView:
+    reference: BuyerPriceDraftReference
+    source_state: str
+    preview: dict | None
+
+
+class BuyerPriceDraftReader(Protocol):
+    def list_references(
+        self, *, actor: ActorContext, case_id: UUID
+    ) -> tuple[BuyerPriceDraftReference, ...] | None: ...
+    def get_version(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int
+    ) -> BuyerPriceDraftView | None: ...
+    def get_file(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int
+    ) -> tuple[bytes, str] | None: ...
+
+
+class PatronBuyerPriceDraftService:
+    def __init__(
+        self,
+        *,
+        reader: BuyerPriceDraftReader,
+        dispatcher: CommandDispatcher,
+        policy: AuthorizationPolicyPort,
+    ):
+        self._reader = reader
+        self._dispatcher = dispatcher
+        self._policy = policy
+
+    def _authorize(self, actor: ActorContext, case_id: UUID, now: datetime, *, write=False):
+        if actor.actor_kind is not ActorKind.PATRON_ADMIN or actor.membership_id is None:
+            raise PermissionError("FORBIDDEN")
+        decision = self._policy.authorize(
+            context=actor,
+            request=AuthorizationRequest(
+                action=Capability.FINANCIAL_REPORT_CREATE
+                if write
+                else Capability.FINANCIAL_REPORT_READ,
+                resource=AuthorizationResource(
+                    resource_type="CASE_FINANCIAL_REPORT",
+                    resource_id=case_id,
+                    tenant_id=actor.tenant_id,
+                    classification=DataClassification.FINANCIAL_PRIVATE,
+                    case_id=case_id,
+                ),
+                evaluated_at=now,
+            ),
+        )
+        if not decision.allowed:
+            raise PermissionError("FORBIDDEN")
+
+    def save(
+        self, *, actor: ActorContext, command: SaveBuyerPriceDraftCommand, now: datetime
+    ) -> DispatchResult:
+        self._authorize(actor, command.case_id, now, write=True)
+        return self._dispatcher.dispatch(
+            command=command,
+            context=CommandContext(
+                tenant_id=actor.tenant_id,
+                actor_id=actor.actor_id,
+                actor_kind=actor.actor_kind.value,
+                received_at=now,
+                identity_id=actor.identity_id,
+                membership_id=actor.membership_id,
+                session_id=actor.session_id,
+                case_id=command.case_id,
+                correlation_id=actor.correlation_id,
+            ),
+        )
+
+    def list_versions(self, *, actor: ActorContext, case_id: UUID, now: datetime):
+        self._authorize(actor, case_id, now)
+        result = self._reader.list_references(actor=actor, case_id=case_id)
+        if result is None:
+            raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+        return result
+
+    def read_version(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int, now: datetime
+    ):
+        self._authorize(actor, case_id, now)
+        result = self._reader.get_version(
+            actor=actor, case_id=case_id, document_id=document_id, version=version
+        )
+        if result is None:
+            raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+        return result
+
+    def read_file(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, version: int, now: datetime
+    ):
+        self._authorize(actor, case_id, now)
+        result = self._reader.get_file(
+            actor=actor, case_id=case_id, document_id=document_id, version=version
+        )
+        if result is None:
+            raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+        return result

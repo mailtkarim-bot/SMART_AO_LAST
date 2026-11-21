@@ -1,29 +1,16 @@
 """Closed private preview contract, separate from any buyer publication."""
 
-from typing import Annotated, Literal
+from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.membership.application.buyer_price_preview import BuyerPriceSelection
+from app.modules.membership.application.buyer_price_draft_commands import BuyerPriceItemInput
 
 
-class BuyerPriceItemRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    source_line_id: UUID
-    lot_reference: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)
-    ]
-    buyer_label: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)
-    ]
-    amount_is_ht: bool = Field(default=False, strict=True)
-    unit_price_ht_minor: int | None = Field(
-        default=None, ge=0, le=9_007_199_254_740_991, strict=True
-    )
-
-    def selection(self) -> BuyerPriceSelection:
-        return BuyerPriceSelection(**self.model_dump())
+class BuyerPriceItemRequest(BuyerPriceItemInput):
+    pass
 
 
 class BuyerPricePreviewRequest(BaseModel):
@@ -65,3 +52,47 @@ class BuyerPricePreviewResponse(BaseModel):
     gate_effect: Literal["NONE"]
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     lines: list[BuyerPriceLineResponse]
+
+
+class SaveBuyerPriceDraftRequest(BuyerPricePreviewRequest):
+    command_id: UUID
+    idempotency_key: UUID
+    correlation_id: UUID | None = None
+    document_id: UUID
+    expected_document_version: int = Field(ge=0, le=2_147_483_646, strict=True)
+    expected_preview_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class BuyerPriceDraftReceipt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    command_id: UUID
+    idempotency_key: UUID
+    result_code: Literal["BUYER_PRICE_DRAFT_SAVED"]
+    aggregate_refs: list[dict]
+    event_ids: list[UUID]
+    replayed: bool
+
+
+class BuyerPriceDraftReferenceResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_id: UUID
+    version: int
+    report_id: UUID
+    report_revision: int
+    content_sha256: str
+    created_at: datetime
+
+
+class BuyerPriceDraftCatalogResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_id: UUID
+    coverage: Literal["PARTIAL"] = "PARTIAL"
+    items: list[BuyerPriceDraftReferenceResponse]
+
+
+class BuyerPriceDraftVersionResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    state: Literal["PRIVATE_DRAFT"] = "PRIVATE_DRAFT"
+    reference: BuyerPriceDraftReferenceResponse
+    source_state: Literal["EXACT_PUBLISHED", "UNKNOWN"]
+    preview: BuyerPricePreviewResponse | None

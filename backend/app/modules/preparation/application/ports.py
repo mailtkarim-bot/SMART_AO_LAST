@@ -31,6 +31,20 @@ class PreparationDceInput:
     source_manifest_sha256: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class PreparationDceReference:
+    id: UUID
+    lifecycle: str
+    integrity: str
+    corpus_hash: str | None
+
+
+class PreparationDceReferenceReader(Protocol):
+    def read_reference(
+        self, *, session: Session, tenant_id: UUID, dce_version_id: UUID
+    ) -> PreparationDceReference | None: ...
+
+
 class PreparationDceReader(Protocol):
     """Read-only DCE projection port owned by the preparation application."""
 

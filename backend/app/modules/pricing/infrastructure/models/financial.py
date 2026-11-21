@@ -26,6 +26,9 @@ class FinancialReportSnapshotRecord(TenantScopedRecord, Base):
             ondelete="RESTRICT",
         ),
         sa.UniqueConstraint("tenant_id", "id", name="uq_financial_snapshot__tenant_id"),
+        sa.UniqueConstraint(
+            "tenant_id", "case_id", "id", name="uq_financial_snapshot__tenant_case_id"
+        ),
         sa.CheckConstraint("state IN ('DRAFT', 'PUBLISHED')", name="state"),
         sa.CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency"),
         sa.CheckConstraint("ruleset_version >= 1", name="ruleset_version"),

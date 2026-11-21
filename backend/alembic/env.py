@@ -47,6 +47,7 @@ from app.modules.partner.infrastructure import models as partner_models  # noqa:
 from app.modules.patron_action.infrastructure.models import patron_action  # noqa: F401
 from app.modules.preparation.infrastructure.models import preparation  # noqa: F401
 from app.modules.pricing.infrastructure.models import (
+    buyer_price_draft,  # noqa: F401
     case_contract_change,  # noqa: F401
     cash_schedule,  # noqa: F401
     contract_execution_evidence,  # noqa: F401

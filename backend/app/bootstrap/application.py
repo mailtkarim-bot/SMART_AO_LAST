@@ -5,9 +5,9 @@ technical adapters and public HTTP routes; it never performs a business
 transition or directly queries an ORM record from a route.
 """
 
-# ruff: noqa: E501
 from __future__ import annotations
 
+# ruff: noqa: E501
 import os
 import socket
 from collections.abc import Callable
@@ -383,6 +383,7 @@ from app.modules.membership.application.assignment import (
     assignment_handlers,
 )
 from app.modules.membership.application.assignment_history import AssignmentHistoryService
+from app.modules.membership.application.buyer_price_drafts import PatronBuyerPriceDraftService
 from app.modules.membership.application.collab_capability import (
     CollaboratorCapabilityAssessmentService,
     collaborator_capability_handlers,
@@ -421,6 +422,10 @@ from app.modules.membership.infrastructure.assignment_history_reader import (
 )
 from app.modules.membership.infrastructure.assignment_management_reader import (
     SqlAlchemyAssignmentManagementReader,
+)
+from app.modules.membership.infrastructure.buyer_price_drafts import (
+    SaveBuyerPriceDraftHandler,
+    SqlAlchemyBuyerPriceDraftReader,
 )
 from app.modules.membership.infrastructure.collab_capability_reader import (
     SqlAlchemyCollaboratorCapabilityReader,
@@ -759,6 +764,9 @@ class AppRuntime:
                 RecordDceRequirementMaterializationRunHandler()
             ),
             "RecordDceRequirementConfirmation": RecordDceRequirementConfirmationHandler(),
+            "SaveBuyerPriceDraft": SaveBuyerPriceDraftHandler(
+                SqlAlchemyFinancialReportReader(session_factory)
+            ),
             "CreateFinancialReportDraft": CreateFinancialReportDraftHandler(),
             "PublishFinancialReport": PublishFinancialReportHandler(),
             **financial_report_line_handlers(),
@@ -1343,6 +1351,7 @@ def create_app(
             policy=security_policy,
         )
         preparation_service = PreparationService(
+            entry_reader=SqlAlchemyPreparationDceReader(),
             session_factory=runtime.session_factory,
             dispatcher=runtime.dispatcher,
             policy=security_policy,
@@ -1596,6 +1605,11 @@ def create_app(
         )
         patron_financial_report_service = PatronFinancialReportService(
             reader=SqlAlchemyFinancialReportReader(runtime.session_factory),
+            policy=security_policy,
+        )
+        patron_buyer_price_draft_service = PatronBuyerPriceDraftService(
+            reader=SqlAlchemyBuyerPriceDraftReader(runtime.session_factory),
+            dispatcher=runtime.dispatcher,
             policy=security_policy,
         )
         patron_financial_report_line_service = PatronFinancialReportLineService(
@@ -2146,6 +2160,7 @@ def create_app(
         app.include_router(
             build_patron_financial_report_router(
                 service=patron_financial_report_service,
+                price_draft_service=patron_buyer_price_draft_service,
                 line_service=patron_financial_report_line_service,
                 draft_creation_service=patron_financial_report_draft_creation_service,
                 publication_service=patron_financial_report_publication_service,

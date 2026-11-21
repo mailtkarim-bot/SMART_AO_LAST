@@ -45,6 +45,7 @@ vi.mock("../features/auth/useAuthentication", () => {
   const defaults: Record<string, unknown> = {
     getEnterpriseCompany: () => Promise.reject(new Error("no company")),
     listAssignedCases: () => Promise.resolve([]),
+    listBuyerPriceDrafts: (caseId: string) => Promise.resolve({case_id: caseId, coverage: "PARTIAL", items: []}),
     listPatronAssignments: () => Promise.resolve({ items: [] }),
     listPatronActions: () => Promise.resolve({ items: [], open_count: 0 }),
     listBoampObservations: () => Promise.resolve({ observations: [] }),
@@ -204,6 +205,25 @@ describe("App readiness integration", () => {
       expect(getDraft).not.toHaveBeenCalled();
       expect(listFinancialReports).not.toHaveBeenCalled();
     }
+  });
+
+  it("retrouve les versions privées de prix sans ouvrir ni ressaisir un chiffrage", async () => {
+    const reference = {document_id: "price-1", version: 1, report_id: "report-1", report_revision: 2, content_sha256: "a".repeat(64), created_at: "2026-11-16T09:00:00Z"};
+    const listBuyerPriceDrafts = vi.fn().mockResolvedValue({case_id: CASE.case_id, coverage: "PARTIAL", items: [reference]});
+    const getBuyerPriceDraftVersion = vi.fn().mockResolvedValue({state: "PRIVATE_DRAFT", reference, source_state: "EXACT_PUBLISHED", preview: {schema_version: 1, case_id: CASE.case_id, report_id: "report-1", report_revision: 2, currency_code: "EUR", state: "PRIVATE_PREVIEW", coverage: "UNKNOWN", gate_effect: "NONE", content_sha256: "a".repeat(64), lines: [{source_line_id: "line-1", lot_reference: "1", buyer_label: "Prestation privée retrouvée", quantity_decimal: "1", unit: "forfait", amount_minor: 1000, amount_basis: "UNKNOWN", unit_price_ht_minor: null, missing: ["AMOUNT_HT_UNKNOWN", "UNIT_PRICE_UNKNOWN"]}]}});
+    const getPublishedFinancialReport = vi.fn();
+    overridesRef.current = {...baseOverrides(), listBuyerPriceDrafts, getBuyerPriceDraftVersion, getPublishedFinancialReport};
+    const view = await renderApp();
+    const panel = await screen.findByRole("region", {name: "Versions privées de prix"});
+    await within(panel).findByRole("option", {name: /price-1/});
+    fireEvent.change(within(panel).getByLabelText("Version privée à relire"), {target: {value: "price-1/1"}});
+    fireEvent.click(within(panel).getByRole("button", {name: "Ouvrir la version choisie"}));
+    expect(await within(panel).findByText(/Prestation privée retrouvée/)).toBeVisible();
+    expect(getBuyerPriceDraftVersion).toHaveBeenCalledWith(CASE.case_id, "price-1", 1);
+    expect(getPublishedFinancialReport).not.toHaveBeenCalled();
+    authRoleRef.current = "COLLABORATEUR";
+    view.rerender(<App/>);
+    expect(screen.queryByRole("region", {name: "Versions privées de prix"})).toBeNull();
   });
 
   it("keeps the report picker locked while a pricing scenario intention is UNKNOWN", async()=>{

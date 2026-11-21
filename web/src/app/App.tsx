@@ -74,7 +74,7 @@ import { useContractProofReviews } from "../features/decision/useContractProofRe
 import { usePatronCockpit } from "../features/cockpit/usePatronCockpit";
 import { BoampOpportunityPanel } from "../features/opportunities/BoampOpportunityPanel";
 import { useBoampOpportunities } from "../features/opportunities/useBoampOpportunities";
-import {BuyerPricePreviewPanel} from "../features/draft/BuyerPricePreviewPanel";
+import {BuyerPriceDraftsPanel} from "../features/draft/BuyerPriceDraftsPanel";
 import { FinancialDraftPanel } from "../features/draft/FinancialDraftPanel";
 import {FinancialReportPicker} from "../features/draft/FinancialReportPicker";
 import { useFinancialDraft } from "../features/draft/useFinancialDraft";
@@ -1508,8 +1508,8 @@ function App() {
           />
         )}
 
-        {businessReady && currentActor?.actor_kind === "PATRON_ADMIN" && financialDraft.publishedReport?.case_id === selectedCaseId && (
-          <BuyerPricePreviewPanel api={api} report={financialDraft.publishedReport} ownerKey={analysisIntentOwnerKey}/>
+        {businessReady && currentActor?.actor_kind === "PATRON_ADMIN" && selectedCaseId && (
+          <BuyerPriceDraftsPanel api={api} caseId={selectedCaseId} report={financialDraft.publishedReport?.case_id === selectedCaseId ? financialDraft.publishedReport : null} ownerKey={analysisIntentOwnerKey}/>
         )}
 
         {businessReady && (currentActor?.actor_kind === "PATRON_ADMIN" || currentActor?.actor_kind === "COLLABORATEUR") && selectedCaseId && (

@@ -1,4 +1,4 @@
-import type {BuyerPricePreview, BuyerPricePreviewInput} from "../features/draft/buyerPriceTypes";
+import type {BuyerPricePreview, BuyerPricePreviewInput, BuyerPriceDraftCatalog, BuyerPriceDraftVersion, SaveBuyerPriceDraftInput, BuyerPriceDraftReceipt} from "../features/draft/buyerPriceTypes";
 import type { PreparationEntry, PreparationReadinessInput } from "../features/wizard/preparationOpeningTypes";
 import type {FinancialReportOptions} from "../features/draft/financialReportTypes";
 import type {CashView} from "../features/pricing/cashScheduleTypes";
@@ -1524,6 +1524,10 @@ export function createApiClient(
       request<PublishedFinancialReport>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}`,
       ),
+    downloadBuyerPriceDraft: (caseId: string, documentId: string, version: number) => requestBlob(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/file`),
+    listBuyerPriceDrafts: (caseId: string) => request<BuyerPriceDraftCatalog>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts`),
+    getBuyerPriceDraftVersion: (caseId: string, documentId: string, version: number) => request<BuyerPriceDraftVersion>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}`),
+    saveBuyerPriceDraft: (caseId: string, reportId: string, input: SaveBuyerPriceDraftInput) => request<BuyerPriceDraftReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}/buyer-price-drafts`, {method: "POST", body: JSON.stringify(input)}),
     previewBuyerPrice: (caseId: string, reportId: string, input: BuyerPricePreviewInput) =>
       request<BuyerPricePreview>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}/buyer-price-preview`,

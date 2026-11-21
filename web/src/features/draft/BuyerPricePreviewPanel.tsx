@@ -24,8 +24,20 @@ function minorAmount(value: string): number | null {
   return Number(minor);
 }
 
+export function isPrivateBuyerPricePreview(value: BuyerPricePreview): boolean {
+  if (!value || value.schema_version !== 1 || value.state !== "PRIVATE_PREVIEW" || value.coverage !== "UNKNOWN" || value.gate_effect !== "NONE"
+    || typeof value.case_id !== "string" || typeof value.report_id !== "string" || !Number.isSafeInteger(value.report_revision) || value.report_revision < 0
+    || !/^[A-Z]{3}$/.test(value.currency_code) || !/^[0-9a-f]{64}$/.test(value.content_sha256) || !Array.isArray(value.lines) || value.lines.length < 1 || value.lines.length > 50) return false;
+  return new Set(value.lines.map(line => line?.source_line_id)).size === value.lines.length && value.lines.every(line => line
+    && typeof line.source_line_id === "string" && !!line.source_line_id && typeof line.buyer_label === "string" && line.buyer_label.length <= 160
+    && typeof line.lot_reference === "string" && line.lot_reference.length <= 40 && typeof line.quantity_decimal === "string" && line.quantity_decimal.length <= 32
+    && typeof line.unit === "string" && line.unit.length <= 32 && Number.isSafeInteger(line.amount_minor) && line.amount_minor >= 0
+    && ["HT", "UNKNOWN"].includes(line.amount_basis) && (line.unit_price_ht_minor === null || Number.isSafeInteger(line.unit_price_ht_minor) && line.unit_price_ht_minor >= 0)
+    && Array.isArray(line.missing) && line.missing.every(code => typeof code === "string" && Object.hasOwn(missingLabels, code)));
+}
+
 function matches(preview: BuyerPricePreview, report: PublishedFinancialReport, input: BuyerPricePreviewInput): boolean {
-  if (preview?.schema_version !== 1 || preview.case_id !== report.case_id || preview.report_id !== report.report_id
+  if (!isPrivateBuyerPricePreview(preview) || preview?.schema_version !== 1 || preview.case_id !== report.case_id || preview.report_id !== report.report_id
     || preview.report_revision !== report.aggregate_revision || preview.currency_code !== report.currency_code
     || preview.state !== "PRIVATE_PREVIEW" || preview.coverage !== "UNKNOWN" || preview.gate_effect !== "NONE"
     || !/^[0-9a-f]{64}$/.test(preview.content_sha256) || !Array.isArray(preview.lines)
@@ -41,19 +53,34 @@ function matches(preview: BuyerPricePreview, report: PublishedFinancialReport, i
   });
 }
 
-export function BuyerPricePreviewPanel({api, report, ownerKey}: {
+export function BuyerPricePreviewContent({preview}: {preview: BuyerPricePreview}) {
+  return <>
+      <p>À relire humainement. Couverture : UNKNOWN. Aucun accord enregistré.</p>
+      {preview.lines.map(line => <article className="response-plan-row" key={line.source_line_id}>
+        <strong>Lot {line.lot_reference} · {line.buyer_label}</strong>
+        <p>{line.quantity_decimal} {line.unit} · montant {formatMinorMoney(line.amount_minor, preview.currency_code)} · nature {line.amount_basis}</p>
+        <p>Prix unitaire HT : {line.unit_price_ht_minor === null ? "UNKNOWN" : formatMinorMoney(line.unit_price_ht_minor, preview.currency_code)}</p>
+        {line.missing.map(code => <p key={code}>{missingLabels[code]}</p>)}
+      </article>)}
+      <details><summary>Référence et empreinte exactes de l’aperçu</summary><pre className="review-draft-content">{JSON.stringify({report_id: preview.report_id, revision: preview.report_revision, sha256: preview.content_sha256}, null, 2)}</pre></details>
+  </>;
+}
+
+export function BuyerPricePreviewPanel({api, report, ownerKey, onSave, saveLocked = false, savedPreviewSha}: {
   api: Pick<ApiClient, "previewBuyerPrice">; report: PublishedFinancialReport; ownerKey: string;
+  onSave?: (input: BuyerPricePreviewInput, preview: BuyerPricePreview) => Promise<void>;
+  saveLocked?: boolean; savedPreviewSha?: string | null;
 }) {
   const scope = JSON.stringify([ownerKey, report.case_id, report.report_id, report.aggregate_revision]);
-  const [state, setState, owns] = useOwnedState(scope, {rows: {} as Record<string, Row>, preview: null as BuyerPricePreview | null, busy: false, error: ""});
+  const [state, setState, owns] = useOwnedState(scope, {rows: {} as Record<string, Row>, preview: null as BuyerPricePreview | null, busy: false, error: "", input: null as BuyerPricePreviewInput | null});
   const sales = report.lines.filter(line => line.category === "SALES");
   const selected = sales.filter(line => state.rows[line.line_id]?.selected);
   function update(id: string, patch: Partial<Row>) {
-    setState(current => ({...current, rows: {...current.rows, [id]: {...emptyRow, ...current.rows[id], ...patch}}, preview: null, error: ""}));
+    setState(current => ({...current, rows: {...current.rows, [id]: {...emptyRow, ...current.rows[id], ...patch}}, preview: null, input: null, error: ""}));
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (state.busy || !selected.length) return;
+    if (state.busy || saveLocked || !selected.length) return;
     let input: BuyerPricePreviewInput;
     try {
       input = {expected_revision: report.aggregate_revision, items: selected.map(source => {
@@ -64,12 +91,12 @@ export function BuyerPricePreviewPanel({api, report, ownerKey}: {
     } catch (error) {
       setState(current => ({...current, error: (error as Error).message, preview: null})); return;
     }
-    setState(current => ({...current, busy: true, preview: null, error: ""}));
+    setState(current => ({...current, busy: true, preview: null, input: null, error: ""}));
     try {
       const preview = await api.previewBuyerPrice(report.case_id, report.report_id, input);
       if (!owns()) return;
       if (!matches(preview, report, input)) throw Error("PREVIEW_SOURCE_CHANGED");
-      setState(current => ({...current, busy: false, preview}));
+      setState(current => ({...current, busy: false, preview, input: structuredClone(input)}));
     } catch {
       setState(current => ({...current, busy: false, error: "Aperçu indisponible ou source changée. Relisez le rapport publié avant de reprendre."}));
     }
@@ -79,7 +106,7 @@ export function BuyerPricePreviewPanel({api, report, ownerKey}: {
     <p>Choisissez les ventes à examiner. Rédigez les libellés destinés à l’acheteur et déclarez séparément la nature HT. Cet aperçu privé n’est ni une publication, ni une pièce du pli, ni une confirmation de conformité.</p>
     <p>Rapport publié · révision {report.aggregate_revision}. La quantité et l’unité restent celles déclarées dans la source ; le prix unitaire n’est jamais déduit du montant.</p>
     <form className="workflow-form" onSubmit={event => void submit(event)}>
-      <fieldset disabled={state.busy}><legend>Ventes à examiner</legend>
+      <fieldset disabled={state.busy || saveLocked}><legend>Ventes à examiner</legend>
         {sales.length === 0 && <p>Aucune ligne de vente disponible dans ce publié.</p>}
         {sales.map((line, index) => {const row = state.rows[line.line_id] ?? emptyRow; return <div className="response-plan-row" key={line.line_id}>
           <label><input type="checkbox" checked={row.selected} onChange={event => update(line.line_id, {selected: event.target.checked})}/>Inclure la vente {index + 1}</label>
@@ -92,19 +119,13 @@ export function BuyerPricePreviewPanel({api, report, ownerKey}: {
           </>}
         </div>;})}
       </fieldset>
-      <button className="secondary-button" type="submit" disabled={state.busy || !selected.length}>{state.busy ? "Relecture de la source…" : "Calculer l’aperçu privé"}</button>
+      <button className="secondary-button" type="submit" disabled={state.busy || saveLocked || !selected.length}>{state.busy ? "Relecture de la source…" : "Calculer l’aperçu privé"}</button>
     </form>
     {state.error && <p role="alert">{state.error}</p>}
     {state.preview && <div aria-label="Aperçu privé calculé" role="region">
-      <p>À relire humainement. Couverture : UNKNOWN. Aucun accord enregistré.</p>
-      {state.preview.lines.map(line => <article className="response-plan-row" key={line.source_line_id}>
-        <strong>Lot {line.lot_reference} · {line.buyer_label}</strong>
-        <p>{line.quantity_decimal} {line.unit} · montant {formatMinorMoney(line.amount_minor, state.preview!.currency_code)} · nature {line.amount_basis}</p>
-        <p>Prix unitaire HT : {line.unit_price_ht_minor === null ? "UNKNOWN" : formatMinorMoney(line.unit_price_ht_minor, state.preview!.currency_code)}</p>
-        {line.missing.map(code => <p key={code}>{missingLabels[code]}</p>)}
-      </article>)}
-      <details><summary>Référence et empreinte exactes de l’aperçu</summary><pre className="review-draft-content">{JSON.stringify({report_id: state.preview.report_id, revision: state.preview.report_revision, sha256: state.preview.content_sha256}, null, 2)}</pre></details>
-      <p>L’aperçu n’est pas sauvegardé après rechargement. Aucune fonction de téléchargement ou d’inclusion au pli n’est ouverte par ce calcul.</p>
+      <BuyerPricePreviewContent preview={state.preview}/>
+      {onSave && state.input && <button className="primary-button" type="button" disabled={saveLocked || savedPreviewSha === state.preview.content_sha256} onClick={() => void onSave(state.input!, state.preview!)}>{savedPreviewSha === state.preview.content_sha256 ? "Aperçu déjà enregistré" : "Enregistrer le brouillon privé"}</button>}
+      <p>Le calcul seul ne sauvegarde pas cet aperçu. Aucun téléchargement ni inclusion au pli n’est ouvert par ce calcul ou par l’enregistrement privé.</p>
     </div>}
   </section>;
 }

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import UTC, datetime
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Response, status
+from fastapi import Path as ApiPath
 from fastapi.responses import JSONResponse
 
 from app.interfaces.http.dependencies.auth import resolve_bearer_context as _resolve_context
@@ -19,6 +21,8 @@ from app.modules.dce.public.contracts import (
     FinancialReportPublicationResponse,
     PublishFinancialReportRequest,
 )
+from app.modules.membership.application.buyer_price_draft_commands import SaveBuyerPriceDraftCommand
+from app.modules.membership.application.buyer_price_drafts import PatronBuyerPriceDraftService
 from app.modules.membership.application.buyer_price_preview import build_buyer_price_preview
 from app.modules.membership.application.financial_report import (
     FinancialReportProjection,
@@ -31,8 +35,12 @@ from app.modules.membership.application.financial_report_publication import (
     PatronFinancialReportPublicationService,
 )
 from app.modules.membership.public.buyer_price_contracts import (
+    BuyerPriceDraftCatalogResponse,
+    BuyerPriceDraftReceipt,
+    BuyerPriceDraftVersionResponse,
     BuyerPricePreviewRequest,
     BuyerPricePreviewResponse,
+    SaveBuyerPriceDraftRequest,
 )
 from app.modules.membership.public.contracts import (
     FinancialMarginCalculationResponse,
@@ -73,8 +81,152 @@ def build_patron_financial_report_router(
     draft_creation_service: PatronFinancialReportDraftCreationService,
     publication_service: PatronFinancialReportPublicationService,
     security_runtime: ConsultationSecurityRuntime,
+    price_draft_service: PatronBuyerPriceDraftService | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1/patron", tags=["patron-financial-reports"])
+
+    def price_service():
+        if price_draft_service is None:
+            raise HTTPException(status_code=503, detail="PRIVATE_PRICE_DRAFTS_UNAVAILABLE")
+        return price_draft_service
+
+    def price_error(error):
+        code = str(error)
+        if isinstance(error, PermissionError) or code in {"FORBIDDEN", "NOT_FOUND_OR_FORBIDDEN"}:
+            return HTTPException(
+                status_code=404 if code == "NOT_FOUND_OR_FORBIDDEN" else 403,
+                detail="NOT_FOUND_OR_FORBIDDEN"
+                if code == "NOT_FOUND_OR_FORBIDDEN"
+                else "FORBIDDEN",
+            )
+        if (
+            isinstance(error, (IdempotencyKeyReusedError, CommandInProgressError))
+            or code == "VERSION_CONFLICT"
+        ):
+            return HTTPException(
+                status_code=409,
+                detail="VERSION_CONFLICT" if code == "VERSION_CONFLICT" else "IDEMPOTENCY_CONFLICT",
+            )
+        return HTTPException(status_code=422, detail="PRIVATE_PRICE_DRAFT_REJECTED")
+
+    @router.post(
+        "/cases/{case_id}/financial-reports/{report_id}/buyer-price-drafts",
+        response_model=BuyerPriceDraftReceipt,
+    )
+    def save_buyer_price_draft(
+        case_id: UUID,
+        report_id: UUID,
+        request: SaveBuyerPriceDraftRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            result = price_service().save(
+                actor=actor,
+                command=SaveBuyerPriceDraftCommand(
+                    **request.model_dump(), case_id=case_id, report_id=report_id
+                ),
+                now=datetime.now(tz=UTC),
+            )
+        except (PermissionError, CommandExecutionError) as error:
+            raise price_error(error) from error
+        body = BuyerPriceDraftReceipt(
+            command_id=result.command_id,
+            idempotency_key=result.idempotency_key,
+            result_code=result.result_code,
+            aggregate_refs=list(result.aggregate_refs),
+            event_ids=list(result.event_ids),
+            replayed=result.replayed,
+        )
+        return JSONResponse(
+            status_code=200 if result.replayed else 201,
+            content=body.model_dump(mode="json"),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.get(
+        "/cases/{case_id}/buyer-price-drafts", response_model=BuyerPriceDraftCatalogResponse
+    )
+    def list_buyer_price_drafts(
+        case_id: UUID, response: Response, authorization: str | None = Header(default=None)
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            items = price_service().list_versions(
+                actor=actor, case_id=case_id, now=datetime.now(tz=UTC)
+            )
+        except PermissionError as error:
+            raise price_error(error) from error
+        response.headers["Cache-Control"] = "no-store"
+        return BuyerPriceDraftCatalogResponse.model_validate(
+            {"case_id": case_id, "items": [asdict(item) for item in items]}
+        )
+
+    @router.get(
+        "/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}",
+        response_model=BuyerPriceDraftVersionResponse,
+    )
+    def read_buyer_price_draft(
+        case_id: UUID,
+        document_id: UUID,
+        version: Annotated[int, ApiPath(ge=1, le=2_147_483_647)],
+        response: Response,
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        if version < 1:
+            raise HTTPException(status_code=422, detail="INVALID_VERSION")
+        try:
+            view = price_service().read_version(
+                actor=actor,
+                case_id=case_id,
+                document_id=document_id,
+                version=version,
+                now=datetime.now(tz=UTC),
+            )
+        except PermissionError as error:
+            raise price_error(error) from error
+        response.headers["Cache-Control"] = "no-store"
+        return BuyerPriceDraftVersionResponse.model_validate(asdict(view))
+
+    @router.get("/cases/{case_id}/buyer-price-drafts/{document_id}/versions/{version}/file")
+    def download_private_buyer_price(
+        case_id: UUID,
+        document_id: UUID,
+        version: Annotated[int, ApiPath(ge=1, le=2_147_483_647)],
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        if version < 1:
+            raise HTTPException(status_code=422, detail="INVALID_VERSION")
+        try:
+            content, digest = price_service().read_file(
+                actor=actor,
+                case_id=case_id,
+                document_id=document_id,
+                version=version,
+                now=datetime.now(tz=UTC),
+            )
+        except (PermissionError, CommandExecutionError) as error:
+            raise price_error(error) from error
+        return Response(
+            content=content,
+            media_type="application/json",
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Disposition": f'attachment; filename="prix-prive-v{version}.json"',
+                "X-Content-SHA256": digest,
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @router.post(
         "/cases/{case_id}/financial-reports/{report_id}/buyer-price-preview",

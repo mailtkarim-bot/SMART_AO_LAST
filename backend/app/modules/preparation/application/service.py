@@ -36,7 +36,10 @@ from app.modules.preparation.application.document_content import (
     build_controlled_btp_document,
     build_technical_document,
 )
-from app.modules.preparation.application.ports import PreparationDceReader
+from app.modules.preparation.application.ports import (
+    PreparationDceReader,
+    PreparationDceReferenceReader,
+)
 from app.modules.preparation.infrastructure.models import (
     GeneratedTechnicalDocumentRecord,
     PreparationPackageRecord,
@@ -73,11 +76,13 @@ class PreparationService:
         dispatcher: CommandDispatcher,
         policy: AuthorizationPolicyPort,
         storage: GeneratedDocumentStorage,
+        entry_reader: PreparationDceReferenceReader | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._dispatcher = dispatcher
         self._policy = policy
         self._storage = storage
+        self._entry_reader = entry_reader
 
     def execute(self, *, actor: ActorContext, command, now: datetime) -> DispatchResult:
         if actor.actor_kind is not ActorKind.COLLABORATEUR or actor.membership_id is None:
@@ -124,7 +129,6 @@ class PreparationService:
     def read_entry(self, *, actor: ActorContext, case_id: UUID, now: datetime) -> dict[str, object]:
         """Resolve only this actor's current preparation sources; never create on a read."""
         from app.modules.case.infrastructure.models.case import CaseRecord
-        from app.modules.dce.infrastructure.models.dce_version import DceVersionRecord
 
         if actor.actor_kind is not ActorKind.COLLABORATEUR or actor.membership_id is None:
             raise PermissionError("COLLABORATOR_REQUIRED")
@@ -165,12 +169,13 @@ class PreparationService:
             )
             if not decision.allowed:
                 raise PermissionError(decision.code)
+            if self._entry_reader is None:
+                raise RuntimeError("PREPARATION_DCE_READER_UNAVAILABLE")
             version = (
-                session.scalar(
-                    sa.select(DceVersionRecord).where(
-                        DceVersionRecord.tenant_id == actor.tenant_id,
-                        DceVersionRecord.id == case.applicable_dce_version_id,
-                    )
+                self._entry_reader.read_reference(
+                    session=session,
+                    tenant_id=actor.tenant_id,
+                    dce_version_id=case.applicable_dce_version_id,
                 )
                 if case.applicable_dce_version_id is not None
                 else None
