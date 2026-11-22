@@ -75,7 +75,9 @@ def _proposal(
     )
 
 
-def real_requirement(session_factory, tmp_path, actor, case_id):
+def real_requirement(
+    session_factory, tmp_path, actor, case_id, text="Lot 6 : le DC1 est obligatoire."
+):
     import asyncio
 
     from app.modules.dce.application.handlers import RecordDceRequirementMaterializationRunHandler
@@ -90,7 +92,7 @@ def real_requirement(session_factory, tmp_path, actor, case_id):
     from tests.application.test_dce_rc_analysis import _extract_then_analyze, _stream
 
     storage = LocalQuarantineStorageAdapter(root=tmp_path / "buyer-source")
-    content = b"Lot 6 : le DC1 est obligatoire."
+    content = text.encode("utf-8")
     digest = hashlib.sha256(content).hexdigest()
     document_id, object_id = uuid4(), uuid4()
     key = f"dce-staging/{actor.tenant_id}/{object_id}"
@@ -186,13 +188,19 @@ def real_requirement(session_factory, tmp_path, actor, case_id):
 
 
 @pytest.fixture
-def response_case(database_engine, session_factory, tmp_path, monkeypatch):
+def response_case(database_engine, session_factory, tmp_path, monkeypatch, request):
     with database_engine.begin() as connection:
         connection.execute(sa.text("TRUNCATE TABLE tenants, identities CASCADE"))
     actor, assignment_id, case_id, requirement_id, capability_id, version_id = _seed(
         session_factory
     )
-    requirement_id = real_requirement(session_factory, tmp_path, actor, case_id)
+    requirement_id = real_requirement(
+        session_factory,
+        tmp_path,
+        actor,
+        case_id,
+        text=getattr(request, "param", "Lot 6 : le DC1 est obligatoire."),
+    )
     package_id, plan_id = uuid4(), uuid4()
     source_bytes = b"synthetic authorized evidence used only for C10 hash verification\n"
     source_sha256 = hashlib.sha256(source_bytes).hexdigest()

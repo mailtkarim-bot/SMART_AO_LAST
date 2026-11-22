@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
+from types import SimpleNamespace
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -42,6 +44,7 @@ class SqlAlchemyPreparationResponsePlanSourceReader:
         requirement_ids: set[UUID],
         proposal_ids: set[UUID],
         evaluated_at: datetime,
+        source_kinds: dict[UUID, str] | None = None,
     ) -> PreparationResponsePlanSources:
         case = session.scalar(
             sa.select(CaseRecord).where(
@@ -154,8 +157,28 @@ class SqlAlchemyPreparationResponsePlanSourceReader:
                     evidence_projection.proof_refs if evidence_projection is not None else ()
                 ),
             )
+        buyer_sources = {}
+        if source_kinds is not None:
+            from app.modules.preparation.infrastructure.contribution_sources import (
+                contribution_source_snapshots,
+            )
+
+            buyer_sources = contribution_source_snapshots(
+                session,
+                tenant_id=tenant_id,
+                case_id=case_id,
+                dce_version_id=dce_version_id,
+                contributions=[
+                    SimpleNamespace(requirement_id=r, content="") for r in requirement_ids
+                ],
+                source_kinds=source_kinds,
+            )
+        buyer_sources = {
+            key: json.loads(json.dumps(value, default=str)) for key, value in buyer_sources.items()
+        }
         return PreparationResponsePlanSources(
             dce_current=True,
             requirement_states=requirement_states,
             facts=facts,
+            buyer_sources=buyer_sources,
         )

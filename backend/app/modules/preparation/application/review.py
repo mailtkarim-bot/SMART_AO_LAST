@@ -321,7 +321,8 @@ class PreparationReviewService:
             raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
         from app.modules.preparation.infrastructure.response_artifact import read_response_artifact
 
-        content, _ = read_response_artifact(self._storage, draft)
+        with self._session_factory() as session:
+            content, _ = read_response_artifact(self._storage, draft, session=session)
         return draft, content
 
     def read_buyer_docx_inputs(
@@ -351,12 +352,11 @@ class PreparationReviewService:
                     read_response_artifact,
                 )
 
-                content, text = read_response_artifact(self._storage, draft)
+                with self._session_factory() as session:
+                    content, text = read_response_artifact(self._storage, draft, session=session)
             except Exception as error:
                 raise PermissionError("RESPONSE_DRAFT_UNKNOWN") from error
-            if hashlib.sha256(
-                content
-            ).hexdigest() != draft.content_sha256 or contains_forbidden_text(text):
+            if hashlib.sha256(content).hexdigest() != draft.content_sha256:
                 raise PermissionError("RESPONSE_DRAFT_UNKNOWN")
             result.append((draft, text))
         return tuple(result)
@@ -576,6 +576,10 @@ class PreparationReviewHandler:
         }
         if self._source_reader is None:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
+        distinguished = command.source_model_version == 2 or any(
+            i.source_kind == "DCE_REQUIREMENT" for i in command.items
+        )
+        source_kinds = {i.requirement_id: i.source_kind for i in command.items}
         sources = self._source_reader.read(
             session=session,
             tenant_id=package.tenant_id,
@@ -585,6 +589,7 @@ class PreparationReviewHandler:
             requirement_ids=requirement_ids,
             proposal_ids=proposal_ids,
             evaluated_at=context.received_at,
+            **({"source_kinds": source_kinds} if distinguished else {}),
         )
         if not sources.dce_current:
             raise CommandExecutionError("VERSION_CONFLICT")
@@ -605,7 +610,7 @@ class PreparationReviewHandler:
             source_version_id = None
             source_validity_state = "UNKNOWN"
             source_state = "UNKNOWN"
-            if item.source_proposal_id is not None:
+            if item.source_kind == "ENTERPRISE_PROPOSAL" and item.source_proposal_id is not None:
                 if fact is None:
                     raise CommandExecutionError("NOT_FOUND_OR_FORBIDDEN")
                 if fact.requirement_id != item.requirement_id or fact.task_id is not None:
@@ -637,9 +642,20 @@ class PreparationReviewHandler:
                     "source_evidence_state": source_state,
                 }
             )
+        if distinguished:
+            for item in items:
+                key = UUID(item["requirement_id"])
+                buyer = sources.buyer_sources.get(key, {})
+                item.update(
+                    source_kind=source_kinds[key],
+                    buyer_source_state="CURRENT"
+                    if buyer.get("source_state") == "CURRENT_SOURCE"
+                    else "UNKNOWN",
+                    applicability_state=buyer.get("applicability", "UNKNOWN"),
+                )
         items.sort(key=lambda item: (item["requirement_id"], item["section_code"]))
         content = {
-            "schema_version": 1,
+            "schema_version": 2 if distinguished else 1,
             "case_id": str(package.case_id),
             "package_id": str(package.id),
             "dce_version_id": str(package.dce_version_id),
@@ -652,6 +668,15 @@ class PreparationReviewHandler:
             source_manifest_by_proposal[proposal_id]
             for proposal_id in sorted(source_manifest_by_proposal, key=str)
         ]
+        if distinguished:
+            source_evidence_json.extend(
+                {
+                    "source_kind": "DCE_REQUIREMENT",
+                    "requirement_id": str(r),
+                    "buyer": sources.buyer_sources.get(r, {}),
+                }
+                for r in sorted(requirement_ids, key=str)
+            )
         source_evidence_serialized = json.dumps(
             source_evidence_json, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         ).encode("utf-8")
@@ -661,8 +686,12 @@ class PreparationReviewHandler:
             "SOURCES_CURRENT"
             if all(
                 item["requirement_state"] == "CONFIRMED"
-                and item["source_validity_state"] == "CURRENT"
-                and item["source_evidence_state"] == "CURRENT"
+                and (not distinguished or item["buyer_source_state"] == "CURRENT")
+                and (
+                    item.get("source_kind") == "DCE_REQUIREMENT"
+                    or item["source_validity_state"] == "CURRENT"
+                    and item["source_evidence_state"] == "CURRENT"
+                )
                 for item in items
             )
             else "UNKNOWN"
@@ -928,12 +957,10 @@ class PreparationReviewHandler:
                 read_response_artifact,
             )
 
-            content, decoded = read_response_artifact(self._storage, draft)
+            content, decoded = read_response_artifact(self._storage, draft, session=session)
         except Exception as error:
             raise CommandExecutionError("RESPONSE_DRAFT_UNKNOWN") from error
-        if hashlib.sha256(content).hexdigest() != expected_sha256 or contains_forbidden_text(
-            decoded
-        ):
+        if hashlib.sha256(content).hexdigest() != expected_sha256:
             raise CommandExecutionError("RESPONSE_DRAFT_UNKNOWN")
         from app.modules.preparation.infrastructure.contribution_sources import (
             validate_contribution_sources,
@@ -1371,6 +1398,15 @@ class PreparationReviewHandler:
             != {str(proposal_id) for proposal_id in proposal_ids}
         ):
             raise CommandExecutionError("RESPONSE_PLAN_MISMATCH")
+        distinguished = plan.content_json.get("schema_version") == 2
+        if command is not None and getattr(
+            command, "plan_schema_version", 1
+        ) != plan.content_json.get("schema_version", 1):
+            raise CommandExecutionError("RESPONSE_PLAN_MISMATCH")
+        source_kinds = {
+            UUID(i["requirement_id"]): i.get("source_kind", "ENTERPRISE_PROPOSAL")
+            for i in plan_items
+        }
         sources = self._source_reader.read(
             session=session,
             tenant_id=package.tenant_id,
@@ -1380,6 +1416,7 @@ class PreparationReviewHandler:
             requirement_ids=requirement_ids,
             proposal_ids=proposal_ids,
             evaluated_at=context.received_at,
+            **({"source_kinds": source_kinds} if distinguished else {}),
         )
         if not sources.dce_current:
             raise CommandExecutionError("VERSION_CONFLICT")
@@ -1390,9 +1427,25 @@ class PreparationReviewHandler:
         if any(state != "CONFIRMED" for state in sources.requirement_states.values()):
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         evidence_manifest = {
-            source["source_proposal_id"]: source for source in plan.source_evidence_json
+            source["source_proposal_id"]: source
+            for source in plan.source_evidence_json
+            if "source_proposal_id" in source
         }
+        if distinguished:
+            expected_buyers = {str(key): value for key, value in sources.buyer_sources.items()}
+            stored_buyers = {
+                item["requirement_id"]: item["buyer"]
+                for item in plan.source_evidence_json
+                if item.get("source_kind") == "DCE_REQUIREMENT"
+            }
+            if stored_buyers != expected_buyers or (
+                not working
+                and any(v.get("source_state") != "CURRENT_SOURCE" for v in expected_buyers.values())
+            ):
+                raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         for item in plan_items:
+            if distinguished and item.get("source_kind") == "DCE_REQUIREMENT":
+                continue
             if item.get("source_proposal_id") is None:
                 if working:
                     continue
@@ -1520,6 +1573,12 @@ class PreparationReviewHandler:
                 case_id=package.case_id,
                 dce_version_id=package.dce_version_id,
                 contributions=command.contributions,
+                source_kinds={
+                    UUID(i["requirement_id"]): i["source_kind"]
+                    for i in response_plan.content_json["items"]
+                }
+                if response_plan.content_json.get("schema_version") == 2
+                else None,
             )
         if working:
             content = self._build_working_content(
@@ -1538,7 +1597,22 @@ class PreparationReviewHandler:
             ).encode("utf-8")
         if len(content) > _MAX_RESPONSE_DRAFT_BYTES:
             raise CommandExecutionError("RESPONSE_DRAFT_TOO_LARGE")
-        if contains_forbidden_text(content.decode("utf-8")):
+        from app.modules.preparation.infrastructure.contribution_sources import (
+            response_text_contains_private_data,
+        )
+
+        if response_text_contains_private_data(
+            session,
+            tenant_id=context.tenant_id,
+            case_id=package.case_id,
+            dce_version_id=package.dce_version_id,
+            content=content.decode("utf-8"),
+            expected_plan=(
+                str(response_plan.plan_id),
+                response_plan.version,
+                str(response_plan.package_id),
+            ),
+        ):
             raise CommandExecutionError("FINANCIAL_DATA_FORBIDDEN")
         prefix = "technical-response-work-drafts" if working else "technical-response-drafts"
         storage_key = f"{prefix}/{context.tenant_id}/{package.id}/{command.draft_id}/{version}.md"
@@ -1595,12 +1669,15 @@ class PreparationReviewHandler:
         tenant_id: UUID,
         working: bool = False,
     ) -> dict[UUID, int]:
-        if self._source_storage is None:
-            raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         proof_hashes: dict[UUID, str] = {}
         proof_counts: dict[UUID, int] = {}
         try:
             for item in plan.content_json["items"]:
+                if (
+                    plan.content_json.get("schema_version") == 2
+                    and item.get("source_kind") == "DCE_REQUIREMENT"
+                ):
+                    continue
                 if working and item.get("source_proposal_id") is None:
                     continue
                 proposal_id = UUID(item["source_proposal_id"])
@@ -1634,8 +1711,10 @@ class PreparationReviewHandler:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN") from error
 
         if not proof_hashes:
-            if working:
+            if working or plan.content_json.get("schema_version") == 2:
                 return proof_counts
+            raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
+        if self._source_storage is None:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         rows = session.execute(
             sa.select(EnterpriseDocumentRecord, EnterpriseDocumentUploadRecord)
@@ -1710,7 +1789,11 @@ class PreparationReviewHandler:
             "Sources entreprise incomplètes : UNKNOWN. Aucune conformité ou validation déduite.",
             "",
         ]
-        evidence = {item["source_proposal_id"]: item for item in plan.source_evidence_json}
+        evidence = {
+            item["source_proposal_id"]: item
+            for item in plan.source_evidence_json
+            if "source_proposal_id" in item
+        }
         items = {item["requirement_id"]: item for item in plan.content_json["items"]}
         for contribution in sorted(
             contributions, key=lambda item: (item.section_code, str(item.requirement_id))
@@ -1779,6 +1862,47 @@ class PreparationReviewHandler:
             raise CommandExecutionError("RESPONSE_PLAN_UNKNOWN")
         items: list[ResponsePlanDraftItem] = []
         for item in plan.content_json["items"]:
+            if (
+                plan.content_json.get("schema_version") == 2
+                and item.get("source_kind") == "DCE_REQUIREMENT"
+            ):
+                buyer = (
+                    contribution_sources.get(UUID(item["requirement_id"]), {})
+                    if contribution_sources
+                    else {}
+                )
+                items.append(
+                    ResponsePlanDraftItem(
+                        requirement_id=UUID(item["requirement_id"]),
+                        section_code=item["section_code"],
+                        capability_name=None,
+                        capability_title=None,
+                        capability_version_number=None,
+                        verified_source_count=0,
+                        source_kind="DCE_REQUIREMENT",
+                        buyer_source_state=item["buyer_source_state"],
+                        source_snapshot=json.dumps(
+                            {
+                                "buyer": buyer,
+                                "enterprise": {"state": "UNKNOWN"},
+                                "source_kind": "DCE_REQUIREMENT",
+                                "response_plan_id": str(plan.plan_id),
+                                "response_plan_version": plan.version,
+                                "section_code": item["section_code"],
+                                "human_content_present": any(
+                                    c.requirement_id == UUID(item["requirement_id"]) and c.content
+                                    for c in contributions or []
+                                ),
+                                "applicability": item.get("applicability_state", "UNKNOWN"),
+                                "coverage": "UNKNOWN",
+                            },
+                            ensure_ascii=False,
+                            sort_keys=True,
+                            default=str,
+                        ),
+                    )
+                )
+                continue
             proposal_id = UUID(item["source_proposal_id"])
             fact = source_facts.get(proposal_id)
             capability = capabilities.get(fact.capability_version_id) if fact is not None else None
@@ -1800,7 +1924,7 @@ class PreparationReviewHandler:
                             "enterprise": next(
                                 source
                                 for source in plan.source_evidence_json
-                                if source["source_proposal_id"] == str(proposal_id)
+                                if source.get("source_proposal_id") == str(proposal_id)
                             ),
                             "source_proposal_id": str(proposal_id),
                             "capability_version_id": str(fact.capability_version_id),

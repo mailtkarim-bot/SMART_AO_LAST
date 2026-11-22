@@ -158,3 +158,64 @@ def test_unknown_missing_only_manifest_cannot_authorize_later_corrected_text(mon
         sources.validate_contribution_sources(
             None, tenant_id=uuid4(), case_id=uuid4(), dce_version_id=uuid4(), content=text
         )
+
+
+def test_source_nature_preserves_legacy_intent_and_rejects_mixed_authority():
+    from app.modules.preparation.application.plan_commands import (
+        CreatePreparationResponsePlanCommand,
+    )
+    from app.modules.preparation.public.contracts import CreatePreparationResponsePlanRequest
+    from pydantic import ValidationError
+
+    requirement, proposal = uuid4(), uuid4()
+    payload = dict(
+        command_id=uuid4(),
+        idempotency_key=uuid4(),
+        plan_id=uuid4(),
+        package_id=uuid4(),
+        expected_package_revision=0,
+        items=[
+            dict(requirement_id=requirement, section_code="METHOD", source_proposal_id=proposal)
+        ],
+    )
+    legacy = CreatePreparationResponsePlanCommand(**payload).model_dump(mode="json")
+    assert "source_model_version" not in legacy
+    assert "source_kind" not in legacy["items"][0]
+    explicit = CreatePreparationResponsePlanCommand(
+        **{**payload, "items": [{**payload["items"][0], "source_kind": "ENTERPRISE_PROPOSAL"}]}
+    ).model_dump(mode="json")
+    assert explicit == legacy
+    for model, data in [
+        (CreatePreparationResponsePlanCommand, payload),
+        (
+            CreatePreparationResponsePlanRequest,
+            {k: v for k, v in payload.items() if k != "package_id"},
+        ),
+    ]:
+        with pytest.raises(ValidationError):
+            model.model_validate(
+                {**data, "items": [{**data["items"][0], "source_kind": "DCE_REQUIREMENT"}]}
+            )
+
+
+def test_one_requirement_cannot_silently_change_source_nature_between_sections():
+    from app.modules.preparation.public.contracts import CreatePreparationResponsePlanRequest
+    from pydantic import ValidationError
+
+    requirement = uuid4()
+    with pytest.raises(ValidationError, match="RESPONSE_PLAN_SOURCE_KIND_CONFLICT"):
+        CreatePreparationResponsePlanRequest(
+            command_id=uuid4(),
+            idempotency_key=uuid4(),
+            plan_id=uuid4(),
+            expected_package_revision=0,
+            items=[
+                dict(requirement_id=requirement, section_code="METHOD", source_proposal_id=None),
+                dict(
+                    requirement_id=requirement,
+                    section_code="SOURCES",
+                    source_proposal_id=None,
+                    source_kind="DCE_REQUIREMENT",
+                ),
+            ],
+        )

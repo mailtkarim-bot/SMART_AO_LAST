@@ -95,11 +95,13 @@ def build_response_coverage(*, requirements, contributions, regions=None) -> lis
 class ResponsePlanDraftItem:
     requirement_id: UUID
     section_code: str
-    capability_name: str
-    capability_title: str
-    capability_version_number: int
+    capability_name: str | None
+    capability_title: str | None
+    capability_version_number: int | None
     verified_source_count: int
     source_snapshot: str | None = None
+    source_kind: str = "ENTERPRISE_PROPOSAL"
+    buyer_source_state: str = "UNKNOWN"
 
 
 _RESPONSE_PLAN_SECTIONS = {
@@ -145,8 +147,34 @@ def build_response_plan_draft(
         lines.extend([f"## {_RESPONSE_PLAN_SECTIONS[section]}", ""])
         section_items = [item for item in ordered if item.section_code == section]
         for index, item in enumerate(section_items, start=1):
-            if item.verified_source_count <= 0:
-                raise ValueError("response-plan source is not verified")
+            if item.source_kind == "DCE_REQUIREMENT":
+                if item.buyer_source_state != "CURRENT" or item.source_snapshot is None:
+                    raise ValueError("buyer source is not verified")
+                origin = [
+                    "- Consigne acheteur : source DCE exacte relue.",
+                    (
+                        "- Justificatifs de l’entreprise : UNKNOWN ; "
+                        "aucune affirmation d’entreprise justifiée par ce choix."
+                    ),
+                ]
+            else:
+                if (
+                    item.verified_source_count <= 0
+                    or item.capability_name is None
+                    or item.capability_title is None
+                ):
+                    raise ValueError("response-plan source is not verified")
+                origin = [
+                    (
+                        f"- Proposition choisie : {_safe_response_fact(item.capability_name)} — "
+                        f"{_safe_response_fact(item.capability_title)} "
+                        f"(version {item.capability_version_number})."
+                    ),
+                    (
+                        f"- {item.verified_source_count} pièce(s) relue(s); "
+                        "SHA-256 recalculés et concordants avec le manifeste privé."
+                    ),
+                ]
             contribution = by_item.get((item.requirement_id, item.section_code))
             wording = "- Contribution : à rédiger et vérifier par le Collaborateur."
             if contribution is not None:
@@ -172,11 +200,7 @@ def build_response_plan_draft(
                         if contribution is not None
                         else ""
                     ),
-                    f"- Proposition choisie : {_safe_response_fact(item.capability_name)} — "
-                    f"{_safe_response_fact(item.capability_title)} "
-                    f"(version {item.capability_version_number}).",
-                    f"- {item.verified_source_count} pièce(s) relue(s); SHA-256 recalculés "
-                    "et concordants avec le manifeste privé.",
+                    *origin,
                     *(
                         (["- Sources résolues côté serveur : " + item.source_snapshot])
                         if contribution is not None and item.source_snapshot

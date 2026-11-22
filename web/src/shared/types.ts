@@ -1571,6 +1571,9 @@ export type PreparationResponsePlanSection =
   | "SOURCES";
 
 export type PreparationResponsePlanItem = {
+  source_kind?: "ENTERPRISE_PROPOSAL" | "DCE_REQUIREMENT";
+  buyer_source_state?: "CURRENT" | "UNKNOWN";
+  applicability_state?: "UNKNOWN" | "APPLIES" | "NOT_APPLICABLE";
   requirement_id: string;
   requirement_state: "CONFIRMED" | "REVIEW_REQUIRED" | "NOT_APPLICABLE" | "UNKNOWN";
   section_code: PreparationResponsePlanSection;
@@ -1588,7 +1591,7 @@ export type PreparationResponsePlan = {
   state: "UNKNOWN" | "SOURCES_CURRENT";
   plan_sha256: string;
   content: {
-    schema_version: 1;
+    schema_version: 1 | 2;
     case_id: string;
     package_id: string;
     dce_version_id: string;
@@ -1602,6 +1605,7 @@ export type PreparationResponsePlanList = {
 };
 
 export type CreatePreparationResponsePlanInput = {
+  source_model_version?: 2;
   command_id: string;
   idempotency_key: string;
   correlation_id: string;
@@ -1611,6 +1615,7 @@ export type CreatePreparationResponsePlanInput = {
     requirement_id: string;
     section_code: PreparationResponsePlanSection;
     source_proposal_id: string | null;
+    source_kind?: "DCE_REQUIREMENT";
   }>;
 };
 
@@ -1654,6 +1659,7 @@ export type ResponseContribution = {
 };
 
 export type CreateTechnicalResponseDraftInput = {
+  plan_schema_version?: 2;
   contributions?: ResponseContribution[];
   expected_package_revision: number;
   source_document_id: string;

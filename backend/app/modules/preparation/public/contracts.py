@@ -259,7 +259,16 @@ class CreateTechnicalResponseDraftRequest(PreparationCommandRequest):
     )
 
 
+class CreateSourcedTechnicalResponseDraftRequest(CreateTechnicalResponseDraftRequest):
+    """Explicit new-source contract; legacy requests still require enterprise references."""
+
+    plan_schema_version: Literal[2]
+    source_refs: list[UUID] = Field(max_length=64)
+    contributions: list[ResponseContribution] = Field(min_length=1, max_length=64)
+
+
 class CreateWorkingTechnicalResponseDraftRequest(CreateTechnicalResponseDraftRequest):
+    plan_schema_version: Literal[1, 2] = 1
     source_refs: list[UUID] = Field(max_length=64)
     contributions: list[ResponseContribution] = Field(min_length=1, max_length=64)
 
@@ -272,12 +281,28 @@ class PreparationResponsePlanItemRequest(BaseModel):
         "COVER", "UNDERSTANDING", "METHOD", "RESOURCES", "SCHEDULE", "RISKS", "SOURCES"
     ]
     source_proposal_id: UUID | None = None
+    source_kind: Literal["ENTERPRISE_PROPOSAL", "DCE_REQUIREMENT"] = "ENTERPRISE_PROPOSAL"
+
+    @model_validator(mode="after")
+    def source_nature(self):
+        if self.source_kind == "DCE_REQUIREMENT" and self.source_proposal_id is not None:
+            raise ValueError("DCE_SOURCE_CANNOT_ASSERT_ENTERPRISE_PROPOSAL")
+        return self
 
 
 class CreatePreparationResponsePlanRequest(PreparationCommandRequest):
     expected_package_revision: int = Field(ge=0)
     plan_id: UUID
     items: list[PreparationResponsePlanItemRequest] = Field(min_length=1, max_length=64)
+    source_model_version: Literal[1, 2] | None = None
+
+    @model_validator(mode="after")
+    def source_model(self):
+        if self.source_model_version == 1 and any(
+            i.source_kind == "DCE_REQUIREMENT" for i in self.items
+        ):
+            raise ValueError("DCE_SOURCE_REQUIRES_MODEL_2")
+        return self
 
     @field_validator("items")
     @classmethod
@@ -287,6 +312,11 @@ class CreatePreparationResponsePlanRequest(PreparationCommandRequest):
         identities = [(item.requirement_id, item.section_code) for item in items]
         if len(identities) != len(set(identities)):
             raise ValueError("RESPONSE_PLAN_ITEM_DUPLICATE")
+        kinds = {}
+        for item in items:
+            if item.requirement_id in kinds and kinds[item.requirement_id] != item.source_kind:
+                raise ValueError("RESPONSE_PLAN_SOURCE_KIND_CONFLICT")
+            kinds[item.requirement_id] = item.source_kind
         return items
 
 
@@ -427,11 +457,21 @@ class PreparationResponsePlanItemProjection(BaseModel):
     source_validity_state: Literal["CURRENT", "EXPIRED", "UNKNOWN"]
     source_evidence_state: Literal["CURRENT", "EXPIRED", "UNKNOWN"]
 
+    source_kind: Literal["ENTERPRISE_PROPOSAL", "DCE_REQUIREMENT"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    buyer_source_state: Literal["CURRENT", "UNKNOWN"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    applicability_state: Literal["APPLIES", "NOT_APPLICABLE", "UNKNOWN"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+
 
 class PreparationResponsePlanContentProjection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal[1]
+    schema_version: Literal[1, 2]
     case_id: UUID
     package_id: UUID
     dce_version_id: UUID

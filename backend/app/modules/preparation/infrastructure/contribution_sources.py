@@ -18,7 +18,41 @@ from app.modules.membership.public.text_safety import contains_forbidden_text
 from app.platform.events.dispatcher import CommandExecutionError
 
 
-def contribution_source_snapshots(session, *, tenant_id, case_id, dce_version_id, contributions):
+def current_scope_qualifications(session, *, tenant_id, case_id, dce_version_id):
+    from app.modules.case.infrastructure.analysis_summary_reader import (
+        SqlAlchemyCaseAnalysisSummaryReader,
+    )
+
+    summary = SqlAlchemyCaseAnalysisSummaryReader(session).get(
+        tenant_id=tenant_id, case_id=case_id, include_follow_ups=False
+    )
+    if (
+        not summary
+        or UUID(str(summary["dce_version_id"])) != dce_version_id
+        or summary["source_context_state"] != "CURRENT"
+    ):
+        return {}
+    result = {}
+    for axis in summary["axes"]:
+        for point in axis["items"]:
+            act = point.get("human_assessment")
+            treatment = act.get("treatment") if act and act["state"] == "CURRENT" else None
+            value = treatment.get("applicability") if treatment else None
+            if point["kind"] == "REQUIREMENT" and value in {"APPLIES", "NOT_APPLICABLE"}:
+                result[UUID(str(point["item_id"]))] = {
+                    "value": value,
+                    "reference": {
+                        "assessment_id": str(act["assessment_id"]),
+                        "revision": act["revision"],
+                        "source_context_sha256": act["source_context_sha256"],
+                    },
+                }
+    return result
+
+
+def contribution_source_snapshots(
+    session, *, tenant_id, case_id, dce_version_id, contributions, source_kinds=None
+):
     for model, condition, identity in [
         (CaseRecord, CaseRecord.id == case_id, CaseRecord.id),
         (
@@ -57,6 +91,13 @@ def contribution_source_snapshots(session, *, tenant_id, case_id, dce_version_id
         )
     )
     requirements = {point.requirement_id: point for point in lookup.reading.requirements}
+    scopes = (
+        current_scope_qualifications(
+            session, tenant_id=tenant_id, case_id=case_id, dce_version_id=dce_version_id
+        )
+        if source_kinds is not None
+        else {}
+    )
     result = {}
     for contribution in contributions:
         point = requirements.get(contribution.requirement_id)
@@ -67,6 +108,12 @@ def contribution_source_snapshots(session, *, tenant_id, case_id, dce_version_id
             "lot": "UNKNOWN",
             "case_scope_fingerprint": scope_fingerprint,
         }
+        if source_kinds is not None:
+            source.update(
+                schema_version=2,
+                applicability=scopes.get(contribution.requirement_id, {}).get("value", "UNKNOWN"),
+                scope_qualification=scopes.get(contribution.requirement_id, {}).get("reference"),
+            )
         if point is not None and point.document_family not in {"DPGF", "BPU"}:
             source.update(
                 confirmation_revision=point.confirmation_revision,
@@ -103,7 +150,11 @@ def contribution_source_snapshots(session, *, tenant_id, case_id, dce_version_id
                         quote = fragment.text.encode()[start:end].decode("utf-8")
                     except UnicodeDecodeError:
                         quote = ""
-                    if quote and not contains_forbidden_text(quote):
+                    if quote and (
+                        source_kinds is not None
+                        and source_kinds.get(contribution.requirement_id) == "DCE_REQUIREMENT"
+                        or not contains_forbidden_text(quote)
+                    ):
                         source["buyer_excerpt"] = quote
         if contribution.content and (
             source["source_state"] != "CURRENT_SOURCE" or not source.get("buyer_excerpt")
@@ -116,7 +167,110 @@ def contribution_source_snapshots(session, *, tenant_id, case_id, dce_version_id
 CONTRIBUTION_SOURCE_PREFIX = "- Sources résolues côté serveur : "
 
 
-def validate_contribution_sources(session, *, tenant_id, case_id, dce_version_id, content):
+def source_kinds_for_artifact(
+    session, *, tenant_id, case_id, dce_version_id, stored, package_id=None
+):
+    """A source marker is not authority: bind it to the scoped immutable plan."""
+    from app.modules.preparation.infrastructure.models import (
+        PreparationPackageRecord,
+        PreparationResponsePlanRecord,
+    )
+
+    if not any(item.get("buyer", {}).get("schema_version") == 2 for item in stored):
+        return None
+    if not all(item.get("buyer", {}).get("schema_version") == 2 for item in stored):
+        raise ValueError("mixed source contracts")
+    refs = {(item["response_plan_id"], item["response_plan_version"]) for item in stored}
+    if len(refs) != 1:
+        raise ValueError("mixed response plans")
+    plan_id, version = next(iter(refs))
+    plan = session.scalar(
+        sa.select(PreparationResponsePlanRecord)
+        .join(
+            PreparationPackageRecord,
+            sa.and_(
+                PreparationPackageRecord.tenant_id == tenant_id,
+                PreparationPackageRecord.id == PreparationResponsePlanRecord.package_id,
+            ),
+        )
+        .where(
+            PreparationResponsePlanRecord.tenant_id == tenant_id,
+            PreparationResponsePlanRecord.plan_id == UUID(plan_id),
+            PreparationResponsePlanRecord.version == version,
+            PreparationResponsePlanRecord.dce_version_id == dce_version_id,
+            PreparationPackageRecord.case_id == case_id,
+            *([PreparationPackageRecord.id == package_id] if package_id is not None else []),
+        )
+    )
+    if plan is None or plan.content_json.get("schema_version") != 2:
+        raise ValueError("source contract not found")
+    expected = {(i["requirement_id"], i["section_code"]) for i in plan.content_json["items"]}
+    actual = [(i["buyer"]["requirement_id"], i["section_code"]) for i in stored]
+    if set(actual) != expected or len(actual) != len(expected):
+        raise ValueError("source contract items differ")
+    return {UUID(i["requirement_id"]): i["source_kind"] for i in plan.content_json["items"]}
+
+
+def response_text_contains_private_data(
+    session, *, tenant_id, case_id, dce_version_id, content, expected_plan=None
+):
+    """Exempt only a verified schema2 DCE quote value, never a prefixed line or free text."""
+    if not contains_forbidden_text(content):
+        return False
+    lines = content.splitlines(keepends=True)
+    try:
+        rows = [
+            json.loads(line[len(CONTRIBUTION_SOURCE_PREFIX) :])
+            for line in lines
+            if line.startswith(CONTRIBUTION_SOURCE_PREFIX)
+        ]
+        if expected_plan is not None and any(
+            (r.get("response_plan_id"), r.get("response_plan_version")) != expected_plan[:2]
+            for r in rows
+        ):
+            raise ValueError("artifact source plan differs")
+        kinds = source_kinds_for_artifact(
+            session,
+            tenant_id=tenant_id,
+            case_id=case_id,
+            dce_version_id=dce_version_id,
+            stored=rows,
+            package_id=UUID(expected_plan[2])
+            if expected_plan and len(expected_plan) == 3
+            else None,
+        )
+        if kinds is None:
+            return True
+        validate_contribution_sources(
+            session,
+            tenant_id=tenant_id,
+            case_id=case_id,
+            dce_version_id=dce_version_id,
+            content=content,
+            package_id=UUID(expected_plan[2])
+            if expected_plan and len(expected_plan) == 3
+            else None,
+        )
+        filtered = []
+        for line in lines:
+            if line.startswith(CONTRIBUTION_SOURCE_PREFIX):
+                item = json.loads(line[len(CONTRIBUTION_SOURCE_PREFIX) :])
+                if kinds[UUID(item["buyer"]["requirement_id"])] == "DCE_REQUIREMENT":
+                    item["buyer"]["buyer_excerpt"] = "CITATION_DCE_VERIFIEE"
+                line = (
+                    CONTRIBUTION_SOURCE_PREFIX
+                    + json.dumps(item, ensure_ascii=False, sort_keys=True)
+                    + "\n"
+                )
+            filtered.append(line)
+        return contains_forbidden_text("".join(filtered))
+    except (KeyError, TypeError, ValueError) as error:
+        raise CommandExecutionError("CONTRIBUTION_SOURCE_UNKNOWN") from error
+
+
+def validate_contribution_sources(
+    session, *, tenant_id, case_id, dce_version_id, content, package_id=None
+):
     rows = [
         line[len(CONTRIBUTION_SOURCE_PREFIX) :]
         for line in content.splitlines()
@@ -131,19 +285,33 @@ def validate_contribution_sources(session, *, tenant_id, case_id, dce_version_id
         contributions = [
             SimpleNamespace(
                 requirement_id=UUID(item["buyer"]["requirement_id"]),
-                content="present",
+                content=(
+                    ""
+                    if item.get("buyer", {}).get("schema_version") == 2
+                    and item.get("human_content_present") is False
+                    else "present"
+                ),
             )
             for item in stored
         ]
         identities = [(item["buyer"]["requirement_id"], item["section_code"]) for item in stored]
         if len(identities) != len(set(identities)):
             raise ValueError("duplicate contribution")
+        kinds = source_kinds_for_artifact(
+            session,
+            tenant_id=tenant_id,
+            case_id=case_id,
+            dce_version_id=dce_version_id,
+            stored=stored,
+            package_id=package_id,
+        )
         current = contribution_source_snapshots(
             session,
             tenant_id=tenant_id,
             case_id=case_id,
             dce_version_id=dce_version_id,
             contributions=contributions,
+            source_kinds=kinds,
         )
         for item, contribution in zip(stored, contributions, strict=True):
             if (

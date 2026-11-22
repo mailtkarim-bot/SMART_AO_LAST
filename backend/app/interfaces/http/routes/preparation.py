@@ -20,6 +20,7 @@ from app.modules.preparation.application.review import PreparationReviewService
 from app.modules.preparation.application.review_commands import (
     AddPreparationCorrectionCommand,
     CreateBuyerDocxResponseDraftCommand,
+    CreateSourcedTechnicalResponseDraftCommand,
     CreateTechnicalResponseDraftCommand,
     CreateWorkingTechnicalResponseDraftCommand,
     DecidePreparationReviewCommand,
@@ -31,6 +32,7 @@ from app.modules.preparation.public.contracts import (
     BuyerDocxInputsRequest,
     CreateBuyerDocxResponseDraftRequest,
     CreatePreparationResponsePlanRequest,
+    CreateSourcedTechnicalResponseDraftRequest,
     CreateTechnicalResponseDraftRequest,
     CreateWorkingTechnicalResponseDraftRequest,
     DecidePreparationReviewRequest,
@@ -548,6 +550,7 @@ def build_preparation_review_router(
                 package_id=package_id,
                 plan_id=request.plan_id,
                 expected_package_revision=request.expected_package_revision,
+                source_model_version=request.source_model_version,
                 items=[item.model_dump() for item in request.items],
             ),
         )
@@ -652,7 +655,7 @@ def build_preparation_review_router(
     @router.post("/{package_id}/response-drafts", response_model=PreparationCommandResponse)
     def create_response_draft(
         package_id: UUID,
-        request: CreateTechnicalResponseDraftRequest,
+        request: CreateTechnicalResponseDraftRequest | CreateSourcedTechnicalResponseDraftRequest,
         authorization: str | None = Header(default=None),
     ):
         actor = _resolve_context(
@@ -662,7 +665,11 @@ def build_preparation_review_router(
         return _dispatch_review(
             service=service,
             actor=actor,
-            command=CreateTechnicalResponseDraftCommand(
+            command=(
+                CreateSourcedTechnicalResponseDraftCommand
+                if isinstance(request, CreateSourcedTechnicalResponseDraftRequest)
+                else CreateTechnicalResponseDraftCommand
+            )(
                 command_id=request.command_id,
                 idempotency_key=request.idempotency_key,
                 correlation_id=request.correlation_id,

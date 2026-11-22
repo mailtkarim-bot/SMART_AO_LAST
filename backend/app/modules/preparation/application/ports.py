@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, Protocol
 from uuid import UUID
@@ -78,6 +78,7 @@ class PreparationResponsePlanSources:
     dce_current: bool
     requirement_states: dict[UUID, PreparationRequirementState]
     facts: dict[UUID, PreparationResponsePlanFact]
+    buyer_sources: dict[UUID, dict] = field(default_factory=dict)
 
 
 class PreparationResponsePlanSourceReader(Protocol):
@@ -94,6 +95,7 @@ class PreparationResponsePlanSourceReader(Protocol):
         requirement_ids: set[UUID],
         proposal_ids: set[UUID],
         evaluated_at: datetime,
+        source_kinds: dict[UUID, str] | None = None,
     ) -> PreparationResponsePlanSources: ...
 
 

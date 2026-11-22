@@ -700,3 +700,28 @@ it("retries the same working-draft write without calling the formal endpoint",as
  expect(createWorkingTechnicalResponseDraft.mock.calls[0][1]).not.toHaveProperty("working_only");
  expect(api.createTechnicalResponseDraft).not.toHaveBeenCalled();
 });
+
+it("admits a sourced buyer instruction while keeping company evidence unknown", async () => {
+  const current = responsePlan();
+  const sourced = {...current, content:{...current.content, schema_version:2 as const,
+    items:current.content.items.map(item=>({...item,source_kind:"DCE_REQUIREMENT" as const,
+      buyer_source_state:"CURRENT" as const,applicability_state:"UNKNOWN" as const,
+      source_proposal_id:null,source_capability_version_id:null,
+      source_validity_state:"UNKNOWN" as const,source_evidence_state:"UNKNOWN" as const}))}};
+  const api = {
+    getCollaboratorPreparation:vi.fn().mockResolvedValue({...preparation(),generated_documents:[{document_id:"document-1",version:1,document_kind:"TECHNICAL_RESPONSE",state:"GENERATED",readiness_revision:3}]}),
+    listCollaboratorTasks:vi.fn().mockResolvedValue({case_id:"case-1",tasks:[]}),
+    getPreparationResponsePlans:vi.fn().mockResolvedValue({package_id:"package-1",plans:[sourced]}),
+    getCapabilityAssessments:vi.fn().mockResolvedValue({proposals:[],gaps:[]}),
+    getCapabilityCandidates:vi.fn().mockResolvedValue([]),
+    createTechnicalResponseDraft:vi.fn().mockResolvedValue({status:"SUCCEEDED"}),
+  } as unknown as WizardApi;
+  const {result}=renderWizardHook(api,vi.fn());
+  act(()=>{result.current.setWizardCaseId("case-1");result.current.setWizardPackageId("package-1");});
+  await act(async()=>{await result.current.loadCollaboratorWizard();});
+  expect(result.current.canCreateWizardResponseDraft).toBe(true);
+  await act(async()=>{await result.current.createWizardResponseDraft([{requirement_id:"requirement-1",section_code:"METHOD",content:"Consigne prise en compte pour rédaction.",missing:"Applicabilité UNKNOWN."}]);});
+  expect(api.createTechnicalResponseDraft).toHaveBeenCalledWith("package-1",expect.objectContaining({plan_schema_version:2,source_refs:[]}));
+  act(()=>result.current.setWizardResponsePlanItem("requirement-1",{source_kind:"ENTERPRISE_PROPOSAL"}));
+  expect(result.current.canCreateWizardResponseDraft).toBe(false);
+});

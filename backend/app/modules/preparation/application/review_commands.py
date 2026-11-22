@@ -132,13 +132,24 @@ class CreateTechnicalResponseDraftCommand(ApplicationCommand):
         payload = handler(self)
         if self.contributions is None:
             payload.pop("contributions", None)
+        if payload.get("plan_schema_version") == 1:
+            payload.pop("plan_schema_version", None)
         return payload
+
+
+class CreateSourcedTechnicalResponseDraftCommand(CreateTechnicalResponseDraftCommand):
+    """Formal schema2 response, possibly based solely on verified buyer clauses."""
+
+    plan_schema_version: Literal[2] = 2
+    source_refs: list[UUID] = Field(max_length=64)
+    contributions: list[ResponseContribution] = Field(min_length=1, max_length=64)
 
 
 class CreateWorkingTechnicalResponseDraftCommand(CreateTechnicalResponseDraftCommand):
     """Save human work with explicit missing sources; never a formal candidate."""
 
     command_type = "CreateWorkingTechnicalResponseDraft"
+    plan_schema_version: Literal[1, 2] = 1
     source_refs: list[UUID] = Field(max_length=64)
     contributions: list[ResponseContribution] = Field(min_length=1, max_length=64)
 

@@ -56,7 +56,7 @@ class BuyerDocxResponseDraftHandler:
         )
         if not source_review or len(source_review) != 1:
             raise CommandExecutionError("RESPONSE_DRAFT_REVIEW_REQUIRED")
-        source_bytes, _ = read_response_artifact(self.review._storage, original)
+        source_bytes, _ = read_response_artifact(self.review._storage, original, session=session)
         template = load_buyer_template(
             session,
             tenant_id=context.tenant_id,

@@ -478,11 +478,25 @@ export function CollaboratorWizardPanel({
                             <option value="">Choisir une section…</option>
                             {responsePlanSections.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                           </select>
+                          <label htmlFor={`${sourceId}-kind`}>Nature de la source — exigence {index + 1}</label>
+                          <select id={`${sourceId}-kind`} value={item?.source_kind ?? "ENTERPRISE_PROPOSAL"}
+                            disabled={responsePlanControlsDisabled}
+                            onChange={(event) => onChangeResponsePlanItem(requirement.requirement_id, {
+                              source_kind: event.target.value as "ENTERPRISE_PROPOSAL" | "DCE_REQUIREMENT",
+                              source_proposal_id: null,
+                            })}>
+                            <option value="ENTERPRISE_PROPOSAL">Fait entreprise — justificatif requis</option>
+                            <option value="DCE_REQUIREMENT">Consigne acheteur — DCE exact</option>
+                          </select>
+                          {item?.source_kind === "DCE_REQUIREMENT" && <p className="response-plan-message">
+                            Source acheteur à relire ; justificatifs entreprise : UNKNOWN. Ce choix ne prouve aucune capacité ni conformité.
+                            Applicabilité enregistrée : {wizardResponsePlan.exactPlan?.content.items.find(row => row.requirement_id === requirement.requirement_id)?.applicability_state ?? "UNKNOWN"} (qualification humaine).
+                          </p>}
                           <label htmlFor={sourceId}>Proposition de capacité (facultatif)</label>
                           <select
                             id={sourceId}
                             value={item?.source_proposal_id ?? ""}
-                            disabled={responsePlanControlsDisabled}
+                            disabled={responsePlanControlsDisabled || item?.source_kind === "DCE_REQUIREMENT"}
                             onChange={(event) => onChangeResponsePlanItem(requirement.requirement_id, { source_proposal_id: event.target.value || null })}
                           >
                             <option value="">Aucune proposition · le plan restera UNKNOWN</option>

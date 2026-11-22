@@ -445,7 +445,9 @@ class PreparationTransmissionHandler:
                     read_response_artifact,
                 )
 
-                draft_content, decoded = read_response_artifact(self._storage, draft)
+                draft_content, decoded = read_response_artifact(
+                    self._storage, draft, session=session
+                )
             except Exception as error:
                 raise CommandExecutionError("RESPONSE_DRAFT_UNKNOWN") from error
             if hashlib.sha256(draft_content).hexdigest() != draft.content_sha256:

@@ -157,7 +157,7 @@ def validate_buyer_docx_sources(session, *, tenant_id, package, draft, storage):
             or original.response_plan_version != draft.response_plan_version
         ):
             raise ValueError("source")
-        source_bytes, text = read_response_artifact(storage, original)
+        source_bytes, text = read_response_artifact(storage, original, session=session)
         validate_contribution_sources(
             session,
             tenant_id=tenant_id,
@@ -234,7 +234,7 @@ def inspect_buyer_docx_inputs(session, *, tenant_id, package_id, source_response
     PreparationTransmissionHandler(storage=storage).current_c10_review_manifest(
         session=session, package=package, tenant_id=tenant_id, selected_response_draft=source
     )
-    raw, _ = read_response_artifact(storage, original)
+    raw, _ = read_response_artifact(storage, original, session=session)
     contributions = source_contributions(raw)
     documents = list(
         session.scalars(

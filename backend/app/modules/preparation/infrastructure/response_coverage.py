@@ -90,7 +90,7 @@ def read_response_coverage(session, *, tenant_id, package_id, selection, storage
     ):
         raise CommandExecutionError("CONTRIBUTION_SOURCE_UNKNOWN")
     try:
-        raw, text = read_response_artifact(storage, draft)
+        raw, text = read_response_artifact(storage, draft, session=session)
         selected_byte_size = len(raw)
         regions = None
         if draft.content_format == "DOCX":
@@ -112,7 +112,7 @@ def read_response_coverage(session, *, tenant_id, package_id, selection, storage
                     TechnicalResponseDraftRecord.version == original.version,
                 )
             )
-            raw, _ = read_response_artifact(storage, source)
+            raw, _ = read_response_artifact(storage, source, session=session)
         else:
             validate_contribution_sources(
                 session,

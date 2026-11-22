@@ -340,7 +340,8 @@ class PreparationService:
                     read_response_artifact,
                 )
 
-                _, text = read_response_artifact(self._storage, draft)
+                with self._session_factory() as session:
+                    _, text = read_response_artifact(self._storage, draft, session=session)
             except Exception:
                 # A missing or unreadable historical artifact remains UNKNOWN in the read model.
                 pass
@@ -356,7 +357,8 @@ class PreparationService:
             raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
         from app.modules.preparation.infrastructure.response_artifact import read_response_artifact
 
-        content, _ = read_response_artifact(self._storage, draft)
+        with self._session_factory() as session:
+            content, _ = read_response_artifact(self._storage, draft, session=session)
         return draft, content
 
     def read_response_coverage(self, *, actor, package_id, selection, now):

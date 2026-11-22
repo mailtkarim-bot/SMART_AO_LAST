@@ -422,3 +422,14 @@ it("restores saved working text after a new render of its exact plan",()=>{
  expect(screen.getByRole("textbox",{name:"Manques à confirmer — exigence 1"})).toHaveValue("Justificatif à fournir UNKNOWN");
  expect(screen.getByRole("button",{name:"Créer le brouillon de réponse"})).toBeDisabled();
 });
+
+it("distinguishes a buyer instruction without assigning company evidence", () => {
+  const onChangeResponsePlanItem = vi.fn();
+  renderPanel({wizardPackage: packageProjection, onChangeResponsePlanItem});
+  fireEvent.change(screen.getByLabelText("Nature de la source — exigence 1"), {
+    target: {value: "DCE_REQUIREMENT"},
+  });
+  expect(onChangeResponsePlanItem).toHaveBeenCalledWith("private-requirement-id", {
+    source_kind: "DCE_REQUIREMENT", source_proposal_id: null,
+  });
+});

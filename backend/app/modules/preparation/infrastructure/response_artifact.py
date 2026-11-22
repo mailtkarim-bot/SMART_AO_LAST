@@ -101,7 +101,7 @@ def docx_text(content: bytes) -> str:
     return "\n".join(paragraphs)
 
 
-def read_response_artifact(storage, draft) -> tuple[bytes, str]:
+def read_response_artifact(storage, draft, *, session=None) -> tuple[bytes, str]:
     content = storage.read(storage_key=draft.storage_key)
     format = getattr(draft, "content_format", "MARKDOWN")
     if sha256(content).hexdigest() != draft.content_sha256:
@@ -113,5 +113,45 @@ def read_response_artifact(storage, draft) -> tuple[bytes, str]:
     else:
         raise ValueError("RESPONSE_DRAFT_FORMAT_UNKNOWN")
     if contains_forbidden_text(text):
-        raise ValueError("FINANCIAL_DATA_FORBIDDEN")
+        # Only native Markdown with a real scoped schema2 parent can use verified quote spans.
+        if format != "MARKDOWN" or session is None or not getattr(draft, "response_plan_id", None):
+            raise ValueError("FINANCIAL_DATA_FORBIDDEN")
+        import sqlalchemy as sa
+
+        from app.modules.preparation.infrastructure.contribution_sources import (
+            response_text_contains_private_data,
+        )
+        from app.modules.preparation.infrastructure.models import (
+            PreparationPackageRecord,
+            PreparationResponsePlanRecord,
+        )
+
+        package = session.scalar(
+            sa.select(PreparationPackageRecord).where(
+                PreparationPackageRecord.tenant_id == draft.tenant_id,
+                PreparationPackageRecord.id == draft.package_id,
+            )
+        )
+        plan = session.scalar(
+            sa.select(PreparationResponsePlanRecord).where(
+                PreparationResponsePlanRecord.tenant_id == draft.tenant_id,
+                PreparationResponsePlanRecord.package_id == draft.package_id,
+                PreparationResponsePlanRecord.plan_id == draft.response_plan_id,
+                PreparationResponsePlanRecord.version == draft.response_plan_version,
+            )
+        )
+        if (
+            package is None
+            or plan is None
+            or plan.content_json.get("schema_version") != 2
+            or response_text_contains_private_data(
+                session,
+                tenant_id=draft.tenant_id,
+                case_id=package.case_id,
+                dce_version_id=package.dce_version_id,
+                content=text,
+                expected_plan=(str(plan.plan_id), plan.version, str(plan.package_id)),
+            )
+        ):
+            raise ValueError("FINANCIAL_DATA_FORBIDDEN")
     return content, text

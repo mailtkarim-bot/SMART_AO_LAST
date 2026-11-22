@@ -4,18 +4,18 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-01 — arbitrer la provenance des consignes DCE et des faits entreprise, puis faire entrer la réponse exacte en revue.
+**Prochaine étape unique :** R1-02 — recueillir la décision humaine sur la réponse exacte, puis transmettre son snapshot relu au Patron.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif : R1-01 sur 6 étapes restantes.** Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif : R1-02 sur 6 étapes de R1.** Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
-| R1-01 | ▶ EN COURS | Rédiger une réponse acheteur sourcée, avec couverture et manques compréhensibles | Réponse retrouvable dans l’interface, admissible à la revue selon les contrats ; aucune source inconnue transformée en preuve |
-| R1-02 | À SUIVRE | Revoir la réponse et transmettre son snapshot exact au Patron | Contenu/empreinte relus, actes humains exacts, snapshot et reçu retrouvables |
+| R1-01 | ✓ VALIDÉ LOCAL | Rédiger une réponse acheteur sourcée, avec couverture et manques compréhensibles | Réponse retrouvable dans l’interface, admissible à la revue selon les contrats ; aucune source inconnue transformée en preuve |
+| R1-02 | ▶ EN COURS | Revoir la réponse et transmettre son snapshot exact au Patron | Contenu/empreinte relus, actes humains exacts, snapshot et reçu retrouvables |
 | R1-03 | À SUIVRE | Relire et libérer le prix commercial versionné | Données fictives de référence explicites, octets relus, acte humain distinct et retrouvé |
 | R1-04 | À SUIVRE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
 | R1-05 | À SUIVRE | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
@@ -23,11 +23,22 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 
 **Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
 
-**Dernier résultat sur R1-01 (22/11) :** pièces de candidature non financières importables sans les classer comme méthodes, avec date documentaire UNKNOWN distincte du délai technique d’import. Code `ceb26dc`, schéma151. Natif : DC1 DOCX de travail importé en PENDING, SHA relu et validité UNKNOWN ; aucun acte humain accepté. Puis brouillon de travail v3 enregistré et retrouvé après reload :29 rubriques,27 textes proposés,29 manques, dont sept clauses lot2 à qualifier. Le brouillon reste non admissible ; le bouton formel demeure désactivé. **Curseur : R1-01 → R1-01.**
+**Dernier résultat sur R1-01 (22/11) :** distinction Owner implémentée dans les contrats, le lecteur de sources, la génération, les lectures d’artefact et le wizard. Nouveau plan schema2 v2 : 28 références DCE exactes et une proposition entreprise justifiée ; aucune preuve entreprise inventée, applicabilités humaines UNKNOWN conservées. Depuis l’interface : réponse `67378ce1-20a3-49d8-88ce-0b250e8d9c98` v1, 27 textes proposés et29 manques ; revue `229df31a-33c9-4f0e-80be-8d3e1041bfda` REQUESTED relue, SHA `16f4614a623fb2362aa37d1bff8c2c76b8762c3b4a703f646859bd9c55b4141e`. Trois anciennes versions de travail conservées, aucune acceptation ni transmission. **Curseur : R1-01 → R1-02.**
 
-**Obstacle exact :** le contrat CT31-32/33 exige une preuve entreprise par ligne, y compris pour des consignes acheteur et clauses de lot2 non qualifiées pour cette Affaire au lot1. Une acceptation interne de quelques notes ne prouverait pas les autres faits. L’arbitrage ci-dessous a été demandé à l’Owner ; aucun changement de cette règle n’a été déduit d’un simple « continue ».
+**Preuves finales R1-01 :** 42 backend ciblés verts ; 926 frontend verts/4 ignorés ; types/lint/build/diff contrôlés ; Semgrep99 règles/30 fichiers,0 finding. Recette native et limites dans `RECETTE_UTILISATEUR_R1_2026-11-13.md`. Pas de backend global ni CI distante.
 
-**Prochain travail sur R1-01 :** après choix explicite de l’Owner, appliquer le contrat de provenance retenu avec ses tests et faire entrer une nouvelle réponse exacte en revue. Si le contrat strict est conservé, fournir uniquement les preuves adéquates, sans substitut générique ni promotion d’UNKNOWN. La rédaction de travail et les pièces PENDING restent disponibles pendant cette attente ; ne pas recommencer prix, catalogues, comptes ou DCE.
+**Reprise précise R1-02 :** relire la réponse et ses29 manques avant tout acte Patron. La relecture statique a identifié une limite à corriger et prouver dans ce jalon : correction intégrale Markdown schema2 bloquée par le numéro de modèle implicite et par le filtre strict des citations publiques « prix/dépôt ». Ne pas contourner le filtre de texte humain ni transférer un accord. La génération typée et la demande de revue sont qualifiées ; l’acceptation, la correction, la transmission et le DOCX schema2 ne le sont pas.
+
+**Décision levée :** l’Owner a répondu « oui, distinction ». Les consignes acheteur auront une référence DCE vérifiée, les affirmations d’entreprise conserveront leurs preuves, et l’applicabilité au lot proviendra seulement d’une qualification humaine courante. Aucun UNKNOWN historique n’est promu et aucune porte P0–P7 n’est accordée.
+
+**Plan d’implémentation R1-01 — réalisé, preuves ci-dessus :**
+
+1. Test rouge PostgreSQL/API : nouveau plan typé, réponse de consigne DCE sans fausse proposition entreprise, manques UNKNOWN et demande de revue exacte ; contrats schema1/hashes conservés.
+2. Sources : `plan_commands.py`, ports et `response_plan_reader.py` ; source DCE relue/ancre/hash/scope, qualification humaine catégorielle sans texte privé. Plan schema2 append-only, preuve entreprise toujours exigée dans son mode.
+3. Rédaction/relecture : `review.py`, `document_content.py`, `contribution_sources.py`, `response_artifact.py` et leurs appelants ; citations source2 exactes vérifiées avant exemption limitée, filtre économique maintenu ailleurs et DOCX strict. Refus après source remplacée ou provenance altérée.
+4. UI : choix explicite de nature de source, état entreprise/applicabilité UNKNOWN visible ; relecture de la nouvelle version ; nouvelle réponse de la même Affaire depuis les textes proposés, puis demande de revue exacte. Tests, contrôles ciblés, recette native et mise à jour du curseur uniquement au résultat.
+
+**Risques et preuves à couvrir :** aucune proposition/preuve fictive pour une consigne ; aucun texte économique privé blanchi par un faux bloc source ; anciennes commandes et versions inchangées ; tenant/rôle/retry/concurrence/source remplacée refusés ; lots candidats jamais exclus automatiquement. Les citations DCE publiques ne deviennent pas des faits entreprise.
 
 ### R1-01 — arbitrage préparé le 22 novembre : nature des sources
 
@@ -42,7 +53,7 @@ Les29 extraits ont été relus dans la même interface et le même DCE. L’Affa
 
 **Contrat actuel conservé :** CT31-32/33 exige des propositions/capacités/preuves entreprise courantes pour toutes les lignes du plan, puis refuse le brouillon formel si le dernier plan est UNKNOWN. La note de méthode acceptée ne répond pas aux28 autres lignes. Aucun de ces états n’a été changé pour passer ce refus.
 
-**Option recommandée, en attente de décision Owner :** distinguer les références de consigne DCE, les faits entreprise appuyés par une pièce et les qualifications humaines de portée. Une consigne reconnue serait sourcée par sa version/ancre/hash DCE ; une affirmation d’entreprise exigerait sa preuve ; un justificatif absent et une applicabilité non qualifiée resteraient UNKNOWN avec manque visible. Les anciennes versions UNKNOWN ne seraient pas promues ; un nouveau contrat de plan versionné et ses tests seraient nécessaires. Revue, transmission et P0–P7 resteraient des actes séparés. Ce serait une évolution explicite du contrat d’admission de rédaction, pas un correctif déjà autorisé ou implémenté.
+**Décision Owner actée — « oui, distinction » :** distinguer les références de consigne DCE, les faits entreprise appuyés par une pièce et les qualifications humaines de portée. Une consigne reconnue serait sourcée par sa version/ancre/hash DCE ; une affirmation d’entreprise exigerait sa preuve ; un justificatif absent et une applicabilité non qualifiée resteraient UNKNOWN avec manque visible. Les anciennes versions UNKNOWN ne seraient pas promues ; un nouveau contrat de plan versionné et ses tests seraient nécessaires. Revue, transmission et P0–P7 resteraient des actes séparés. Cette évolution du contrat d’admission est implémentée et qualifiée localement pour la rédaction et la demande de revue ; les actes suivants restent distincts. Les lignes historiques et leurs états ne sont pas réécrits.
 
 **Autre option :** conserver strictement le contrat actuel et fournir les preuves entreprise adéquates à toutes les lignes, sans substituer des méthodes aux attestations ou aux formulaires manquants. Cela ne permet pas de promettre le déblocage avec quelques notes génériques.
 

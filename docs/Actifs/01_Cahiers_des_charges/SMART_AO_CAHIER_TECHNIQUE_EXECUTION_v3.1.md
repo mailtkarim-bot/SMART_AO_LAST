@@ -12,6 +12,12 @@ Pour suivre le travail, ouvrir le [plan de codage unique](../00_Pilotage_et_audi
 
 Les exigences v3.1 et les reports restent inchangés. Cette note facilite la lecture ; elle ne transforme aucun chapitre historique en livraison acceptée.
 
+## Amendement Owner R1 — provenance distinguée, 22 novembre2026
+
+Décision explicite : « oui, distinction ». Pour les nouvelles versions de plan, une consigne acheteur peut être sourcée par son exigence DCE exacte, confirmée et relue avec version/ancre/hash ; une affirmation d’entreprise nécessite toujours sa proposition/version/pièces admissibles. L’applicabilité au lot reste UNKNOWN sans qualification humaine courante, sans exclusion automatique par les lots candidats. Une source DCE ne prouve ni aptitude, ni document présent, ni conformité.
+
+Cette évolution sera portée par un contrat de plan schema2 append-only. Les plans/commandes schema1 et leurs hashes restent compatibles, leurs UNKNOWN ne sont pas promus. Les citations publiques sont admises uniquement dans une provenance DCE reconstruite et vérifiée côté serveur ; le texte économique privé libre reste interdit. Les vérifications DOCX restent strictes tant que leur rattachement exact n’est pas démontré. Revue humaine, transmission, P0–P7 et dépôt restent distincts et inchangés. Le plan global conserve seul le statut d’implémentation et de preuve ; les paragraphes CT31-32/33 datés décrivent le contrat schema1 historique.
+
 ## CONSOLIDATION V3.1 — lecture intégrale et arbitrages de compatibilité
 
 Le cahier actif comprend le cadrage V3.1 et les chapitres détaillés intégrés ci-dessous. **Périmètre cible complet ≠ première livraison ≠ code qualifié.** Les exigences différées restent écrites et applicables à leur future tranche ; les capacités existantes et leurs protections restent maintenues.

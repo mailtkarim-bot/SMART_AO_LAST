@@ -44,6 +44,7 @@ function putScopedAction<I, R>(states: ActionScopes<I, R>, owner: ActionOwner, k
 }
 
 export type ResponsePlanItemDraft = {
+  source_kind?: "ENTERPRISE_PROPOSAL" | "DCE_REQUIREMENT";
   requirement_id: string;
   section_code: PreparationResponsePlanSection | "";
   source_proposal_id: string | null;
@@ -96,7 +97,8 @@ function responsePlanMatchesDraft(plan: PreparationResponsePlan, items: Response
   return plan.content.items.length === items.length && items.every((draft) => plan.content.items.some((item) =>
     item.requirement_id === draft.requirement_id
       && item.section_code === draft.section_code
-      && item.source_proposal_id === draft.source_proposal_id,
+      && item.source_proposal_id === draft.source_proposal_id
+      && (item.source_kind ?? "ENTERPRISE_PROPOSAL") === (draft.source_kind ?? "ENTERPRISE_PROPOSAL"),
   ));
 }
 
@@ -214,6 +216,7 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
           requirement_id: requirement.requirement_id,
           section_code: existing?.section_code ?? "",
           source_proposal_id: existing?.source_proposal_id ?? null,
+          ...(existing?.source_kind ? {source_kind: existing.source_kind} : {}),
         };
       });
       const proposals = assessment.proposals.filter((proposal) =>
@@ -335,7 +338,9 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
     if (pendingDraftIntent) setPendingDraftIntent(null);
     setWizardResponsePlan((current) => ({
       ...current,
-      items: current.items.map((item) => item.requirement_id === requirementId ? { ...item, ...patch } : item),
+      items: current.items.map((item) => item.requirement_id === requirementId
+        ? { ...item, ...patch, ...(patch.source_kind === "DCE_REQUIREMENT" ? {source_proposal_id: null} : {}) }
+        : item),
       requestState: pendingResponsePlanIntent ? current.requestState : "IDLE",
     }));
   }
@@ -352,6 +357,9 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
   function responsePlanHasCurrentSources(plan = wizardResponsePlan.exactPlan, working = false) {
     if (!plan || (!working && plan.state !== "SOURCES_CURRENT")) return false;
     return plan.content.items.every((item) => {
+      if (plan.content.schema_version === 2 && item.source_kind === "DCE_REQUIREMENT") {
+        return item.source_proposal_id === null && item.buyer_source_state === "CURRENT";
+      }
       if (working && !item.source_proposal_id) return true;
       if (!item.source_proposal_id || item.source_validity_state !== "CURRENT" || item.source_evidence_state !== "CURRENT") return false;
       const proposal = wizardResponsePlan.proposals.find((candidate) =>
@@ -502,13 +510,14 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
   async function createWizardResponsePlan() {
     if (!wizardPackage || !canSaveWizardResponsePlan()) return;
     const items = wizardResponsePlan.items
-      .map((item) => ({ requirement_id: item.requirement_id, section_code: item.section_code as PreparationResponsePlanSection, source_proposal_id: item.source_proposal_id }))
+      .map((item) => ({ requirement_id: item.requirement_id, section_code: item.section_code as PreparationResponsePlanSection, source_proposal_id: item.source_proposal_id, ...(item.source_kind === "DCE_REQUIREMENT" ? {source_kind: "DCE_REQUIREMENT" as const} : {}) }))
       .sort((left, right) => left.requirement_id.localeCompare(right.requirement_id));
     const intent: CreatePreparationResponsePlanInput = {
       ...newCommandIds(),
       plan_id: wizardResponsePlan.exactPlan?.plan_id ?? wizardResponsePlan.planId ?? crypto.randomUUID(),
       expected_package_revision: wizardPackage.aggregate_revision,
       items,
+      ...(items.some(item => item.source_kind === "DCE_REQUIREMENT") || wizardResponsePlan.exactPlan?.content.schema_version === 2 ? {source_model_version: 2 as const} : {}),
     };
     setPendingResponsePlanIntent(intent);
     await submitWizardResponsePlan(intent);
@@ -587,6 +596,7 @@ export function useCollaboratorWizard(api: ApiClient, setMessage: SetMessage, co
       draft_id: working ? [...wizardPackage.response_drafts].filter(draft=>draft.working_only && draft.response_plan_id===plan.plan_id && draft.response_plan_version===plan.version).sort((a,b)=>b.version-a.version)[0]?.draft_id ?? crypto.randomUUID() : crypto.randomUUID(),
       ...(working ? {working_only:true as const}:{}),
       ...(contributions ? { contributions: structuredClone(contributions) } : {}),
+      ...(plan.content.schema_version === 2 ? {plan_schema_version: 2 as const} : {}),
       expected_package_revision: wizardPackage.aggregate_revision,
       source_document_id: document.document_id,
       section_codes: [...new Set(plan.content.items.map((item) => item.section_code))].sort(),

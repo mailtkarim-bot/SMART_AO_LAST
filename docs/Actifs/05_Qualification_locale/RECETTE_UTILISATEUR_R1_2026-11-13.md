@@ -313,3 +313,18 @@ Preuves locales hors Git : `working-response-v3-before-reload.json`, `working-re
 ### Obstacle à l’admission formelle
 
 Le plan conserve le gate CT31-32/33 : SOURCES_CURRENT exige des preuves entreprise courantes pour chaque ligne. Le corpus mélange clauses acheteur, documents à fournir, prescriptions, conditions et clauses lot2 ; une note de méthode n’est pas une preuve universelle. Deux options ont été présentées à l’Owner dans le plan : provenance distincte selon la nature du fait (recommandée, nouveau contrat versionné à coder après décision) ou conservation du contrat strict avec sources adéquates complètes. Aucune réponse explicite n’a encore été reçue ; un simple « continue » après une limite d’outil n’a pas été interprété comme ce choix. La rédaction de travail est disponible, mais R1-01 n’est pas clôturé. Aucun P0–P7, candidat moteur, dépôt externe ou GO public n’a été activé.
+
+
+## 22 novembre — R1-01 : provenance distinguée et demande de revue exacte
+
+Décision Owner : « oui, distinction ». Les consignes DCE ne réclament plus une fausse proposition entreprise ; les affirmations entreprise conservent leurs preuves, le périmètre seulement une qualification humaine courante. Nouveau contrat schema2 ; schema1 et ses intentions idempotentes restent conservés.
+
+Parcours natif Chrome DevTools MCP/Helium isolé sur recette synthétique : préparation V2 reprise sans saisie d’UUID, choix explicite28 références DCE/une preuve méthode, plan v2 enregistré/relu,29 citations consultées,27 textes proposés/29 manques réintroduits depuis la fixture, brouillon formel créé. Côté Patron : préparation courante choisie dans la liste, contenu relu, revue exacte demandée puis rechargée REQUESTED. Réponse `67378ce1-20a3-49d8-88ce-0b250e8d9c98` v1 ; revue `229df31a-33c9-4f0e-80be-8d3e1041bfda` ; SHA `16f4614a623fb2362aa37d1bff8c2c76b8762c3b4a703f646859bd9c55b4141e`. Trois brouillons de travail précédents conservés. Aucun ACCEPTED, aucune transmission ni P5.
+
+Preuve privée locale exclue de Git : `.local-proofs/recette-r1/distinction-exact-review-requested.json`. Les fixtures restent synthétiques. Ce parcours n’est pas un test Playwright (MCP absent), ne démontre ni conformité ni validité des pièces ni qualification des sept clauses lot2.
+
+TDD : tests rouges observés pour sources distinctes, filtre legacy et conflit de natures entre sections ; changements minimaux puis contrôles ciblés verts. La revue ECC/Superpowers a fait refuser explicitement les natures contradictoires d’une même exigence. Elle signale également la correction intégrale Markdown schema2 à reprendre en R1-02 ; le filtre reste strict, aucune exemption générale. DOCX schema2/publications externes non qualifiés.
+
+Vérification finale : 42 tests backend ciblés (PostgreSQL/API, contributions, revue et complétude), tous verts ; 107 fichiers frontend,926 tests verts et4 ignorés ; TypeScript, ESLint ciblé, Ruff et `git diff --check` verts. Build images backend/frontend réussi. Alembic : aucun schéma modifié, tête151 conservée. Semgrep1.185 : configuration registre `p/security-audit`, métriques désactivées,99 règles/30 fichiers suivis dans préparation+route+wizard,0 finding ; fichiers non suivis et dépendances non analysés. Détecteur Impeccable sur le panneau modifié : aucune sortie de finding. Ces contrôles ne constituent ni backend global, ni CI distante, ni conformité.
+
+Méthode/outils : Superpowers cadrage/TDD/revue/vérification ; ECC sécurité et verification-loop ; Graphify/Serena pour navigation ; OpenDesign Local, direction CYTD existante, et Impeccable ; Chrome DevTools MCP pour recette native, sans Playwright. Aucun appel Jev/Manus ou recherche de documentation externe nécessaire : comportement métier borné et contrats installés utilisés.
