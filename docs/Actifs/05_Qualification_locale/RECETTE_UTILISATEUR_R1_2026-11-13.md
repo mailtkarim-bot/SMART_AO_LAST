@@ -342,3 +342,11 @@ Lecture native de la réponse de recette effectuée via Chrome DevTools MCP ; co
 
 
 **Relecture Owner demandée :** réponse « Relire le texte avant de décider ». Lecture complète fournie et relevé préparé : deux rubriques sans rédaction (critères et canal de remise), sept clauses lot2 à qualifier, DC1/signature/pouvoirs, assurance/certification/visite obligatoires et performance thermique non établis, formats et organisation finale non démontrés. Ce texte est encore préparatoire ; aucune acceptation ni transmission de la recette. La demande de relecture ne vaut pas décision de revue.
+
+
+## Changement de corpus Owner — 22 novembre
+
+L’Owner remplace le corpus de recette fictif par son dossier local DCE Type et délègue le choix des pièces pertinentes. Pilote réel retenu et première lecture sourcée réalisés ; détails et statut courant exclusivement dans le plan global, preuves privées sous `.local-proofs/dce-reels`. La revue de la réponse fictive est abandonnée sans acceptation ni transmission. Les preuves antérieures restent synthétiques et ne doivent pas être présentées comme qualification du dossier réel. Aucun code, schéma ou composant UI modifié à cette étape ; aucune nouvelle suite de tests lancée, car il s’agit de sélection/lecture de sources. Auto-contrôle inventaire JSON relu, sources stables, empreintes et doublon CRT comparés. Import applicatif réel non exécuté.
+
+
+**Parcours natif sur corpus réel :** Affaire distincte créée, consultation sourcée déclarée puis rattachée au lot choisi, admission manuelle locale de33 fichiers originaux distincts (doublon CRT écarté explicitement). Le serveur restitue ADMITTED et33 documents reçus ; leurs33 noms correspondent à la sélection dont les octets ont été comparés aux originaux. Classification UNCLASSIFIED et analyse NOT_READY conservées comme limites. Aucun SQL, aucune console applicative pour créer ces objets ; Chrome DevTools a rempli les formulaires natifs. Deux erreurs d’outillage avant transfert (ligne PTY trop longue, puis précontrôle avant ouverture de l’espace) n’ont pas créé de seconde admission ; l’état a été relu avant de poursuivre. Aucun accord synthétique ni fait entreprise transféré, aucune source réelle publiée. Preuve : `.local-proofs/dce-reels/filieris-lot06/admission-native-verifiee.json`.

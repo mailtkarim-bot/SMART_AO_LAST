@@ -4,24 +4,38 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-02 — recueillir la décision humaine sur la réponse exacte, puis transmettre son snapshot relu au Patron.
+**Prochaine étape unique :** R1-01 — analyser les pièces réelles admises du lot 6 et rédiger la réponse dans le CRT acheteur, avec manques sourcés.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif : R1-02 sur 6 étapes de R1.** Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif : R1-01 sur corpus réel, sur 6 étapes de R1.** Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
-| R1-01 | ✓ VALIDÉ LOCAL | Rédiger une réponse acheteur sourcée, avec couverture et manques compréhensibles | Réponse retrouvable dans l’interface, admissible à la revue selon les contrats ; aucune source inconnue transformée en preuve |
-| R1-02 | ▶ EN COURS | Revoir la réponse et transmettre son snapshot exact au Patron | Contenu/empreinte relus, actes humains exacts, snapshot et reçu retrouvables |
+| R1-01 | ▶ EN COURS — CORPUS RÉEL | Rédiger une réponse acheteur sourcée, avec couverture et manques compréhensibles | Réponse retrouvable dans l’interface, admissible à la revue selon les contrats ; aucune source inconnue transformée en preuve |
+| R1-02 | À SUIVRE — RÉEL | Revoir la réponse et transmettre son snapshot exact au Patron | Contenu/empreinte relus, actes humains exacts, snapshot et reçu retrouvables |
 | R1-03 | À SUIVRE | Relire et libérer le prix commercial versionné | Données fictives de référence explicites, octets relus, acte humain distinct et retrouvé |
 | R1-04 | À SUIVRE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
 | R1-05 | À SUIVRE | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
 | R1-06 | À SUIVRE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
 
 **Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
+
+## Reprise immédiate — corpus réel fourni par l’Owner
+
+L’Owner demande de travailler sur son dossier local `DCE Type` et refuse la poursuite documentaire fictive. Il autorise le choix des pièces pertinentes. Cette demande autorise l’examen et le travail locaux sur ces sources réelles ; elle ne vaut ni dépôt, contact acheteur, publication des pièces, ni décision humaine de revue. La restriction historique au corpus synthétique est remplacée pour ce dossier local seulement.
+
+**Pilote retenu :** FILIERIS, réhabilitation et mise aux normes du centre médical de Guesnain, consultation MA 26 NO 0017, lot06 Électricité. Choix motivé par les pièces locales complémentaires déjà présentes : RC, CCAP, prescriptions communes, CCTP du lot, CRT, DPGF et annexes. L’actualité externe est UNKNOWN ; le RC fourni comporte une échéance historique. Aucun changement de date ou de consigne n’est inventé.
+
+**Sources privées locales :** `.local-proofs/dce-reels/inventaire.json`, puis `filieris-lot06/selection-sourcee.json` et `filieris-lot06/BASE_TRAVAIL_REELLE.md`.391 fichiers locaux (hors contenus archivés) inventoriés/empreintés dans10 consultations (10 exclusions système/hors DCE) ;8 ZIP listés, sans considérer leurs contenus comme lus.34 fichiers dans le pilote ; un doublon exact du CRT conservé sans double compte. Première lecture textuelle RC/CCAP/CCTP commun/CCTP lot6/planning et lecture structurelle CRT/DPGF effectuées ; annexes et deux `.doc` binaires restent à lire. Aucun contenu réel ni archive n’est ajouté à Git ou envoyé à un service distant.
+
+**État applicatif réel : ADMITTED,33 documents reçus.** Affaire distincte créée et consultation réelle déclarée/rattachée dans l’interface.33 fichiers originaux admis, sans le doublon exact du CRT ; empreintes des copies concordantes avec les sources et33 noms retrouvés dans l’inventaire serveur. Le parcours accepte les deux `.doc` comme sources ; cela ne signifie pas que leur contenu est lu. **Classification UNCLASSIFIED, analyse NOT_READY.** Aucune exigence confirmée, réponse réelle, revue ou transmission n’est déclarée créée. Prochain travail : lancer/qualifier le traitement natif, lire les pièces non lues, puis rédiger sur le CRT réel en exposant les faits entreprise encore inconnus. Ne pas reprendre les29 clauses fictives, les dates, pièces entreprise ou accords de l’ancienne recette. Ne pas fabriquer équipe, qualifications, attestation de visite, prix ou signature. Les IDs et le relevé d’admission natifs sont conservés uniquement dans les preuves privées locales.
+
+**Curseur avant → après : R1-02 synthétique → R1-01 sur corpus réel.** Le code déjà livré et les tests synthétiques sont conservés comme preuves techniques historiques ; ils ne qualifient pas la nouvelle Affaire. La demande de décision sur la réponse synthétique est abandonnée à la demande Owner. Aucune acceptation en attente ne doit être exécutée sur celle-ci.
+
+## Historique technique sur corpus synthétique — ne pas reprendre comme Affaire courante
 
 **Dernier résultat sur R1-01 (22/11) :** distinction Owner implémentée dans les contrats, le lecteur de sources, la génération, les lectures d’artefact et le wizard. Nouveau plan schema2 v2 : 28 références DCE exactes et une proposition entreprise justifiée ; aucune preuve entreprise inventée, applicabilités humaines UNKNOWN conservées. Depuis l’interface : réponse `67378ce1-20a3-49d8-88ce-0b250e8d9c98` v1, 27 textes proposés et29 manques ; revue `229df31a-33c9-4f0e-80be-8d3e1041bfda` REQUESTED relue, SHA `16f4614a623fb2362aa37d1bff8c2c76b8762c3b4a703f646859bd9c55b4141e`. Trois anciennes versions de travail conservées, aucune acceptation ni transmission. **Curseur : R1-01 → R1-02.**
 
