@@ -29,7 +29,7 @@ from app.modules.dce.infrastructure.models.dce_version import DceDocumentRecord,
 from app.platform.events.dispatcher import CommandContext, CommandDispatcher, DispatchResult
 
 CLASSIFIER_ID: Final = "smart-ao-document-rules"
-CLASSIFIER_VERSION: Final = "2"
+CLASSIFIER_VERSION: Final = "3"
 SYSTEM_CLASSIFICATION_ACTOR_ID: Final = UUID("00000000-0000-0000-0000-000000000015")
 MAX_DOCUMENTS: Final = 10_000
 MAX_SOURCE_FRAGMENTS: Final = 100_000
@@ -386,8 +386,13 @@ def _classify_document(*, document: ClassificationDocument) -> ClassificationRes
     for rule in _CLASSIFICATION_RULES:
         if rule.classification not in {"RC", "CCAP", "CCTP", "AE", "BPU", "DPGF"}:
             continue
+        suffix = r"(?:[ \t]+\([ \t]*R\.?[ \t]*C\.?[ \t]*\))?" if rule.classification == "RC" else ""
         heading = re.compile(
-            r"^[ \t]*(?:" + rule.pattern.pattern + r")(?:[ \t]+[—–:-][ \t]+[^\n]+)?[ \t]*$",
+            r"^[ \t]*(?:"
+            + rule.pattern.pattern
+            + r")"
+            + suffix
+            + r"(?:[ \t]+[—–:-][ \t]+[^\n]+)?[ \t]*$",
             re.IGNORECASE | re.MULTILINE,
         )
         match = heading.search(first.text[:2_000])
