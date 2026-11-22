@@ -219,3 +219,21 @@ def test_one_requirement_cannot_silently_change_source_nature_between_sections()
                 ),
             ],
         )
+
+
+def test_legacy_correction_keeps_its_payload_and_financial_refusal():
+    from app.modules.preparation.application.review_commands import AddPreparationCorrectionCommand
+    from pydantic import ValidationError
+
+    fields = dict(
+        command_id=uuid4(),
+        idempotency_key=uuid4(),
+        review_id=uuid4(),
+        package_id=uuid4(),
+        correction_code="WORDING_UNCLEAR",
+        instruction="Préciser.",
+    )
+    command = AddPreparationCorrectionCommand(**fields, corrected_content="Texte corrigé.")
+    assert "plan_schema_version" not in command.model_dump(mode="json")
+    with pytest.raises(ValidationError, match="FINANCIAL_DATA_FORBIDDEN"):
+        AddPreparationCorrectionCommand(**fields, corrected_content="Marge privée : 45%.")

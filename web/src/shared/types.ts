@@ -1640,6 +1640,7 @@ export type DecidePreparationReviewInput = {
 };
 
 export type AddPreparationCorrectionInput = {
+  plan_schema_version?: 2;
   review_id: string;
   target_document_id?: string | null;
   target_draft_id?: string | null;

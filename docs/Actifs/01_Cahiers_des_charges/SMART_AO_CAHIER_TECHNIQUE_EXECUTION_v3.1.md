@@ -18,6 +18,10 @@ Décision explicite : « oui, distinction ». Pour les nouvelles versions de pla
 
 Cette évolution sera portée par un contrat de plan schema2 append-only. Les plans/commandes schema1 et leurs hashes restent compatibles, leurs UNKNOWN ne sont pas promus. Les citations publiques sont admises uniquement dans une provenance DCE reconstruite et vérifiée côté serveur ; le texte économique privé libre reste interdit. Les vérifications DOCX restent strictes tant que leur rattachement exact n’est pas démontré. Revue humaine, transmission, P0–P7 et dépôt restent distincts et inchangés. Le plan global conserve seul le statut d’implémentation et de preuve ; les paragraphes CT31-32/33 datés décrivent le contrat schema1 historique.
 
+### R1-02 — correction d’une réponse schema2
+
+Une correction intégrale native liée à un plan schema2 indique explicitement `plan_schema_version: 2`. L’interface relit la version du plan liée à la cible ; le serveur vérifie cette même cible/empreinte/package et exige les métadonnées sources originales inchangées. Le contrôle de confidentialité reste strict pour le texte humain ; seule une citation DCE exacte vérifiée peut être conservée dans sa région de provenance. Aucun contenu refusé n’est écrit comme artefact ou événement métier. Le contrat historique sans ce champ conserve sa sérialisation et son filtre. La correction conserve l’historique, crée une version et rouvre une revue REQUESTED sans reprendre un accord ; elle ne constitue ni acceptation ni transmission. DOCX reste soumis à son remplissage natif distinct.
+
 ## CONSOLIDATION V3.1 — lecture intégrale et arbitrages de compatibilité
 
 Le cahier actif comprend le cadrage V3.1 et les chapitres détaillés intégrés ci-dessous. **Périmètre cible complet ≠ première livraison ≠ code qualifié.** Les exigences différées restent écrites et applicables à leur future tranche ; les capacités existantes et leurs protections restent maintenues.

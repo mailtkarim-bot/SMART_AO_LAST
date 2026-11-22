@@ -280,3 +280,189 @@ def test_only_exact_provenance_quote_is_exempted_from_privacy_filter(
         )
         with pytest.raises(CommandExecutionError, match="CONTRIBUTION_SOURCE_UNKNOWN"):
             response_text_contains_private_data(session, content=forged, **kwargs)
+
+
+@pytest.mark.parametrize("response_case", ["Le critère prix (40%) est annoncé."], indirect=True)
+def test_schema2_correction_keeps_exact_sources_and_requires_a_new_review(
+    response_case, session_factory
+):
+    from app.platform.security.models import TenantMembershipRecord
+
+    w = response_case
+    assert _plan(w).status_code == 201
+    body = _draft_body(w)
+    assert (
+        w.client.post(
+            f"/api/v1/preparation/{w.package_id}/response-drafts", headers=w.headers, json=body
+        ).status_code
+        == 201
+    )
+    with session_factory.begin() as session:
+        membership = session.get(TenantMembershipRecord, w.actor.membership_id)
+        membership.role = "PATRON_ADMIN"
+    drafts = w.client.get(
+        f"/api/v1/preparation/{w.package_id}/response-drafts", headers=w.headers
+    ).json()["drafts"]
+    original = drafts[0]
+    target = dict(
+        target_draft_id=original["draft_id"],
+        target_draft_version=original["version"],
+        target_content_sha256=original["content_sha256"],
+    )
+    review_id = str(uuid4())
+    reviewed = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/reviews",
+        headers=w.headers,
+        json=dict(
+            command_id=str(uuid4()),
+            idempotency_key=str(uuid4()),
+            review_id=review_id,
+            expected_package_revision=2,
+            **target,
+        ),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+    returned = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/reviews/{review_id}/decision",
+        headers=w.headers,
+        json=dict(
+            command_id=str(uuid4()),
+            idempotency_key=str(uuid4()),
+            review_id=review_id,
+            expected_review_revision=1,
+            decision_code="CORRECTIONS_REQUIRED",
+            **target,
+        ),
+    )
+    assert returned.status_code == 201, returned.text
+    correction = dict(
+        command_id=str(uuid4()),
+        idempotency_key=str(uuid4()),
+        review_id=review_id,
+        plan_schema_version=2,
+        correction_code="WORDING_UNCLEAR",
+        instruction="Préciser la réserve.",
+        corrected_content=original["content"]
+        + "\nPrécision humaine : applicabilité toujours UNKNOWN.\n",
+        **target,
+    )
+    for tampered in (
+        correction["corrected_content"] + "\nMarge privée : 45%.\n",
+        correction["corrected_content"].replace(
+            "Le critère prix (40%) est annoncé.", "Budget privé : 5000 euros."
+        ),
+    ):
+        rejected = w.client.post(
+            f"/api/v1/preparation/{w.package_id}/reviews/{review_id}/corrections",
+            headers=w.headers,
+            json={
+                **correction,
+                "command_id": str(uuid4()),
+                "idempotency_key": str(uuid4()),
+                "corrected_content": tampered,
+            },
+        )
+        assert rejected.status_code == 422, rejected.text
+    result = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/reviews/{review_id}/corrections",
+        headers=w.headers,
+        json=correction,
+    )
+    assert result.status_code == 201, result.text
+    replay = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/reviews/{review_id}/corrections",
+        headers=w.headers,
+        json=correction,
+    )
+    assert replay.status_code == 200
+    after = w.client.get(
+        f"/api/v1/preparation/{w.package_id}/response-drafts", headers=w.headers
+    ).json()["drafts"]
+    assert len(after) == 2
+    assert after[0]["content"] == original["content"]
+    assert after[1]["state"] == "DRAFT" and after[1]["version"] == 2
+    assert after[1]["content_sha256"] != original["content_sha256"]
+    corrected = after[1]
+    target2 = dict(
+        target_draft_id=corrected["draft_id"],
+        target_draft_version=2,
+        target_content_sha256=corrected["content_sha256"],
+    )
+    with session_factory.begin() as session:
+        revision = session.get(PreparationPackageRecord, w.package_id).aggregate_revision
+        session.get(TenantMembershipRecord, w.actor.membership_id).role = "COLLABORATEUR"
+    selected = dict(
+        draft_id=corrected["draft_id"], version=2, content_sha256=corrected["content_sha256"]
+    )
+
+    def snapshot_payload():
+        return dict(
+            command_id=str(uuid4()),
+            idempotency_key=str(uuid4()),
+            package_id=str(w.package_id),
+            snapshot_id=str(uuid4()),
+            expected_package_revision=revision,
+            selected_response_draft=selected,
+        )
+
+    blocked = w.client.post(
+        f"/api/v1/collaborator/preparation/{w.package_id}/snapshots",
+        headers=w.headers,
+        json=snapshot_payload(),
+    )
+    assert blocked.status_code == 422, blocked.text
+    with session_factory.begin() as session:
+        session.get(TenantMembershipRecord, w.actor.membership_id).role = "PATRON_ADMIN"
+    new_review_id = review_id
+    reviews = w.client.get(f"/api/v1/preparation/{w.package_id}/reviews", headers=w.headers).json()[
+        "reviews"
+    ]
+    assert len(reviews) == 1
+    assert reviews[0]["state"] == "REQUESTED"
+    assert reviews[0]["target_content_sha256"] == corrected["content_sha256"]
+    assert reviews[0]["target_draft_version"] == 2 and reviews[0]["decision_code"] is None
+    accepted = w.client.post(
+        f"/api/v1/preparation/{w.package_id}/reviews/{new_review_id}/decision",
+        headers=w.headers,
+        json=dict(
+            command_id=str(uuid4()),
+            idempotency_key=str(uuid4()),
+            review_id=new_review_id,
+            expected_review_revision=reviews[0]["revision"],
+            decision_code="ACCEPTED",
+            **target2,
+        ),
+    )
+    assert accepted.status_code == 201, accepted.text
+    with session_factory.begin() as session:
+        revision = session.get(PreparationPackageRecord, w.package_id).aggregate_revision
+        session.get(TenantMembershipRecord, w.actor.membership_id).role = "COLLABORATEUR"
+    snapshot = snapshot_payload()
+    frozen = w.client.post(
+        f"/api/v1/collaborator/preparation/{w.package_id}/snapshots",
+        headers=w.headers,
+        json=snapshot,
+    )
+    assert frozen.status_code == 201, frozen.text
+    with session_factory.begin() as session:
+        revision = session.get(PreparationPackageRecord, w.package_id).aggregate_revision
+    transmission = dict(
+        command_id=str(uuid4()),
+        idempotency_key=str(uuid4()),
+        package_id=str(w.package_id),
+        snapshot_id=snapshot["snapshot_id"],
+        transmission_id=str(uuid4()),
+        expected_package_revision=revision,
+    )
+    sent = w.client.post(
+        f"/api/v1/collaborator/preparation/{w.package_id}/transmissions",
+        headers=w.headers,
+        json=transmission,
+    )
+    assert sent.status_code == 201, sent.text
+    retry = w.client.post(
+        f"/api/v1/collaborator/preparation/{w.package_id}/transmissions",
+        headers=w.headers,
+        json=transmission,
+    )
+    assert retry.status_code == 200

@@ -109,6 +109,7 @@ class AddPreparationCorrectionRequest(PreparationCommandRequest):
     ]
     instruction: str = Field(min_length=1, max_length=2000)
     source_locator: str | None = Field(default=None, max_length=500)
+    plan_schema_version: Literal[2] | None = None
     corrected_content: str | None = Field(default=None, min_length=1, max_length=100_000)
 
     @model_validator(mode="after")

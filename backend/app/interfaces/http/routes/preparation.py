@@ -649,6 +649,7 @@ def build_preparation_review_router(
                 instruction=request.instruction,
                 source_locator=request.source_locator,
                 corrected_content=request.corrected_content,
+                plan_schema_version=request.plan_schema_version,
             ),
         )
 

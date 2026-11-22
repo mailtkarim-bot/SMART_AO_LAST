@@ -176,3 +176,21 @@ it("shows a working draft as readable work without offering formal review",async
  expect(screen.queryByRole("button",{name:"Demander la revue exacte"})).toBeNull();
  expect(api.requestPreparationReview).not.toHaveBeenCalled();
 });
+
+it("binds a correction to the schema of its exact reviewed plan", async () => {
+  const review={review_id:"review-1",package_id:"package-1",target_draft_id:"draft-1",target_draft_version:1,target_content_sha256:"a".repeat(64),revision:2,state:"RETURNED_WITH_CORRECTIONS",corrections:[]};
+  const api={
+    listPreparationReviews:vi.fn().mockResolvedValue({package_id:"package-1",reviews:[review]}),
+    listPreparationResponseDrafts:vi.fn().mockResolvedValue({package_id:"package-1",drafts:[{draft_id:"draft-1",version:1,state:"RETURNED_WITH_CORRECTIONS",content:"Texte initial.",response_plan_id:"plan-1",response_plan_version:2,content_sha256:"a".repeat(64),section_codes:["METHOD"],source_refs:[]}]}),
+    listPreparationTransmissions:vi.fn().mockResolvedValue({package_id:"package-1",deliveries:[]}),
+    getPreparationResponsePlans:vi.fn().mockResolvedValue({package_id:"package-1",plans:[{plan_id:"plan-1",version:1,content:{schema_version:1}},{plan_id:"plan-1",version:2,content:{schema_version:2}}]}),
+    addPreparationCorrection:vi.fn().mockResolvedValue({result_code:"PREPARATION_CORRECTION_ADDED"}),
+  } as unknown as ApiClient;
+  render(<PreparationReviewPanel api={api} setMessage={vi.fn()}/>);
+  fireEvent.change(screen.getByPlaceholderText("UUID du package"),{target:{value:"package-1"}});
+  fireEvent.click(screen.getByRole("button",{name:"Charger les revues"}));
+  fireEvent.change(await screen.findByLabelText("Contenu corrigé"),{target:{value:"Texte corrigé."}});
+  fireEvent.change(screen.getByPlaceholderText("Instruction de correction"),{target:{value:"Préciser."}});
+  fireEvent.click(screen.getByRole("button",{name:"Enregistrer une nouvelle version"}));
+  await waitFor(()=>expect(api.addPreparationCorrection).toHaveBeenCalledWith("package-1",expect.objectContaining({plan_schema_version:2,target_draft_id:"draft-1",target_draft_version:1})));
+});

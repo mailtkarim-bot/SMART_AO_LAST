@@ -21,7 +21,6 @@ from app.modules.enterprise.infrastructure.models import (
     EnterpriseDocumentUploadRecord,
 )
 from app.modules.membership.infrastructure.records import CaseAssignmentRecord
-from app.modules.membership.public.text_safety import contains_forbidden_text
 from app.modules.preparation.application.document_content import (
     ResponsePlanDraftItem,
     build_response_plan_draft,
@@ -1138,7 +1137,11 @@ class PreparationReviewHandler:
                 package=package,
                 command=cast(
                     _ResponsePlanFields,
-                    SimpleNamespace(section_codes=sections, source_refs=refs),
+                    SimpleNamespace(
+                        section_codes=sections,
+                        source_refs=refs,
+                        plan_schema_version=command.plan_schema_version or 1,
+                    ),
                 ),
                 context=context,
             )
@@ -1153,12 +1156,21 @@ class PreparationReviewHandler:
                 source_facts=source_facts,
                 tenant_id=package.tenant_id,
             )
-            if contains_forbidden_text(command.corrected_content):
-                raise CommandExecutionError("FINANCIAL_DATA_FORBIDDEN")
             from app.modules.preparation.infrastructure.contribution_sources import (
                 CONTRIBUTION_SOURCE_PREFIX,
+                response_text_contains_private_data,
                 validate_contribution_sources,
             )
+
+            if response_text_contains_private_data(
+                session,
+                tenant_id=context.tenant_id,
+                case_id=package.case_id,
+                dce_version_id=package.dce_version_id,
+                content=command.corrected_content,
+                expected_plan=(str(plan.plan_id), plan.version, str(package.id)),
+            ):
+                raise CommandExecutionError("FINANCIAL_DATA_FORBIDDEN")
 
             original_content = self._storage.read(storage_key=source_draft.storage_key).decode(
                 "utf-8"
@@ -1181,6 +1193,7 @@ class PreparationReviewHandler:
                 case_id=package.case_id,
                 dce_version_id=package.dce_version_id,
                 content=command.corrected_content,
+                package_id=package.id,
             )
             corrected_version = source_draft.version + 1
             corrected_bytes = command.corrected_content.encode("utf-8")

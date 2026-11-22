@@ -129,7 +129,21 @@ export function PreparationReviewPanel({ api, setMessage, ownerKey="", caseId=""
 
   async function addCorrection(review: PreparationReviewList["reviews"][number]) {
     if (!packageId.trim() || !correctionInstruction.trim()) return;
-    await mutate(() => api.addPreparationCorrection(packageId.trim(), {
+    await mutate(async () => {
+      let planSchemaVersion: 2 | undefined;
+      if (review.target_draft_id) {
+        const draft = drafts?.drafts.find(item => item.draft_id === review.target_draft_id
+          && item.version === review.target_draft_version
+          && item.content_sha256 === review.target_content_sha256);
+        if (!draft?.response_plan_id) throw Error("REVIEW_CONTEXT_UNKNOWN");
+        const plans = await api.getPreparationResponsePlans(packageId.trim());
+        if (!matches() || plans.package_id !== packageId.trim()) throw Error("REVIEW_CONTEXT_UNKNOWN");
+        const plan = plans.plans.find(item => item.plan_id === draft.response_plan_id
+          && item.version === draft.response_plan_version);
+        if (!plan) throw Error("REVIEW_CONTEXT_UNKNOWN");
+        if (plan.content.schema_version === 2) planSchemaVersion = 2;
+      }
+      return api.addPreparationCorrection(packageId.trim(), {
       review_id: review.review_id,
       target_document_id: review.target_document_id,
       target_draft_id: review.target_draft_id,
@@ -138,7 +152,9 @@ export function PreparationReviewPanel({ api, setMessage, ownerKey="", caseId=""
       correction_code: correctionCode,
       instruction: correctionInstruction.trim(),
       corrected_content: review.target_draft_id ? correctedContent : undefined,
-    }), "Correction ajoutée à la revue.");
+      ...(planSchemaVersion === 2 ? {plan_schema_version: 2 as const} : {}),
+      });
+    }, "Correction ajoutée à la revue.");
     setCorrectionInstruction("");
     setCorrectedContent("");
   }

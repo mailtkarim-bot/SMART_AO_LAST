@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator, model_serializer, model_validator
+from pydantic import Field, ValidationInfo, field_validator, model_serializer, model_validator
 
 from app.modules.preparation.public.contracts import (
     BuyerDocxFieldMapping,
@@ -91,14 +91,25 @@ class AddPreparationCorrectionCommand(ApplicationCommand):
     ]
     instruction: str = Field(min_length=1, max_length=2000)
     source_locator: str | None = Field(default=None, max_length=500)
+    plan_schema_version: Literal[2] | None = None
     corrected_content: str | None = Field(default=None, min_length=1, max_length=100_000)
 
     _instruction_without_finance = field_validator("instruction", mode="before")(
         _reject_financial_text
     )
-    _corrected_content_without_finance = field_validator("corrected_content", mode="before")(
-        _reject_financial_text
-    )
+
+    @field_validator("corrected_content", mode="before")
+    @classmethod
+    def corrected_content_without_finance(cls, value, info: ValidationInfo):
+        # Schema2 quotes require the scoped source check before any artifact/event is written.
+        return value if info.data.get("plan_schema_version") == 2 else _reject_financial_text(value)
+
+    @model_serializer(mode="wrap")
+    def legacy_correction_payload(self, handler):
+        payload = handler(self)
+        if self.plan_schema_version is None:
+            payload.pop("plan_schema_version", None)
+        return payload
 
 
 class CreateTechnicalResponseDraftCommand(ApplicationCommand):
