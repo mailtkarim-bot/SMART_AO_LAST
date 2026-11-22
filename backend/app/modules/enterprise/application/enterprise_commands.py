@@ -34,7 +34,7 @@ class RegisterEnterpriseDocumentCommand(ApplicationCommand):
     company_id: UUID
     document_id: UUID
     expected_revision: int = Field(ge=0)
-    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE", "CANDIDATURE"]
     document_label: str = Field(min_length=1, max_length=240)
     storage_object_id: UUID
     original_filename: str = Field(min_length=1, max_length=500)

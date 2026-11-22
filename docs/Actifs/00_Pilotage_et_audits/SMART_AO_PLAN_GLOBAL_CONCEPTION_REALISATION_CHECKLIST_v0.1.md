@@ -27,6 +27,25 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 
 **Prochain travail sur R1-01 :** partir des exigences et extraits exacts désormais relisibles pour préparer le scénario synthétique de référence, rattacher ses preuves adéquates, rédiger et enregistrer la réponse ; caractériser/corriger tout refus logiciel jusqu’à l’entrée en revue. Les données manquantes du dossier actuel restent visibles et ne sont ni une preuve ni une raison de recommencer les fonctions déjà livrées.
 
+### R1-01 — arbitrage préparé le 22 novembre : nature des sources
+
+Les29 extraits ont été relus dans la même interface et le même DCE. L’Affaire est au lot1 ; sept clauses citent uniquement le lot2 (DC2, habilitation électrique, options, visites et deux prescriptions). Leur applicabilité reste à qualifier humainement : elles ne sont pas supprimées automatiquement.
+
+| Exemple exact | Ce que le DCE prouve | Ce qu’il ne prouve pas |
+|---|---|---|
+| « Le format PDF est obligatoire. » | Une consigne de format de l’acheteur, sur une version exacte | Que les fichiers de l’entreprise respectent ce format |
+| « La date limite de remise des offres est le 30 novembre2026 à12h00 UTC. » | Le texte d’une échéance annoncée | Que le pli sera remis à temps ni que le dépôt a été effectué |
+| « Une assurance décennale est exigée pour le lot1. » | Une demande de justificatif | L’existence, la validité ou la couverture d’une assurance de l’entreprise |
+| « Lot2 : le DC2 est obligatoire. » | Une clause de lot2 | Son applicabilité humaine à cette Affaire au lot1 |
+
+**Contrat actuel conservé :** CT31-32/33 exige des propositions/capacités/preuves entreprise courantes pour toutes les lignes du plan, puis refuse le brouillon formel si le dernier plan est UNKNOWN. La note de méthode acceptée ne répond pas aux28 autres lignes. Aucun de ces états n’a été changé pour passer ce refus.
+
+**Option recommandée, en attente de décision Owner :** distinguer les références de consigne DCE, les faits entreprise appuyés par une pièce et les qualifications humaines de portée. Une consigne reconnue serait sourcée par sa version/ancre/hash DCE ; une affirmation d’entreprise exigerait sa preuve ; un justificatif absent et une applicabilité non qualifiée resteraient UNKNOWN avec manque visible. Les anciennes versions UNKNOWN ne seraient pas promues ; un nouveau contrat de plan versionné et ses tests seraient nécessaires. Revue, transmission et P0–P7 resteraient des actes séparés. Ce serait une évolution explicite du contrat d’admission de rédaction, pas un correctif déjà autorisé ou implémenté.
+
+**Autre option :** conserver strictement le contrat actuel et fournir les preuves entreprise adéquates à toutes les lignes, sans substituer des méthodes aux attestations ou aux formulaires manquants. Cela ne permet pas de promettre le déblocage avec quelques notes génériques.
+
+**Travail indépendant réalisé :** la bibliothèque accepte désormais le type CANDIDATURE dans sa chaîne import/scan/revue. Son échéance documentaire peut rester UNKNOWN, séparément du délai technique d’import. Natif : DC1 synthétique DOCX importé, SHA exact relu, statut PENDING et validité UNKNOWN ; aucun acte humain accepté. Le rejet préalable du TXT a été conservé et le sélecteur corrigé pour annoncer PDF/DOCX/XLSX. Le modèle de sources décrit ci-dessus reste inchangé en attente d’arbitrage.
+
 ## 1. Ce que le logiciel doit permettre
 
 Une PME ouvre une Affaire, reçoit le DCE et ses rectificatifs, analyse ses risques, décide humainement, chiffre, produit une réponse et un pli contrôlé. Après attribution déclarée, le Conducteur retrouve les engagements, suit les changements et actions, puis la réception, les réserves et le paiement déclaré. Les sources, droits, inconnus et décisions restent visibles.
@@ -129,7 +148,7 @@ Les reports PF31-09 restent hors de la première promesse : moteur juridique/cal
 
 ## 7. Reprise et preuves de référence
 
-Checkout principal, branche `codex/r1-user-acceptance-20261113`. Dernier code métier vérifié : `ec0a419`. Vérifier HEAD/WIP à la reprise ; préserver tout changement, sans reset/clean/stash. Schéma150 avec histoire privée non vide : pas de downgrade forcé. Conserver l’Affaire et les comptes synthétiques ; ne pas recommencer installation/MFA/DCE pour une correction locale.
+Checkout principal, branche `codex/r1-user-acceptance-20261113`. Dernier code métier vérifié : `ec0a419`. Vérifier HEAD/WIP à la reprise ; préserver tout changement, sans reset/clean/stash. Schéma151 avec histoire privée et candidature non vide : pas de downgrade forcé. Conserver l’Affaire et les comptes synthétiques ; ne pas recommencer installation/MFA/DCE pour une correction locale.
 
 Preuves du dernier code, **non relancées pour cette réorganisation documentaire** :152 backend ciblés ;913 frontend/4 ignorés ; types/lint/build ; Semgrep ciblé19 fichiers sans constat. La passe frontend parallèle saturée avait échoué ; la reprise bornée verte est consignée. Navigateur : préparation V2/révision5 retrouvée sans UUID ; brouillons non admissibles, aucun snapshot transmis ni acte de prix courant ; MFA expirée refusée puis reprise après renouvellement. Aucune suite backend globale ou CI R1 nouvelle n’est déduite de ces preuves.
 

@@ -94,6 +94,26 @@ function renderPanel(
 }
 
 describe("EnterpriseLibraryPanel", () => {
+  it("classifies a non-financial candidature piece without disguising it as a method note", () => {
+    const setEnterpriseDocumentForm = vi.fn();
+    renderPanel({enterpriseCompany: company, setEnterpriseDocumentForm});
+    const kind = screen.getByLabelText("Type de pièce");
+    expect(screen.getByRole("option", {name: "Pièce de candidature non financière"})).toHaveValue("CANDIDATURE");
+    fireEvent.change(kind, {target: {value: "CANDIDATURE"}});
+    expect(setEnterpriseDocumentForm).toHaveBeenCalledWith(expect.objectContaining({document_kind: "CANDIDATURE"}));
+  });
+
+  it("only advertises supported enterprise upload formats", () => {
+    renderPanel({enterpriseCompany: company});
+    expect(screen.getByLabelText("Fichier")).toHaveAttribute("accept", ".pdf,.docx,.xlsx");
+  });
+
+  it("keeps an unknown candidature date visible without forcing a fabricated expiry", () => {
+    renderPanel({enterpriseCompany: company, enterpriseDocumentForm: {document_kind: "CANDIDATURE", document_label: "DC1 synthétique", expires_at: ""}});
+    expect(screen.getByLabelText("Échéance documentaire connue (facultatif)")).not.toBeRequired();
+    expect(screen.getByText(/Sans date, l’échéance documentaire reste UNKNOWN/)).toBeInTheDocument();
+  });
+
   it("renders the patron-only company creation state", () => {
     const onCreateCompany = vi.fn();
     renderPanel({ onCreateCompany });

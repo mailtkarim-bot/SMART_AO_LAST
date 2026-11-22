@@ -251,7 +251,7 @@ export function EnterpriseLibraryPanel({
                     <div>
                       <strong>{document.document_kind} · {document.document_label}</strong>
                       <small>
-                        Émis le {formatDate(document.issued_at)}
+                        {document.document_kind === "CANDIDATURE" ? "Date d’émission : UNKNOWN" : `Émis le ${formatDate(document.issued_at)}`}
                         {document.expires_at ? ` · Expire le ${formatDate(document.expires_at)}` : ""}
                         {" · "}{!document.expires_at || !Number.isFinite(Date.parse(document.expires_at))
                           ? "Validité déclarée : UNKNOWN"
@@ -480,11 +480,13 @@ export function EnterpriseLibraryPanel({
                   <option value="INSURANCE">Assurance</option>
                   <option value="RIB">RIB</option>
                   <option value="METHOD_NOTE">Note de méthode</option>
+                  <option value="CANDIDATURE">Pièce de candidature non financière</option>
                 </select>
               </label>
               <label><span>Libellé</span><input required value={enterpriseDocumentForm.document_label} onChange={(event) => setEnterpriseDocumentForm({ ...enterpriseDocumentForm, document_label: event.target.value })} placeholder="Kbis 2026" /></label>
-              <label><span>Expiration</span><input required type="date" value={enterpriseDocumentForm.expires_at} onChange={(event) => setEnterpriseDocumentForm({ ...enterpriseDocumentForm, expires_at: event.target.value })} /></label>
-              <label><span>Fichier</span><input required type="file" accept=".pdf,.docx,.xlsx,.txt" onChange={(event) => setEnterpriseFile(event.target.files?.[0] ?? null)} /></label>
+              <label><span>{enterpriseDocumentForm.document_kind === "CANDIDATURE" ? "Échéance documentaire connue (facultatif)" : "Expiration"}</span><input required={enterpriseDocumentForm.document_kind !== "CANDIDATURE"} type="date" value={enterpriseDocumentForm.expires_at} onChange={(event) => setEnterpriseDocumentForm({ ...enterpriseDocumentForm, expires_at: event.target.value })} /></label>
+              {enterpriseDocumentForm.document_kind === "CANDIDATURE" && <p>Sans date, l’échéance documentaire reste UNKNOWN. L’import et le scan ne valident ni la pièce ni sa conformité.</p>}
+              <label><span>Fichier</span><input required type="file" accept=".pdf,.docx,.xlsx" onChange={(event) => setEnterpriseFile(event.target.files?.[0] ?? null)} /></label>
             </div>
             <button className="primary-button" type="button" onClick={onUploadDocument} disabled={enterpriseUploading || !enterpriseFile}>
               {enterpriseUploading ? "Contrôle en cours…" : "Téléverser et enregistrer"}<span>→</span>

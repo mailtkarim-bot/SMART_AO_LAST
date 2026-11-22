@@ -62,3 +62,40 @@ def test_verify_command_has_closed_human_outcomes_and_reason() -> None:
     assert command.outcome == "VALIDATED"
     with pytest.raises(ValidationError):
         VerifyEnterpriseDocumentCommand(**{**command.model_dump(), "outcome": "APPROVED"})
+
+
+def test_candidature_document_has_its_own_closed_kind_without_validation():
+    command = PrepareEnterpriseDocumentUploadCommand(
+        **{
+            **_prepare_payload(),
+            "document_kind": "CANDIDATURE",
+            "document_label": "DC1 synthétique",
+            "original_filename": "dc1.pdf",
+        }
+    )
+    assert command.document_kind == "CANDIDATURE"
+    assert "verification_status" not in command.model_dump()
+
+
+def test_candidature_document_expiry_is_separate_from_upload_deadline():
+    legacy = PrepareEnterpriseDocumentUploadCommand(**_prepare_payload())
+    assert "document_expires_at" not in legacy.model_dump(mode="json")
+    unknown = PrepareEnterpriseDocumentUploadCommand(
+        **{**_prepare_payload(), "document_kind": "CANDIDATURE"}
+    )
+    assert unknown.document_expires_at is None
+    known = PrepareEnterpriseDocumentUploadCommand(
+        **{**_prepare_payload(), "document_kind": "CANDIDATURE", "document_expires_at": NOW}
+    )
+    assert known.document_expires_at == NOW
+    assert known.expires_at != known.document_expires_at
+    with pytest.raises(ValidationError):
+        PrepareEnterpriseDocumentUploadCommand(**{**_prepare_payload(), "document_expires_at": NOW})
+    with pytest.raises(ValidationError):
+        PrepareEnterpriseDocumentUploadCommand(
+            **{
+                **_prepare_payload(),
+                "document_kind": "CANDIDATURE",
+                "document_expires_at": NOW.replace(tzinfo=None),
+            }
+        )

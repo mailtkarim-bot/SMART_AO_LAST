@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from app.platform.events.command_contracts import ApplicationCommand
 
@@ -17,18 +17,32 @@ class PrepareEnterpriseDocumentUploadCommand(ApplicationCommand):
     upload_id: UUID
     company_id: UUID
     document_id: UUID
-    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE", "CANDIDATURE"]
     document_label: str = Field(min_length=1, max_length=240)
     original_filename: str = Field(min_length=1, max_length=500)
     expected_byte_size: int = Field(gt=0, le=2_000_000_000)
     storage_key: str = Field(pattern=r"^[a-f0-9-]{36}/[a-f0-9-]{36}/[a-f0-9-]{36}\.bin$")
     expires_at: datetime
+    document_expires_at: datetime | None = None
 
     @model_validator(mode="after")
     def validate_expiry(self) -> PrepareEnterpriseDocumentUploadCommand:
+        if self.document_expires_at is not None and (
+            self.document_kind != "CANDIDATURE" or self.document_expires_at.tzinfo is None
+        ):
+            raise ValueError(
+                "document expiry is only declared for candidature and must be timezone-aware"
+            )
         if self.expires_at.tzinfo is None:
             raise ValueError("expires_at must be timezone-aware")
         return self
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_intent(self, handler: SerializerFunctionWrapHandler) -> dict:
+        result = handler(self)
+        if self.document_expires_at is None:
+            result.pop("document_expires_at", None)
+        return result
 
 
 class FinalizeEnterpriseDocumentUploadCommand(ApplicationCommand):

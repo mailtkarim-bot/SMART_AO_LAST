@@ -1065,7 +1065,7 @@ export type PricingScenarioCreationReceipt = Omit<CommandReceipt, "aggregate_ref
   result_code: "PRICING_SCENARIO_CREATED"; scenario_id: string; version: number;
 };
 
-export type EnterpriseDocumentKind = "INSURANCE" | "KBIS" | "RIB" | "METHOD_NOTE";
+export type EnterpriseDocumentKind = "INSURANCE" | "KBIS" | "RIB" | "METHOD_NOTE" | "CANDIDATURE";
 
 export type EnterpriseDocument = {
   sha256?: string | null;
@@ -1179,6 +1179,7 @@ export type EnterpriseDocumentUploadInput = {
   original_filename: string;
   expected_byte_size: number;
   expires_at: string;
+  document_expires_at?: string | null;
 };
 
 export type EnterpriseCapabilityKind = "QUALIFICATION" | "REFERENCE" | "EQUIPMENT" | "TEAM" | "METHOD";

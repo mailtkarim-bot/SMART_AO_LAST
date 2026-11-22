@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 if TYPE_CHECKING:
     from app.modules.enterprise.application.enterprise_commands import (
@@ -54,11 +54,18 @@ class PrepareEnterpriseDocumentUploadRequest(EnterprisePublicRequest):
     command_id: UUID
     idempotency_key: UUID
     correlation_id: UUID | None = None
-    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE", "CANDIDATURE"]
     document_label: str = Field(min_length=1, max_length=240)
     original_filename: str = Field(min_length=1, max_length=500)
     expected_byte_size: int = Field(gt=0, le=2_000_000_000)
+    document_expires_at: AwareDatetime | None = None
     expires_at: datetime
+
+    @model_validator(mode="after")
+    def validate_document_expiry_scope(self) -> PrepareEnterpriseDocumentUploadRequest:
+        if self.document_kind != "CANDIDATURE" and self.document_expires_at is not None:
+            raise ValueError("document expiry is only declared for candidature")
+        return self
 
     def to_command(self, *, company_id: UUID) -> PrepareEnterpriseDocumentUploadCommand:
         from app.modules.enterprise.application.enterprise_upload_commands import (
@@ -82,7 +89,7 @@ class RegisterEnterpriseDocumentRequest(EnterprisePublicRequest):
     idempotency_key: UUID
     correlation_id: UUID | None = None
     expected_revision: int = Field(ge=0)
-    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE", "CANDIDATURE"]
     document_label: str = Field(min_length=1, max_length=240)
     storage_object_id: UUID
     original_filename: str = Field(min_length=1, max_length=500)
@@ -144,7 +151,7 @@ class EnterpriseUploadResponse(EnterprisePublicResponse):
 
 class EnterpriseDocumentResponse(EnterprisePublicResponse):
     document_id: UUID
-    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE"]
+    document_kind: Literal["INSURANCE", "KBIS", "RIB", "METHOD_NOTE", "CANDIDATURE"]
     document_label: str
     issued_at: datetime
     expires_at: datetime | None

@@ -335,6 +335,7 @@ class PrepareEnterpriseDocumentUploadHandler:
                 expected_byte_size=command.expected_byte_size,
                 state="AWAITING_UPLOAD",
                 expires_at=command.expires_at,
+                document_expires_at=command.document_expires_at,
                 created_by_membership_id=context.membership_id,
                 command_id=command.command_id,
                 idempotency_key=command.idempotency_key,
@@ -408,6 +409,11 @@ class FinalizeEnterpriseDocumentUploadHandler:
         )
         if existing is not None:
             raise CommandExecutionError("ENTERPRISE_DOCUMENT_ALREADY_EXISTS")
+        document_expiry = (
+            upload.document_expires_at
+            if upload.document_kind == "CANDIDATURE"
+            else upload.expires_at
+        )
         session.add(
             EnterpriseDocumentRecord(
                 id=command.document_id,
@@ -417,8 +423,10 @@ class FinalizeEnterpriseDocumentUploadHandler:
                 document_label=upload.document_label,
                 storage_object_id=command.upload_id,
                 original_filename=upload.original_filename,
-                issued_at=min(context.received_at, upload.expires_at - timedelta(microseconds=1)),
-                expires_at=upload.expires_at,
+                issued_at=min(context.received_at, document_expiry - timedelta(microseconds=1))
+                if document_expiry
+                else context.received_at,
+                expires_at=document_expiry,
                 sha256=upload.sha256,
                 verification_status="PENDING",
                 registered_by_membership_id=context.membership_id,

@@ -116,7 +116,9 @@ def _company_command(*, company_id: UUID) -> CreateEnterpriseCompanyCommand:
     )
 
 
-def _document_command(*, company_id: UUID, document_id: UUID) -> RegisterEnterpriseDocumentCommand:
+def _document_command(
+    *, company_id: UUID, document_id: UUID, document_kind: str = "INSURANCE"
+) -> RegisterEnterpriseDocumentCommand:
     return RegisterEnterpriseDocumentCommand(
         command_id=uuid4(),
         idempotency_key=uuid4(),
@@ -124,10 +126,14 @@ def _document_command(*, company_id: UUID, document_id: UUID) -> RegisterEnterpr
         company_id=company_id,
         document_id=document_id,
         expected_revision=0,
-        document_kind="INSURANCE",
-        document_label="Attestation responsabilité civile",
+        document_kind=document_kind,
+        document_label="Qualification professionnelle synthétique"
+        if document_kind == "CANDIDATURE"
+        else "Attestation responsabilité civile",
         storage_object_id=uuid4(),
-        original_filename="assurance.pdf",
+        original_filename="qualification-synthetique.pdf"
+        if document_kind == "CANDIDATURE"
+        else "assurance.pdf",
         issued_at=NOW,
         expires_at=NOW + timedelta(days=365),
         sha256="a" * 64,
@@ -191,12 +197,14 @@ def _services(
 
 
 def _create_company_and_proof(
-    session_factory: sessionmaker[Session], actor: ActorContext
+    session_factory: sessionmaker[Session], actor: ActorContext, document_kind: str = "INSURANCE"
 ) -> tuple[UUID, UUID]:
     company_id = uuid4()
     library, _ = _services(session_factory)
     library.create_company(actor=actor, command=_company_command(company_id=company_id), now=NOW)
-    document_command = _document_command(company_id=company_id, document_id=uuid4())
+    document_command = _document_command(
+        company_id=company_id, document_id=uuid4(), document_kind=document_kind
+    )
     _seed_clean_upload(session_factory, actor, document_command)
     library.register_document(actor=actor, command=document_command, now=NOW)
     return company_id, document_command.document_id
@@ -407,7 +415,10 @@ def test_payload_rejects_duplicate_proof_ids() -> None:
         )
 
 
-def test_candidates_follow_latest_human_verification_without_rewriting_document(session_factory):
+@pytest.mark.parametrize("document_kind", ["INSURANCE", "CANDIDATURE"])
+def test_candidates_follow_latest_human_verification_without_rewriting_document(
+    session_factory, document_kind
+):
     from app.modules.enterprise.infrastructure.models import (
         EnterpriseDocumentRecord,
         EnterpriseDocumentVerificationRecord,
@@ -417,7 +428,9 @@ def test_candidates_follow_latest_human_verification_without_rewriting_document(
     )
 
     actor = _seed_actor(session_factory)
-    company_id, proof_id = _create_company_and_proof(session_factory, actor)
+    company_id, proof_id = _create_company_and_proof(
+        session_factory, actor, document_kind=document_kind
+    )
     _, service = _services(session_factory)
     capability_id = uuid4()
     service.create_capability(

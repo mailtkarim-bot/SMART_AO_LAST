@@ -256,6 +256,30 @@ describe("useEnterpriseLibrary", () => {
     expect(result.current.enterpriseUploading).toBe(false);
   });
 
+  it("uploads candidature with unknown documentary expiry while keeping a bounded upload deadline", async () => {
+    const file = new File(["DEVELOPMENT_SYNTHETIC_ONLY DC1"], "dc1.txt", {type: "text/plain"});
+    const api = {
+      getEnterpriseCompany: vi.fn().mockResolvedValue(company()),
+      listEnterpriseCapabilities: vi.fn().mockResolvedValue({capabilities: []}),
+      prepareEnterpriseDocumentUpload: vi.fn().mockResolvedValue(receipt("EnterpriseDocumentUpload", "upload-1")),
+      uploadEnterpriseDocumentContent: vi.fn().mockResolvedValue({upload_id: "upload-1", state: "CLEAN"}),
+      verifyEnterpriseDocument: vi.fn(),
+    };
+    const {result} = renderEnterpriseHook(api as unknown as EnterpriseApi, vi.fn());
+    await act(async () => {await result.current.refreshEnterpriseCompany();});
+    act(() => {
+      result.current.setEnterpriseFile(file);
+      result.current.setEnterpriseDocumentForm({document_kind: "CANDIDATURE", document_label: "DC1 synthétique", expires_at: ""});
+    });
+    const before = Date.now();
+    await act(async () => {await result.current.uploadEnterpriseDocument();});
+    const input = api.prepareEnterpriseDocumentUpload.mock.calls[0][1];
+    expect(input.document_expires_at).toBeNull();
+    expect(Date.parse(input.expires_at)).toBeGreaterThanOrEqual(before + 60 * 60 * 1000);
+    expect(api.uploadEnterpriseDocumentContent).toHaveBeenCalledWith("company-1", "upload-1", file);
+    expect(api.verifyEnterpriseDocument).not.toHaveBeenCalled();
+  });
+
   it("maps a rejected human verification to a non-accepted reason code", async () => {
     const api = {
       getEnterpriseCompany: vi.fn().mockResolvedValue(company()),

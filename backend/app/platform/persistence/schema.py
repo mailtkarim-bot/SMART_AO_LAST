@@ -2,4 +2,4 @@
 
 # Bump this value whenever a migration becomes the supported runtime head.
 # Tests compare it with Alembic's actual script graph to prevent silent drift.
-EXPECTED_ALEMBIC_HEAD = "20261121_0150"
+EXPECTED_ALEMBIC_HEAD = "20261122_0151"

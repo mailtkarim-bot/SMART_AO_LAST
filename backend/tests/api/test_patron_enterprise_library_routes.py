@@ -499,3 +499,26 @@ def test_verify_document_returns_receipt():
 
     assert response.status_code == 200
     assert response.json()["result_code"] == "ENTERPRISE_DOCUMENT_VERIFIED"
+
+
+@pytest.mark.parametrize(
+    "kind,document_expiry,expected",
+    [
+        ("CANDIDATURE", None, 201),
+        ("CANDIDATURE", "2026-12-31T00:00:00Z", 201),
+        ("CANDIDATURE", "2026-12-31T00:00:00", 422),
+        ("KBIS", "2026-12-31T00:00:00Z", 422),
+    ],
+)
+def test_candidature_document_expiry_is_validated_at_http_boundary(kind, document_expiry, expected):
+    client = _client()
+    response = client.post(
+        f"/api/v1/patron/enterprise/companies/{uuid4()}/documents/upload",
+        json={
+            **_prepare_upload_payload(),
+            "document_kind": kind,
+            "document_expires_at": document_expiry,
+        },
+        headers=_headers(),
+    )
+    assert response.status_code == expected

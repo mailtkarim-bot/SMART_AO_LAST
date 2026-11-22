@@ -69,7 +69,8 @@ class EnterpriseDocumentRecord(TenantScopedRecord, Base):
         sa.UniqueConstraint("tenant_id", "id", name="uq_enterprise_document__tenant_id"),
         sa.UniqueConstraint("tenant_id", "command_id", name="uq_enterprise_document__command"),
         sa.CheckConstraint(
-            "document_kind IN ('INSURANCE', 'KBIS', 'RIB', 'METHOD_NOTE')", name="document_kind"
+            "document_kind IN ('INSURANCE', 'KBIS', 'RIB', 'METHOD_NOTE', 'CANDIDATURE')",
+            name="document_kind",
         ),
         sa.CheckConstraint(
             "verification_status IN ('PENDING', 'VALIDATED', 'EXPIRED', 'REJECTED')",
@@ -122,9 +123,14 @@ class EnterpriseDocumentUploadRecord(TenantScopedRecord, Base):
         ),
         sa.UniqueConstraint("tenant_id", "id", name="uq_enterprise_upload__tenant_id"),
         sa.UniqueConstraint("storage_key", name="uq_enterprise_upload__storage_key"),
+        sa.CheckConstraint(
+            "document_kind = 'CANDIDATURE' OR document_expires_at IS NULL",
+            name="document_expiry_scope",
+        ),
         sa.UniqueConstraint("tenant_id", "document_id", name="uq_enterprise_upload__document"),
         sa.CheckConstraint(
-            "document_kind IN ('INSURANCE', 'KBIS', 'RIB', 'METHOD_NOTE')", name="document_kind"
+            "document_kind IN ('INSURANCE', 'KBIS', 'RIB', 'METHOD_NOTE', 'CANDIDATURE')",
+            name="document_kind",
         ),
         sa.CheckConstraint(
             "state IN ('AWAITING_UPLOAD', 'UPLOADING', 'QUARANTINED', 'CLEAN', "
@@ -156,6 +162,7 @@ class EnterpriseDocumentUploadRecord(TenantScopedRecord, Base):
     document_label: Mapped[str] = mapped_column(sa.String(240), nullable=False)
     original_filename: Mapped[str] = mapped_column(sa.String(500), nullable=False)
     storage_key: Mapped[str] = mapped_column(sa.String(1000), nullable=False)
+    document_expires_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     expected_byte_size: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
     actual_byte_size: Mapped[int | None] = mapped_column(sa.BigInteger)
     sha256: Mapped[str | None] = mapped_column(sa.CHAR(64))

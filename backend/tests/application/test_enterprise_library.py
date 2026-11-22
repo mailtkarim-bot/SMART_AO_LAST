@@ -123,6 +123,7 @@ def _document_command(
             "INSURANCE": "Attestation responsabilité civile",
             "KBIS": "Extrait Kbis",
             "RIB": "Relevé d’identité bancaire",
+            "CANDIDATURE": "DC1 synthétique",
         }[kind],
         storage_object_id=uuid4(),
         original_filename=f"{kind.lower()}.pdf",
@@ -301,3 +302,42 @@ def test_method_note_is_sourced_and_migration_preserves_history(session_factory,
     with session_factory() as session:
         assert session.get(EnterpriseDocumentRecord, note.document_id) is not None
         assert session.get(EnterpriseDocumentRecord, old.document_id) is not None
+
+
+def test_candidature_migration_preserves_existing_documents_and_refuses_history_loss(
+    session_factory,
+):
+    import os
+    from pathlib import Path
+
+    from alembic import command as migration
+    from alembic.config import Config
+
+    actor = _seed_patron(session_factory)
+    company_id = uuid4()
+    service = _service(session_factory)
+    service.create_company(actor=actor, command=_company_command(company_id=company_id), now=NOW)
+    old = _document_command(company_id=company_id, document_id=uuid4(), kind="KBIS")
+    _seed_clean_upload(session_factory, actor, old)
+    service.register_document(actor=actor, command=old, now=NOW)
+    config = Config(str(Path(__file__).parents[2] / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", os.environ["SMART_AO_TEST_DATABASE_URL"])
+    migration.downgrade(config, "20261121_0150")
+    migration.upgrade(config, "head")
+    candidate = _document_command(
+        company_id=company_id, document_id=uuid4(), kind="CANDIDATURE", expected_revision=1
+    )
+    _seed_clean_upload(session_factory, actor, candidate)
+    with pytest.raises(RuntimeError, match="CANDIDATURE_HISTORY_LOSS_REFUSED"):
+        migration.downgrade(config, "20261121_0150")
+    receipt = service.register_document(actor=actor, command=candidate, now=NOW)
+    assert receipt.result_code == "ENTERPRISE_DOCUMENT_REGISTERED"
+    projection = service.read_company(actor=actor, now=NOW)
+    assert {document.document_kind for document in projection.documents} == {"KBIS", "CANDIDATURE"}
+    assert all(document.verification_status == "PENDING" for document in projection.documents)
+    with pytest.raises(RuntimeError, match="CANDIDATURE_HISTORY_LOSS_REFUSED"):
+        migration.downgrade(config, "20261121_0150")
+    with session_factory() as session:
+        assert session.get(EnterpriseDocumentRecord, candidate.document_id) is not None
+        assert session.get(EnterpriseDocumentRecord, old.document_id) is not None
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261122_0151"

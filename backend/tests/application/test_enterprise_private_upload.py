@@ -85,7 +85,10 @@ def isolate(database_engine: sa.Engine) -> None:
 
 
 def _seed(
-    session_factory: sessionmaker[Session], *, role: str = "PATRON_ADMIN"
+    session_factory: sessionmaker[Session],
+    *,
+    role: str = "PATRON_ADMIN",
+    document_kind: str = "KBIS",
 ) -> tuple[ActorContext, UUID, UUID, UUID, str]:
     tenant_id, identity_id, membership_id = uuid4(), uuid4(), uuid4()
     company_id, upload_id, document_id = uuid4(), uuid4(), uuid4()
@@ -136,9 +139,9 @@ def _seed(
                 tenant_id=tenant_id,
                 company_id=company_id,
                 document_id=document_id,
-                document_kind="KBIS",
-                document_label="Kbis",
-                original_filename="kbis.pdf",
+                document_kind=document_kind,
+                document_label="DC1 synthétique" if document_kind == "CANDIDATURE" else "Kbis",
+                original_filename="dc1.pdf" if document_kind == "CANDIDATURE" else "kbis.pdf",
                 storage_key=storage_key,
                 expected_byte_size=8,
                 state="AWAITING_UPLOAD",
@@ -194,10 +197,12 @@ async def _stream(*chunks: bytes) -> AsyncIterable[bytes]:
 
 @pytest.mark.db
 @pytest.mark.integration
+@pytest.mark.parametrize("document_kind", ["KBIS", "CANDIDATURE"])
 def test_private_enterprise_upload_hashes_scans_and_marks_clean(
     session_factory: sessionmaker[Session],
+    document_kind: str,
 ) -> None:
-    actor, _, upload_id, _, storage_key = _seed(session_factory)
+    actor, _, upload_id, _, storage_key = _seed(session_factory, document_kind=document_kind)
     storage, scanner = MemoryStorage(), StaticScanner("CLEAN")
     result = asyncio.run(
         _service(session_factory, storage, scanner).upload(
@@ -215,6 +220,10 @@ def test_private_enterprise_upload_hashes_scans_and_marks_clean(
     )
     assert document is not None
     assert document.verification_status == "PENDING"
+    assert document.document_kind == document_kind
+    assert document.expires_at == (
+        None if document_kind == "CANDIDATURE" else NOW + timedelta(hours=1)
+    )
     assert document.storage_object_id == upload_id
     assert scanner.calls == 1 and storage.objects[storage_key] == b"%PDF-1.7"
 
@@ -223,10 +232,14 @@ def test_private_enterprise_upload_hashes_scans_and_marks_clean(
 @pytest.mark.integration
 @pytest.mark.security
 @pytest.mark.e2e
+@pytest.mark.parametrize("document_kind", ["KBIS", "CANDIDATURE"])
 def test_clean_upload_materializes_then_human_verification_updates_projection(
     session_factory: sessionmaker[Session],
+    document_kind: str,
 ) -> None:
-    actor, company_id, upload_id, document_id, _ = _seed(session_factory)
+    actor, company_id, upload_id, document_id, _ = _seed(
+        session_factory, document_kind=document_kind
+    )
     storage, scanner = MemoryStorage(), StaticScanner("CLEAN")
     service = _service(session_factory, storage, scanner)
     uploaded = asyncio.run(
@@ -264,6 +277,7 @@ def test_clean_upload_materializes_then_human_verification_updates_projection(
     assert projection.documents[0].verification_status == "VALIDATED"
     assert projection.documents[0].verification_revision == 0
     assert verification_count == 1
+    assert projection.documents[0].document_kind == document_kind
 
 
 @pytest.mark.db

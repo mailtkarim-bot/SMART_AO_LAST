@@ -224,7 +224,7 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage, own
       !enterpriseCompany ||
       !enterpriseFile ||
       !enterpriseDocumentForm.document_label.trim() ||
-      !enterpriseDocumentForm.expires_at
+      (!enterpriseDocumentForm.expires_at && enterpriseDocumentForm.document_kind !== "CANDIDATURE")
     ) {
       setMessage({ tone: "error", text: "Renseignez le document, son libellé et sa date d’expiration." });
       return;
@@ -236,7 +236,10 @@ export function useEnterpriseLibrary(api: ApiClient, setMessage: SetMessage, own
         document_label: enterpriseDocumentForm.document_label.trim(),
         original_filename: enterpriseFile.name,
         expected_byte_size: enterpriseFile.size,
-        expires_at: new Date(`${enterpriseDocumentForm.expires_at}T23:59:59Z`).toISOString(),
+        expires_at: enterpriseDocumentForm.document_kind === "CANDIDATURE"
+          ? new Date(Date.now() + 60 * 60 * 1000).toISOString()
+          : new Date(`${enterpriseDocumentForm.expires_at}T23:59:59Z`).toISOString(),
+        ...(enterpriseDocumentForm.document_kind === "CANDIDATURE" ? {document_expires_at: enterpriseDocumentForm.expires_at ? new Date(`${enterpriseDocumentForm.expires_at}T23:59:59Z`).toISOString() : null} : {}),
       });
       if(!owns())return;
       const uploadReference = prepared.aggregate_refs.find(
