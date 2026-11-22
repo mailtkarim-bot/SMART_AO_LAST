@@ -273,3 +273,43 @@ mypy1453 sources, Ruff check/format1454 fichiers, TypeScript, ESLint, build et d
 Vérification Chrome DevTools/Helium isolé, pas Playwright : connexion/MFA du Préparateur existant, reprise de la préparation V2/révision5 via les références serveur, chargement du Wizard, puis lecture de l’exigence ACCEPTANCE_TERM_SIGNAL `e4f670cd-81be-5b38-9a11-b1e6cc5956ef`. HTTP200 et extrait affiché : « La réception doit donner lieu à un procès-verbal avec réserves. ». Les finances privées sont absentes de l’écran. Bundle `index-Bw6m47gW.js` identique au build local final ; services sains, histoire150 conservée. Preuve locale hors Git : `.local-proofs/recette-r1/r1-01-source-native-proof.json`.
 
 Cette relecture ne termine ni la rédaction, ni l’admission, ni la revue/transmission du dossier. Le curseur reste R1-01 ; prochaine action : préparer la réponse du scénario synthétique de référence à partir des exigences exactes et preuves adéquates, sans appliquer la note de méthode aux autres exigences ni présumer leur couverture. Aucun acte Patron, P5, dépôt externe, candidat activé ou GO public.
+
+
+## R1-01 — candidature non financière et réponse de travail v3 —22 novembre2026
+
+**Curseur avant/après : R1-01 → R1-01.** Le code indépendant est enregistré sur `ceb26dc`. La réponse n’est pas admise à la revue formelle : le contrat actuel des sources reste conservé et un arbitrage Owner a été préparé dans le plan unique. Aucune variante de méthode générique n’a été affectée aux28 exigences sans preuve.
+
+### Code livré
+
+La bibliothèque admet désormais le type fermé CANDIDATURE, sans le confondre avec KBIS, assurance, RIB ou méthode. Préparation d’import, stockage, DTO, liste et formulaires restent dans leurs modules existants. Le scan CLEAN ne valide pas le document : la matérialisation produit PENDING, puis seule la vérification humaine exacte peut créer un acte interne.
+
+L’échéance documentaire est facultative et distincte du TTL technique d’import : champ nullable `document_expires_at` sur l’intention, utilisé seulement pour CANDIDATURE. Une date fournie doit être timezone-aware et ne peut pas modifier les anciens types ; les entrées invalides renvoient422 avant la commande. Le champ nul est omis de la sérialisation canonique, ce qui conserve les intentions historiques. L’interface garde date d’émission/validité UNKNOWN quand non établies ; les anciens types gardent leur comportement. Aucune authenticité ou validité officielle n’est présumée.
+
+Migration151 : extension des deux contraintes de type et colonne documentaire nullable ; données existantes préservées. Le downgrade verrouille les tables et refuse toute histoire CANDIDATURE, y compris un import non encore matérialisé. Le contrat runtime et les assertions de tête concordent. La recette locale est maintenant en151 avec histoire non vide : ne pas forcer un retour150 ni reprendre depuis un ancien binaire.
+
+### Preuves exécutées et limites
+
+- TDD : refus initial du type dans la commande et absence d’option UI observés rouges, puis verts ; HTTP500 sur dates nouvelles invalides reproduit, remplacé par validation422. Les tests couvrent statut PENDING après scan, échéance documentaire inconnue, dates connues/non aware, compatibilité des anciens types, droits, hash/replay, préservation d’historique et blocage du downgrade.
+-91 tests backend ciblés entreprise/capacités/prix passent ;3 reprises histoire/capacité passent après complément de la barrière d’import ;45 routes passent après la validation HTTP. Ces campagnes se recouvrent et ne sont pas additionnées. Pas de suite backend globale ou CI distante nouvelle.
+- Frontend complet923 réussis/4 ignorés,107 fichiers et un worker. Après le correctif d’accept de fichiers,20 tests ciblés bibliothèque/hook passent. Types, ESLint et build passent ; le dernier frontend a été reconstruit seul, sans redémarrer backend/base. mypy1454 sources, Ruff check/format1455 fichiers et diff-check verts.
+- Semgrep1.185.0, métriques désactivées :18 fichiers, zéro constat/zéro erreur ; puis deux fichiers UI du dernier correctif, également sans constat/erreur. Pas de scan global. Revue indépendante statique sans défaut concret restant ; elle n’est pas un acte humain métier. OpenDesign Local Codex et Impeccable ont été utilisés pour le choix UI existant et le detector, sans nouveau système visuel. Superpowers TDD/revue/débogage et ECC vérification ont cadré le travail. Graphify, Serena et Basic Memory servent à l’orientation ; aucun besoin d’investigation externe Jev/Manus ou de documentation d’API tierce pour cette tranche.
+
+### Parcours natif documentaire
+
+Chrome DevTools/Helium isolé, pas Playwright. Le TXT proposé initialement par l’écran a été refusé en422 : métadonnée de diagnostic lue en lecture seule, `MEDIA_TYPE_NOT_ALLOWED`, aucun document créé. Le serveur n’a pas été assoupli. L’accept UI a été corrigé pour PDF/DOCX/XLSX. Cette lecture de diagnostic n’a modifié aucun état métier et n’est pas utilisée comme preuve du parcours utilisateur.
+
+La fixture source `backend/tests/fixtures/r1_enterprise/dc1.txt` a été mise en Word standard, avec conservation exacte des paragraphes et marqueur DEVELOPMENT_SYNTHETIC_ONLY ; MIME DOCX reconnu. La variante canonicalisée du constructeur de capsule n’a pas été importée, car son MIME n’était pas reconnu dans cet essai : aucune admission globale de la capsule canonicalisée n’est revendiquée. Aucun changement du générateur DOCX métier n’a été entrepris.
+
+Import natif corrigé : préparation201, contenu200/CLEAN, document `2662292a-45ae-59f4-932a-a68f977257dd`, import `c4aab0aa-eb71-58ff-a899-6031370976e9`. La pièce est CANDIDATURE, « DC1 de travail synthétique R1 — incomplet », SHA `d7915b81dc98cabbf6989184894cabd5cfed58de27eb4cd589c98b04bb2708ee` concordant avec le fichier local. L’échéance est laissée vide, la validité reste UNKNOWN et le statut PENDING. Le rejet TXT préalable est conservé ; aucun acte DOCUMENT_ACCEPTED n’a été enregistré pour cette pièce. Preuve locale hors Git : `.local-proofs/recette-r1/candidature-native-pending-proof.json`.
+
+### Réponse de travail enregistrée et retrouvée
+
+Les29 extraits ont été relus par les boutons de l’interface Préparateur. La fixture `backend/tests/fixtures/r1_enterprise/reponse_lot1_dce_v2.json` propose les textes à partir de ces extraits exacts, sans information économique privée ni fait entreprise non justifié. Les sept clauses explicitement lot2 restent à qualifier, pas supprimées. Deux rubriques réservées au Patron restent sans texte de contribution et avec manque explicite ; aucun contenu restreint n’a été reformulé pour en fournir les données.
+
+Par les champs et le bouton natifs, le Préparateur a enregistré une seule fois la version3 de travail : POST `working-response-drafts` en201.29 rubriques,27 textes proposés et29 manques. Après reload, confirmation du contexte et reprise de la préparation depuis les références serveur, la version3 est retrouvée ; les27 textes et29 manques restaurés sont exactement identiques à la fixture, vérification des occurrences comprise. La version reste marquée « Brouillon de travail — non admissible » et le bouton de création formelle est désactivé ; les finances privées ne sont pas affichées. Anciennes versions1/2 conservées. Aucune fabrication SQL de données, revue, transmission ou P5 n’a été utilisée pour ce résultat natif.
+
+Preuves locales hors Git : `working-response-v3-before-reload.json`, `working-response-v3-after-reload.json` et `working-response-v3-restored-fields.json` sous `.local-proofs/recette-r1/`. Le dernier frontend servi est `index-im4-JtzM.js`, correspondant à la construction frontend seule. La relecture du contenu après reload n’est pas une qualification de panne réseau/DB ou de redémarrage complet.
+
+### Obstacle à l’admission formelle
+
+Le plan conserve le gate CT31-32/33 : SOURCES_CURRENT exige des preuves entreprise courantes pour chaque ligne. Le corpus mélange clauses acheteur, documents à fournir, prescriptions, conditions et clauses lot2 ; une note de méthode n’est pas une preuve universelle. Deux options ont été présentées à l’Owner dans le plan : provenance distincte selon la nature du fait (recommandée, nouveau contrat versionné à coder après décision) ou conservation du contrat strict avec sources adéquates complètes. Aucune réponse explicite n’a encore été reçue ; un simple « continue » après une limite d’outil n’a pas été interprété comme ce choix. La rédaction de travail est disponible, mais R1-01 n’est pas clôturé. Aucun P0–P7, candidat moteur, dépôt externe ou GO public n’a été activé.

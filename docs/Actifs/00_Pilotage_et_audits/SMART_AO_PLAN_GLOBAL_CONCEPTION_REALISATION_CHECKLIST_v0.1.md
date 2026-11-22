@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 21 novembre 2026, après demande Owner de retrouver la vision métier et une progression visible.
+**Révisé le :** 22 novembre 2026, après demande Owner de retrouver la vision métier et une progression visible.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-01 — rendre la réponse acheteur rédigée et sourcée admissible à la revue, avec les manques visibles.
+**Prochaine étape unique :** R1-01 — arbitrer la provenance des consignes DCE et des faits entreprise, puis faire entrer la réponse exacte en revue.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -23,9 +23,11 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 
 **Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
 
-**Dernier résultat sur R1-01 :** relecture unitaire de l’extrait acheteur codée dans le plan et les contributions. Source DCE/ancre/hash vérifiés, lecture Collaborateur autorisée sans résumé financier, UNKNOWN si la preuve manque ou change. Contrat de lecture globale conservé sans texte. Vérification native Préparateur : extrait de réception avec réserves affiché, HTTP200, finances privées absentes.86 tests backend ciblés et920 frontend/4 ignorés, types/lint/build et scan ciblé verts. Le curseur reste R1-01 : ce raccordement ne termine pas la réponse admissible.
+**Dernier résultat sur R1-01 (22/11) :** pièces de candidature non financières importables sans les classer comme méthodes, avec date documentaire UNKNOWN distincte du délai technique d’import. Code `ceb26dc`, schéma151. Natif : DC1 DOCX de travail importé en PENDING, SHA relu et validité UNKNOWN ; aucun acte humain accepté. Puis brouillon de travail v3 enregistré et retrouvé après reload :29 rubriques,27 textes proposés,29 manques, dont sept clauses lot2 à qualifier. Le brouillon reste non admissible ; le bouton formel demeure désactivé. **Curseur : R1-01 → R1-01.**
 
-**Prochain travail sur R1-01 :** partir des exigences et extraits exacts désormais relisibles pour préparer le scénario synthétique de référence, rattacher ses preuves adéquates, rédiger et enregistrer la réponse ; caractériser/corriger tout refus logiciel jusqu’à l’entrée en revue. Les données manquantes du dossier actuel restent visibles et ne sont ni une preuve ni une raison de recommencer les fonctions déjà livrées.
+**Obstacle exact :** le contrat CT31-32/33 exige une preuve entreprise par ligne, y compris pour des consignes acheteur et clauses de lot2 non qualifiées pour cette Affaire au lot1. Une acceptation interne de quelques notes ne prouverait pas les autres faits. L’arbitrage ci-dessous a été demandé à l’Owner ; aucun changement de cette règle n’a été déduit d’un simple « continue ».
+
+**Prochain travail sur R1-01 :** après choix explicite de l’Owner, appliquer le contrat de provenance retenu avec ses tests et faire entrer une nouvelle réponse exacte en revue. Si le contrat strict est conservé, fournir uniquement les preuves adéquates, sans substitut générique ni promotion d’UNKNOWN. La rédaction de travail et les pièces PENDING restent disponibles pendant cette attente ; ne pas recommencer prix, catalogues, comptes ou DCE.
 
 ### R1-01 — arbitrage préparé le 22 novembre : nature des sources
 
@@ -148,9 +150,9 @@ Les reports PF31-09 restent hors de la première promesse : moteur juridique/cal
 
 ## 7. Reprise et preuves de référence
 
-Checkout principal, branche `codex/r1-user-acceptance-20261113`. Dernier code métier vérifié : `ec0a419`. Vérifier HEAD/WIP à la reprise ; préserver tout changement, sans reset/clean/stash. Schéma151 avec histoire privée et candidature non vide : pas de downgrade forcé. Conserver l’Affaire et les comptes synthétiques ; ne pas recommencer installation/MFA/DCE pour une correction locale.
+Checkout principal, branche `codex/r1-user-acceptance-20261113`. Dernier code métier vérifié : `ceb26dc`. Vérifier HEAD/WIP à la reprise ; préserver tout changement, sans reset/clean/stash. Schéma151 avec histoire privée et candidature non vide : pas de downgrade forcé. Conserver l’Affaire et les comptes synthétiques ; ne pas recommencer installation/MFA/DCE pour une correction locale.
 
-Preuves du dernier code, **non relancées pour cette réorganisation documentaire** :152 backend ciblés ;913 frontend/4 ignorés ; types/lint/build ; Semgrep ciblé19 fichiers sans constat. La passe frontend parallèle saturée avait échoué ; la reprise bornée verte est consignée. Navigateur : préparation V2/révision5 retrouvée sans UUID ; brouillons non admissibles, aucun snapshot transmis ni acte de prix courant ; MFA expirée refusée puis reprise après renouvellement. Aucune suite backend globale ou CI R1 nouvelle n’est déduite de ces preuves.
+Preuves actuelles :91 tests backend ciblés entreprise/capacités/prix, puis3 reprises ciblées histoire/capacité et45 tests de routes après validation de dates (campagnes recouvrantes, ne pas additionner). Frontend complet923 réussis/4 ignorés ;20 tests ciblés après correction du sélecteur de formats. Types/lint/build verts ; Semgrep18 fichiers puis2 sur le dernier correctif, sans constat ni erreur. Natif : candidature DOCX en PENDING/validité UNKNOWN, SHA concordant ; brouillon de travail v3 retrouvé après reload avec27 textes et29 manques strictement restaurés, formalisation désactivée. Aucun backend global ni CI R1 nouvelle n’est déduit de ces preuves. Détails et limites dans le relevé R1.
 
 La demande Owner du12/11 autorise commits, intégrations et pushes nécessaires ; aucune suppression aveugle, force-push, activation de candidat, utilisation réelle, dépôt externe, déploiement ou GO public. Une publication Git ne vaut pas intégration main ni mise en production.
 

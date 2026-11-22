@@ -53,3 +53,12 @@ Les raccordements préparation/snapshot/prix et le prix commercial dans le manif
 Dans le plan de réponse ou une contribution, « Relire le texte acheteur » demande seulement l’extrait exact de cette exigence. La lecture applique les droits DCE de l’Affaire, vérifie sa version et sa provenance, puis affiche l’extrait ; elle ne recopie rien dans la contribution et ne valide ni preuve ni couverture. Si l’extrait est inconnu, remplacé ou dépasse la limite de lecture, UNKNOWN reste visible. Ne pas remplacer cette absence par une reformulation inventée. La lecture globale DCE conserve son ancien contrat sans texte.
 
 Le curseur de développement est uniquement dans le plan global : R1-01 à R1-06. Ce guide ne constitue pas un second statut d’avancement.
+
+
+### Pièce de candidature de travail et réponse v3 —22 novembre
+
+Dans Entreprise, choisir « Pièce de candidature non financière ». Le libellé et le fichier restent obligatoires ; l’échéance documentaire peut rester vide et sera UNKNOWN. Le délai technique de téléversement est distinct et ne devient pas la validité du document. Les formats annoncés sont PDF, DOCX et XLSX ; le TXT n’est pas pris en charge par le contrôle serveur et a été retiré du sélecteur.
+
+La source synthétique `backend/tests/fixtures/r1_enterprise/dc1.txt` décrit une fiche DC1 de travail, sans valeur officielle, avec signature, pouvoirs et dates inconnus. Pour la recette native, la version Word standard est conservée localement dans `.local-proofs/recette-r1/dc1-synthetique-r1-office.docx`. Son import réussi ne l’a pas validée : elle reste PENDING, sans validité présumée ni utilisation automatique comme preuve.
+
+Le Préparateur retrouve la réponse de travail v3 dans sa préparation courante :29 rubriques,27 textes proposés et29 manques. Après reload, reprendre la préparation depuis les références serveur et ouvrir le Wizard ; les champs sauvegardés sont restaurés. La fixture `backend/tests/fixtures/r1_enterprise/reponse_lot1_dce_v2.json` conserve les propositions par extrait acheteur exact. Les deux rubriques réservées au Patron restent à instruire, sans contenu économique ni opération externe. Le brouillon conserve l’étiquette non admissible ; aucune revue ou transmission formelle n’est déduite de l’enregistrement.
