@@ -28,6 +28,11 @@ from app.modules.preparation.application.review_commands import (
     RequestPreparationReviewCommand,
 )
 from app.modules.preparation.application.service import PreparationService
+from app.modules.preparation.application.working_buyer_commands import (
+    CreateWorkingBuyerXlsxCommand,
+    RecordWorkingBuyerReviewCommand,
+    RequestWorkingBuyerReviewCommand,
+)
 from app.modules.preparation.public.contracts import (
     AddPreparationCorrectionRequest,
     BuyerDocxInputsRequest,
@@ -756,6 +761,91 @@ def build_preparation_review_router(
                 **request.model_dump(exclude={"package_id"}), package_id=package_id
             ),
         )
+
+    def working_actor(authorization):
+        return _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+
+    @router.get("/{package_id}/working-buyer-responses")
+    def read_working_buyer(
+        package_id: UUID, response: Response, authorization: str | None = Header(default=None)
+    ):
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return service.read_working_buyer(
+                actor=working_actor(authorization), package_id=package_id, now=datetime.now(tz=UTC)
+            )
+        except PermissionError as error:
+            raise HTTPException(status_code=404, detail="NOT_FOUND_OR_FORBIDDEN") from error
+        except (CommandExecutionError, ValueError, OSError) as error:
+            raise HTTPException(status_code=422, detail="WORKING_BUYER_CONTEXT_UNKNOWN") from error
+
+    @router.get("/{package_id}/working-buyer-responses/{draft_id}/{version}/content")
+    def download_working_buyer(
+        package_id: UUID,
+        draft_id: UUID,
+        version: int,
+        authorization: str | None = Header(default=None),
+    ):
+        try:
+            raw = service.read_working_buyer(
+                actor=working_actor(authorization),
+                package_id=package_id,
+                now=datetime.now(tz=UTC),
+                download=(draft_id, version),
+            )
+            return Response(
+                raw,
+                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                headers={
+                    "Cache-Control": "no-store",
+                    "Content-Disposition": (
+                        f'attachment; filename="brouillon-non-liberable-v{version}.xlsx"'
+                    ),
+                },
+            )
+        except PermissionError as error:
+            raise HTTPException(status_code=404, detail="NOT_FOUND_OR_FORBIDDEN") from error
+        except (CommandExecutionError, ValueError, OSError) as error:
+            raise HTTPException(status_code=422, detail="WORKING_BUYER_BYTES_UNKNOWN") from error
+
+    def working_write(package_id, request, authorization):
+        if package_id != request.package_id:
+            raise HTTPException(status_code=422, detail="WORKING_BUYER_CONTEXT_UNKNOWN")
+        return _dispatch_review(
+            service=service, actor=working_actor(authorization), command=request
+        )
+
+    @router.post("/{package_id}/working-buyer-responses", response_model=PreparationCommandResponse)
+    def create_working_buyer(
+        package_id: UUID,
+        request: CreateWorkingBuyerXlsxCommand,
+        authorization: str | None = Header(default=None),
+    ):
+        return working_write(package_id, request, authorization)
+
+    @router.post(
+        "/{package_id}/working-buyer-responses/review-requests",
+        response_model=PreparationCommandResponse,
+    )
+    def request_working_buyer(
+        package_id: UUID,
+        request: RequestWorkingBuyerReviewCommand,
+        authorization: str | None = Header(default=None),
+    ):
+        return working_write(package_id, request, authorization)
+
+    @router.post(
+        "/{package_id}/working-buyer-responses/review-notes",
+        response_model=PreparationCommandResponse,
+    )
+    def review_working_buyer(
+        package_id: UUID,
+        request: RecordWorkingBuyerReviewCommand,
+        authorization: str | None = Header(default=None),
+    ):
+        return working_write(package_id, request, authorization)
 
     return router
 

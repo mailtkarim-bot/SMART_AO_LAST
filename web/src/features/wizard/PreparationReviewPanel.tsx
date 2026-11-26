@@ -1,3 +1,5 @@
+import {WorkingBuyerPanel} from "./WorkingBuyerPanel";
+import {BuyerDocxIntentStore} from "./BuyerDocxIntentStore";
 import {PreparationPicker} from "../submission/SubmissionSources";
 import { ResponseCoveragePanel } from "./ResponseCoveragePanel";
 import {ResponseDraftDownload} from "./ResponseDraftDownload";
@@ -19,12 +21,14 @@ import { ResponseDraftContent } from "./ResponseDraftContent";
 type Message = { tone: "success" | "error" | "warning"; text: string };
 type PreparationReviewPanelProps = {
   caseId?: string;
+  workingStore?:BuyerDocxIntentStore;
   api: ApiClient;
   ownerKey?: string;
   setMessage: Dispatch<SetStateAction<Message | null>>;
 };
 
-export function PreparationReviewPanel({ api, setMessage, ownerKey="", caseId="" }: PreparationReviewPanelProps) {
+export function PreparationReviewPanel({ api, setMessage, ownerKey="", caseId="", workingStore }: PreparationReviewPanelProps) {
+  const [localWorkingStore]=useState(()=>new BuyerDocxIntentStore());
   const [packageId, setPackageId] = useState("");
   const [packageRevision, setPackageRevision] = useState("0");
   const [documentId, setDocumentId] = useState("");
@@ -182,6 +186,7 @@ export function PreparationReviewPanel({ api, setMessage, ownerKey="", caseId=""
     <section className="section-block review-section" id="preparation-review-section">
       <div className="section-heading"><div><span className="section-kicker">CONTRÔLE PATRONAL</span><h2>Revue des documents générés</h2></div><span className="count-pill">REVUE</span></div>
       {caseId && <PreparationPicker api={api} caseId={caseId} onChoose={(id, revision) => {setPackageId(id); setPackageRevision(String(revision));}} />}
+      {packageId&&<WorkingBuyerPanel api={api} store={workingStore??localWorkingStore} ownerKey={ownerKey} caseId={caseId} packageId={packageId} patron/>}
       <div className="review-toolbar">
         <label><span>Package de préparation</span><input value={packageId} onChange={(event) => setPackageId(event.target.value)} placeholder="UUID du package" /></label>
         <button className="secondary-button" type="button" disabled={busy || !packageId.trim()} onClick={() => void loadReviews()}>Charger les revues</button>

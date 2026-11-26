@@ -1423,3 +1423,17 @@ describe("C10 response-plan transport", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1].body))).toMatchObject(input);
   });
 });
+
+it.each([
+  [422,{detail:[{loc:['body','fields',0,'content'],type:'value_error',msg:'Value error'}]},true],
+  [422,{detail:'command failed before commit'},false],
+  [500,{detail:[{loc:['body'],type:'value_error'}]},false],
+])('distinguishes request validation refusal from an uncertain command (%s)',async(status,body,expected)=>{
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify(body),{status})));
+ const api=createApiClient('http://local.test','synthetic-token');
+ try{
+  await api.writeWorkingBuyerResponse('pkg','CREATE',{command_id:'command',idempotency_key:'intent',package_id:'pkg',expected_package_revision:0,draft_id:'draft',expected_source_context_sha256:'a'.repeat(64),template:{document_id:'doc',dce_version_id:'dce',sha256:'b'.repeat(64)},fields:[]});
+  throw Error('Expected rejection');
+ }catch(error){expect((error as {validationRejected?:boolean}).validationRejected===true).toBe(expected);}
+ vi.unstubAllGlobals();
+});

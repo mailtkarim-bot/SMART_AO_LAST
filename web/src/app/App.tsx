@@ -1263,7 +1263,7 @@ function App() {
         />}
 
         {isAuthenticated && <MfaPanel api={api} setMessage={setMessage} onAuthenticationChanged={refreshActor} />}
-        {isPatron && <PreparationReviewPanel key={JSON.stringify(["preparation-review", analysisIntentOwnerKey, selectedCaseId])} api={api} setMessage={setMessage} ownerKey={analysisIntentOwnerKey} caseId={selectedCaseId} />}
+        {isPatron && <PreparationReviewPanel workingStore={buyerDocxPendingStore} key={JSON.stringify(["preparation-review", analysisIntentOwnerKey, selectedCaseId])} api={api} setMessage={setMessage} ownerKey={analysisIntentOwnerKey} caseId={selectedCaseId} />}
 
         {isCollaborator && selectedCase && <PreparationOpeningPanel
           key={JSON.stringify([caseReadOwnerKey,selectedCase.case_id,selectedCase.applicable_dce_version_id,selectedCase.aggregate_revision])}

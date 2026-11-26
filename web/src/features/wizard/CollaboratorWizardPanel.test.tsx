@@ -433,3 +433,13 @@ it("distinguishes a buyer instruction without assigning company evidence", () =>
     source_kind: "DCE_REQUIREMENT", source_proposal_id: null,
   });
 });
+
+it('keeps the non-releaseable CRT before formal transmission when preparation is blocked',async()=>{
+ const {BuyerDocxIntentStore}=await import('./BuyerDocxIntentStore');
+ const empty={...packageProjection,state:'BLOCKED' as const,generated_documents:[],response_drafts:[],latest_readiness:{...packageProjection.latest_readiness!,state:'BLOCKED' as const}};
+ renderPanel({wizardPackage:empty,buyerDocxTools:{api:{} as import('../../infrastructure/api').ApiClient,store:new BuyerDocxIntentStore(),onRecorded:vi.fn()}});
+ const working=screen.getByRole('heading',{name:'CRT Excel de travail · non libérable'});
+ const transmission=screen.getByRole('heading',{name:'Transmettre au patron'});
+ expect(working.compareDocumentPosition(transmission)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'})).toBeEnabled();
+});

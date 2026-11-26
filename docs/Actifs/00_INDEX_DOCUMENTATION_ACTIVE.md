@@ -6,6 +6,8 @@
 
 **Remise en ordre du21/11 :** le [plan unique](00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) commence désormais par les faits métier L01–L11 et le code réellement livré, puis les trois résultats R1 à terminer : offre, chantier/clôture et version locale reproductible. Le cahier technique conserve ses exigences et reçoit une clarification de lecture ; ses campagnes datées ne sont pas une autre file de travail.
 
+- [R1 — relecture de rédaction du CRT Excel non libérable,26/11](05_Qualification_locale/R1_RELECTURE_CRT_TRAVAIL_2026-11-26.md) — registre séparé de C10/P5, sources/octet relus, rôle/MFA, histoire et reprises exactes ; preuves réelles dépendantes de l’autorisation d’affectation technique. Le plan seul porte le statut.
+
 - [Guide de recette locale R1](05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md) — lancement, pièces synthétiques reproductibles et actes par interface ; frontières de preuve explicites, statut dans le plan uniquement.
 
 - [L11 — clôture et flux privés, 11/11](05_Qualification_locale/L11_CLOTURE_FLUX_PRIVES_2026-11-11.md) — réception, réserves et paiement déclarés, requalification et confidentialité ; simulation SQL et limites explicites.

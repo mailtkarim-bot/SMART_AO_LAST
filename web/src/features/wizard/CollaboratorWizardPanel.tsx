@@ -1,3 +1,4 @@
+import {WorkingBuyerPanel} from "./WorkingBuyerPanel";
 import {ResponseRequirementSource} from "./ResponseRequirementSource";
 import { TaskCreationPanel } from "./TaskCreationPanel";
 import type {SelectedResponseAnnex} from "../../shared/types";
@@ -610,6 +611,7 @@ export function CollaboratorWizardPanel({
               ) : (
                 <p className="panel-empty">La complétude n’a pas encore été vérifiée.</p>
               )}
+              {buyerDocxTools && <WorkingBuyerPanel api={buyerDocxTools.api} store={buyerDocxTools.store} ownerKey={contributionOwnerKey??""} caseId={wizardCaseId} packageId={wizardPackageId}/>}
               {wizardPackage.generated_documents.length > 0 && (
                 <div className="document-list">
                   {wizardPackage.generated_documents.map((document) => (

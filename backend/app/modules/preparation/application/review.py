@@ -79,6 +79,9 @@ _REVIEW_COMMANDS = frozenset(
         "CreateWorkingTechnicalResponseDraft",
         "CreateBuyerDocxResponseDraft",
         "CreateBuyerXlsxResponseDraft",
+        "CreateWorkingBuyerXlsx",
+        "RequestWorkingBuyerReview",
+        "RecordWorkingBuyerReview",
     }
 )
 _ALLOWED_SECTION_CODES = frozenset(
@@ -107,6 +110,24 @@ class PreparationReviewService:
         self._policy = policy
         self._storage = storage
 
+    def _authorize_working_dce(self, *, actor, package, now):
+        decision = self._policy.authorize(
+            context=actor,
+            request=AuthorizationRequest(
+                action=Capability.CASE_DCE_READ,
+                resource=AuthorizationResource(
+                    resource_type="CASE_DCE",
+                    resource_id=package.dce_version_id,
+                    tenant_id=package.tenant_id,
+                    classification=DataClassification.INTERNAL_OPERATIONAL,
+                    case_id=package.case_id,
+                ),
+                evaluated_at=now,
+            ),
+        )
+        if not decision.allowed:
+            raise PermissionError(decision.code)
+
     def execute(self, *, actor: ActorContext, command, now: datetime) -> DispatchResult:
         c10_review_request = (
             command.command_type == "RequestPreparationReview"
@@ -118,11 +139,14 @@ class PreparationReviewService:
             "CreateWorkingTechnicalResponseDraft",
             "CreateBuyerDocxResponseDraft",
             "CreateBuyerXlsxResponseDraft",
+            "CreateWorkingBuyerXlsx",
+            "RequestWorkingBuyerReview",
         } or (command.command_type == "RequestPreparationReview" and not c10_review_request)
         is_patron_review = (
             command.command_type
             in {
                 "DecidePreparationReview",
+                "RecordWorkingBuyerReview",
                 "AddPreparationCorrection",
             }
             or c10_review_request
@@ -143,9 +167,15 @@ class PreparationReviewService:
         package = self._resolve_package(actor=actor, command=command)
         if package is None:
             raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+        if command.command_type in {
+            "CreateWorkingBuyerXlsx",
+            "RequestWorkingBuyerReview",
+            "RecordWorkingBuyerReview",
+        }:
+            self._authorize_working_dce(actor=actor, package=package, now=now)
         capability = (
             Capability.PREPARATION_REVIEW_REQUEST
-            if command.command_type == "RequestPreparationReview"
+            if command.command_type in {"RequestPreparationReview", "RequestWorkingBuyerReview"}
             and actor.actor_kind is ActorKind.COLLABORATEUR
             else Capability.PREPARATION_REVIEW_DECIDE
             if command.command_type == "RequestPreparationReview"
@@ -157,6 +187,7 @@ class PreparationReviewService:
                 "CreatePreparationResponsePlan",
                 "CreateBuyerDocxResponseDraft",
                 "CreateBuyerXlsxResponseDraft",
+                "CreateWorkingBuyerXlsx",
             }
             else Capability.PREPARATION_REVIEW_DECIDE
         )
@@ -171,6 +202,12 @@ class PreparationReviewService:
                     classification=DataClassification.INTERNAL_OPERATIONAL,
                     case_id=package.case_id,
                 ),
+                mfa_required=command.command_type
+                in {
+                    "CreateWorkingBuyerXlsx",
+                    "RequestWorkingBuyerReview",
+                    "RecordWorkingBuyerReview",
+                },
                 evaluated_at=now,
             ),
         )
@@ -326,6 +363,103 @@ class PreparationReviewService:
         with self._session_factory() as session:
             content, _ = read_response_artifact(self._storage, draft, session=session)
         return draft, content
+
+    def read_working_buyer(self, *, actor, package_id, now, download=None):
+        if actor.actor_kind is ActorKind.COLLABORATEUR:
+            self.read_response_plans(actor=actor, package_id=package_id, now=now)
+        else:
+            self.read_response_drafts(actor=actor, package_id=package_id, now=now)
+        from dataclasses import asdict
+
+        from app.modules.preparation.infrastructure.buyer_docx_sources import load_buyer_template
+        from app.modules.preparation.infrastructure.buyer_xlsx import MIME, inspect_template
+        from app.modules.preparation.infrastructure.working_buyer_sources import (
+            canonical,
+            digest,
+            read_working_bytes,
+            source_context,
+            working_rows,
+        )
+
+        with self._session_factory() as session:
+            package = session.scalar(
+                sa.select(PreparationPackageRecord).where(
+                    PreparationPackageRecord.tenant_id == actor.tenant_id,
+                    PreparationPackageRecord.id == package_id,
+                )
+            )
+            if package is None:
+                raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+            self._authorize_working_dce(actor=actor, package=package, now=now)
+            current = source_context(session, package, require_current=False)
+            rows = working_rows(session, actor.tenant_id, package_id)
+            if download is not None:
+                row = next((r for r in rows if (r.draft_id, r.version) == download), None)
+                if row is None:
+                    raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+                return read_working_bytes(self._storage, row)[0]
+            templates = []
+            for doc in current["documents"]:
+                if doc["media_type"] != MIME or current.get("current") is False:
+                    continue
+                reference = {
+                    "document_id": doc["document_id"],
+                    "sha256": doc["sha256"],
+                    "dce_version_id": current["dce_version_id"],
+                }
+                try:
+                    raw = load_buyer_template(
+                        session,
+                        tenant_id=actor.tenant_id,
+                        package=package,
+                        reference=reference,
+                        storage=self._storage,
+                        content_format="XLSX",
+                    )
+                    templates.append(
+                        {
+                            "reference": reference,
+                            "filename": doc["filename"],
+                            "regions": [asdict(r) for r in inspect_template(raw)],
+                            "state": "INSPECTED",
+                        }
+                    )
+                except (CommandExecutionError, ValueError):
+                    templates.append(
+                        {
+                            "reference": reference,
+                            "filename": doc["filename"],
+                            "regions": [],
+                            "state": "REVIEW_REQUIRED",
+                        }
+                    )
+            return {
+                "package_id": str(package_id),
+                "package_revision": package.aggregate_revision,
+                "source_context": current,
+                "source_context_sha256": digest(canonical(current)),
+                "non_releaseable": True,
+                "templates": templates,
+                "history": [
+                    {
+                        "command_id": str(r.command_id),
+                        "draft_id": str(r.draft_id),
+                        "version": r.version,
+                        "revision": r.revision,
+                        "state": r.state,
+                        "content_sha256": r.content_sha256,
+                        "source_context_sha256": r.source_context_sha256,
+                        "context_state": "CURRENT"
+                        if r.source_context == canonical(current)
+                        else "STALE",
+                        "review_note": r.review_note,
+                        "authoring": r.authoring_json,
+                        "source_context": json.loads(r.source_context),
+                        "content": read_working_bytes(self._storage, r)[1],
+                    }
+                    for r in rows
+                ],
+            }
 
     def read_buyer_docx_inputs(
         self,
@@ -513,6 +647,18 @@ class PreparationReviewHandler:
             raise CommandExecutionError("ANNEX_SOURCE_UNKNOWN") from error
 
     def execute(self, *, session: Session, command, context: CommandContext) -> HandlerOutcome:
+        if command.command_type in {
+            "CreateWorkingBuyerXlsx",
+            "RequestWorkingBuyerReview",
+            "RecordWorkingBuyerReview",
+        }:
+            from app.modules.preparation.application.working_buyer_handler import (
+                WorkingBuyerResponseHandler,
+            )
+
+            return WorkingBuyerResponseHandler(self).execute(
+                session=session, command=command, context=context
+            )
         if command.command_type in {"CreateBuyerDocxResponseDraft", "CreateBuyerXlsxResponseDraft"}:
             from app.modules.preparation.application.buyer_docx_handler import (
                 BuyerDocxResponseDraftHandler,

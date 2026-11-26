@@ -99,7 +99,7 @@ def test_buyer_docx_from_selected_sources_to_exact_authorized_zip(
         with session_factory() as session:
             assert (
                 session.scalar(sa.text("SELECT version_num FROM alembic_version"))
-                == "20261123_0152"
+                == "20261126_0153"
             )
             assert (
                 session.scalar(

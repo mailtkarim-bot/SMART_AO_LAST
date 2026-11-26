@@ -10,7 +10,10 @@ from app.modules.preparation.infrastructure.models.preparation import (
     TechnicalResponseDraftRecord,
 )
 
+from .working_buyer import WorkingBuyerResponseRecord
+
 __all__ = [
+    "WorkingBuyerResponseRecord",
     "GeneratedTechnicalDocumentRecord",
     "PreparationPackageRecord",
     "PreparationResponsePlanRecord",

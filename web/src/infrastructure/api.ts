@@ -1,3 +1,4 @@
+import type {WorkingBuyerReading,WorkingBuyerWriteInput} from "../shared/types";
 import type {BuyerPriceCommercialReviewContext} from "../features/draft/buyerPriceTypes";
 import type {BuyerPriceReleaseInput, BuyerPriceReleaseReceipt, BuyerPriceReleaseActs} from "../features/draft/buyerPriceTypes";
 import type {BuyerPricePreview, BuyerPricePreviewInput, BuyerPriceDraftCatalog, BuyerPriceDraftVersion, SaveBuyerPriceDraftInput, BuyerPriceDraftReceipt} from "../features/draft/buyerPriceTypes";
@@ -219,11 +220,13 @@ function isAuthSession(value: unknown): value is AuthSession {
   );
 }
 
-function apiError(status: number, body: unknown): Error & { status?: number; detail?: string } {
+function apiError(status: number, body: unknown): Error & { status?: number; detail?: string; validationRejected?: boolean } {
   const detail = responseDetail(body);
   const error = new Error(
     detail ?? `La requête a échoué (${status}).`,
-  ) as Error & { status?: number; detail?: string };
+  ) as Error & { status?: number; detail?: string; validationRejected?: boolean };
+  const errors = typeof body==='object'&&body!==null ? (body as {detail?:unknown}).detail : null;
+  if(status===422&&Array.isArray(errors)&&errors.length>0&&errors.every(e=>typeof e==='object'&&e!==null&&Array.isArray(e.loc)&&typeof e.type==='string')) error.validationRejected=true;
   error.status = status;
   error.detail = detail;
   return error;
@@ -1196,6 +1199,13 @@ export function createApiClient(
       request<PreparationTransmissionList>(
         `/api/v1/preparation/${encodeURIComponent(packageId)}/transmissions`,
       ),
+    readWorkingBuyerResponses: (packageId:string) =>
+      request<WorkingBuyerReading>(`/api/v1/preparation/${encodeURIComponent(packageId)}/working-buyer-responses`),
+    writeWorkingBuyerResponse: (packageId:string,operation:'CREATE'|'REQUEST'|'NOTE',input:WorkingBuyerWriteInput) =>
+      request<CommandReceipt>(`/api/v1/preparation/${encodeURIComponent(packageId)}/working-buyer-responses${operation==='CREATE'?'':operation==='REQUEST'?'/review-requests':'/review-notes'}`,
+        {method:'POST',body:JSON.stringify(input)}),
+    downloadWorkingBuyerResponse: (packageId:string,draftId:string,version:number) =>
+      requestBlob(`/api/v1/preparation/${encodeURIComponent(packageId)}/working-buyer-responses/${encodeURIComponent(draftId)}/${version}/content`),
     inspectBuyerXlsxInputs: (packageId:string,source:SelectedResponseDraft) =>
       request<BuyerDocxInputs>(`/api/v1/preparation/${encodeURIComponent(packageId)}/buyer-xlsx-inputs`,
         {method:"POST",body:JSON.stringify({source_response:source})}),

@@ -340,4 +340,4 @@ def test_candidature_migration_preserves_existing_documents_and_refuses_history_
     with session_factory() as session:
         assert session.get(EnterpriseDocumentRecord, candidate.document_id) is not None
         assert session.get(EnterpriseDocumentRecord, old.document_id) is not None
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261123_0152"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261126_0153"

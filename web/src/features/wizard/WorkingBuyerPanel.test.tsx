@@ -1,0 +1,63 @@
+import {fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {expect,test,vi} from 'vitest';
+import {WorkingBuyerPanel} from './WorkingBuyerPanel';
+import {BuyerDocxIntentStore} from './BuyerDocxIntentStore';
+import type {ApiClient} from '../../infrastructure/api';
+import type {WorkingBuyerReading} from '../../shared/types';
+const template={document_id:'doc',dce_version_id:'dce',sha256:'a'.repeat(64)};
+function reading():WorkingBuyerReading{return {package_id:'pkg',package_revision:7,non_releaseable:true,source_context_sha256:'b'.repeat(64),
+ source_context:{dce_version_id:'dce',coverage:'UNKNOWN',gate_effect:'NONE',documents:[{document_id:'doc',sha256:template.sha256,filename:'CRT.xlsx',media_type:'xlsx',state:'COMPLETED'},...Array.from({length:7},(_,i)=>({document_id:`unread-${i}`,sha256:'c'.repeat(64),filename:`Pièce non lue ${i}.pdf`,media_type:'pdf',state:'REVIEW_REQUIRED'}))]},
+ templates:[{reference:template,filename:'CRT.xlsx',state:'INSPECTED',regions:[{locator:'CRT!D6',xml_sha256:'d'.repeat(64),text:''}]}],history:[]}}
+async function enter(){
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));
+ await screen.findByText(/7 pièces sans lecture prouvée/);
+ fireEvent.change(screen.getByLabelText('Cadre Excel acheteur'),{target:{value:'doc'}});
+ fireEvent.click(screen.getByRole('checkbox',{name:'CRT!D6'}));
+ fireEvent.change(screen.getByLabelText('Texte proposé · CRT!D6'),{target:{value:'Méthode proposée'}});
+ fireEvent.change(screen.getByLabelText('Manques · CRT!D6'),{target:{value:'Équipe non fournie'}});
+ fireEvent.change(screen.getByLabelText('Pièce source déclarée · CRT!D6'),{target:{value:'doc'}});
+ fireEvent.change(screen.getByLabelText('Page ou repère déclaré · CRT!D6'),{target:{value:'CCTP page 4'}});
+}
+test('preserves the same exact unknown create through navigation and verifies its result before review',async()=>{
+ const store=new BuyerDocxIntentStore();const read=vi.fn().mockResolvedValue(reading());
+ const write=vi.fn().mockRejectedValueOnce(Error('lost after commit')).mockImplementationOnce(async(_pkg,_op,input)=>({command_id:input.command_id,idempotency_key:input.idempotency_key}));
+ const api={readWorkingBuyerResponses:read,writeWorkingBuyerResponse:write} as unknown as ApiClient;
+ const props={api,store,ownerKey:'owner',caseId:'case',packageId:'pkg'};
+ const first=render(<WorkingBuyerPanel {...props}/>);await enter();
+ expect(screen.queryByRole('button',{name:/Accepter/})).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer le brouillon Excel non libérable'}));
+ await screen.findByText(/Résultat inconnu/);const original=structuredClone(write.mock.calls[0][2]);
+ expect(original.fields[0].missing).toBe('Équipe non fournie');
+ first.unmount();render(<WorkingBuyerPanel {...props}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Reprendre la même intention Excel'}));
+ await screen.findByText(/Commande reçue/);
+ expect(write.mock.calls[1][2]).toEqual(original);
+ const after=reading();after.package_revision=8;after.history=[{command_id:original.command_id,draft_id:original.draft_id,version:1,revision:1,state:'DRAFT',content_sha256:'f'.repeat(64),context_state:'CURRENT',review_note:null,content:'Proposition avec manques',source_context_sha256:'b'.repeat(64),authoring:{template,fields:original.fields},source_context:after.source_context}];
+ read.mockResolvedValue({...after,history:[{...after.history[0],draft_id:'different-target'}]});
+ fireEvent.click(screen.getByRole('button',{name:'Vérifier le résultat Excel'}));
+ await screen.findByText(/Résultat incompatible/);
+ expect(screen.getByText(/Intention conservée/)).toBeInTheDocument();
+ read.mockResolvedValue(after);
+ fireEvent.click(screen.getByRole('button',{name:'Vérifier le résultat Excel'}));
+ await screen.findByText(/Version exacte relue/);
+ expect(screen.getByRole('button',{name:'Demander la relecture de rédaction'})).toBeEnabled();
+ expect(write).toHaveBeenCalledTimes(2);
+});
+test('shows stale sources and only offers writing observations to Patron',async()=>{
+ const data=reading();data.history=[{command_id:'old',draft_id:'draft',version:1,revision:2,state:'REVIEW_REQUESTED',content_sha256:'f'.repeat(64),context_state:'STALE',review_note:null,content:'Texte exact',source_context_sha256:'b'.repeat(64),authoring:{template,fields:[]},source_context:data.source_context}];
+ const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(data),writeWorkingBuyerResponse:vi.fn()} as unknown as ApiClient;
+ render(<WorkingBuyerPanel api={api} store={new BuyerDocxIntentStore()} ownerKey="patron" caseId="case" packageId="pkg" patron/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));
+ await screen.findByText(/Sources remplacées/);
+ fireEvent.change(screen.getByLabelText('Observations de rédaction'),{target:{value:'Relu'}});
+ expect(screen.getByRole('button',{name:/Enregistrer la relecture avec observations/})).toBeDisabled();
+ expect(screen.queryByRole('button',{name:'Enregistrer le brouillon Excel non libérable'})).not.toBeInTheDocument();
+ expect(api.writeWorkingBuyerResponse).not.toHaveBeenCalled();
+});
+test('keeps an uncertain intent hidden when the owner or case changes',async()=>{
+ const store=new BuyerDocxIntentStore();const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(reading()),writeWorkingBuyerResponse:vi.fn().mockRejectedValue(Error('lost'))} as unknown as ApiClient;
+ const view=render(<WorkingBuyerPanel api={api} store={store} ownerKey="owner" caseId="case" packageId="pkg"/>);
+ await enter();fireEvent.click(screen.getByRole('button',{name:'Enregistrer le brouillon Excel non libérable'}));await screen.findByText(/Résultat inconnu/);
+ view.rerender(<WorkingBuyerPanel api={api} store={store} ownerKey="other" caseId="case" packageId="pkg"/>);
+ await waitFor(()=>expect(screen.queryByText(/Intention conservée/)).not.toBeInTheDocument());
+});

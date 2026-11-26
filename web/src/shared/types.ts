@@ -2430,3 +2430,14 @@ export type TeamScopeAmendInput = {
   scope_actions: TeamScopeAction[];
   scope_classifications: ["INTERNAL_OPERATIONAL"];
 };
+
+export type WorkingXlsxField = {locator:string;expected_xml_sha256:string;content:string;missing:string;source_note:string;source_document_id:string;source_sha256:string};
+export type WorkingBuyerSource = {document_id:string;sha256:string;filename:string;media_type:string;state:string;reason?:string|null};
+export type WorkingBuyerContext = {dce_version_id:string;coverage:'UNKNOWN';gate_effect:'NONE';documents:WorkingBuyerSource[]};
+export type WorkingBuyerWriteInput = {command_id:string;idempotency_key:string;package_id:string;expected_package_revision:number;draft_id:string} & (
+ {expected_source_context_sha256:string;template:{document_id:string;dce_version_id:string;sha256:string};fields:WorkingXlsxField[]}
+ |{version:number;expected_revision:number;expected_content_sha256:string;review_note?:string});
+export type WorkingBuyerPending = {operation:'CREATE'|'REQUEST'|'NOTE';input:WorkingBuyerWriteInput;phase:'UNKNOWN'|'READ_REQUIRED'|'REJECTED'};
+export type WorkingBuyerReading = {package_id:string;package_revision:number;source_context:WorkingBuyerContext;source_context_sha256:string;non_releaseable:true;
+ templates:{reference:{document_id:string;dce_version_id:string;sha256:string};filename:string;state:string;regions:{locator:string;xml_sha256:string;text:string}[]}[];
+ history:{command_id:string;draft_id:string;version:number;revision:number;state:'DRAFT'|'REVIEW_REQUESTED'|'REVIEWED_WITH_NOTES';content_sha256:string;context_state:'CURRENT'|'STALE';review_note:string|null;content:string;source_context_sha256:string;source_context:WorkingBuyerContext;authoring:{template:{document_id:string;dce_version_id:string;sha256:string};fields:WorkingXlsxField[]}}[]};

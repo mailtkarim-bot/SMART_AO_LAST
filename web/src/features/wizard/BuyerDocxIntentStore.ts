@@ -1,7 +1,8 @@
-import type {CreateBuyerDocxResponseDraftInput,CommandReceipt} from '../../shared/types';
+import type {CreateBuyerDocxResponseDraftInput,CommandReceipt,WorkingBuyerPending} from '../../shared/types';
 export type BuyerDocxPending = {packageId:string;caseId:string;input:CreateBuyerDocxResponseDraftInput;phase:'SENDING'|'UNKNOWN'|'READ_REQUIRED';receipt?:CommandReceipt};
 /** Only app-lifetime memory: changing the view never changes an uncertain intent. */
 export class BuyerDocxIntentStore {
+ readonly working = new Map<string,WorkingBuyerPending>();
  private values:ReadonlyMap<string,BuyerDocxPending>=new Map();
  private listeners=new Set<()=>void>();
  getSnapshot=()=>this.values;

@@ -340,7 +340,8 @@ class PreparationAggregateReference(BaseModel):
 class PreparationCommandResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    status: Literal["SUCCEEDED"] = "SUCCEEDED"
+    status: Literal[
+        "WORKING_BUYER_RESPONSE_RECORDED","SUCCEEDED"] = "SUCCEEDED"
     command_id: UUID
     idempotency_key: UUID
     result_code: Literal[
