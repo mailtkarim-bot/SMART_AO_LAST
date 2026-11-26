@@ -170,7 +170,7 @@ class ResponseCoverageProjection(BaseModel):
     package_id: UUID
     dce_version_id: UUID
     selected_response: SelectedResponseDraft
-    content_format: Literal["MARKDOWN", "DOCX"]
+    content_format: Literal["MARKDOWN", "DOCX", "XLSX"]
     requirements: list[ResponseCoverageRequirement]
     cited_annexes: list[ResponseCitedAnnex] = Field(default_factory=list)
     coverage: Literal["UNKNOWN"] = "UNKNOWN"
@@ -353,6 +353,7 @@ class PreparationCommandResponse(BaseModel):
         "TECHNICAL_RESPONSE_DRAFT_CREATED",
         "WORKING_RESPONSE_DRAFT_CREATED",
         "BUYER_DOCX_RESPONSE_DRAFT_CREATED",
+        "BUYER_XLSX_RESPONSE_DRAFT_CREATED",
         "PREPARATION_RESPONSE_PLAN_CREATED",
         "PREPARATION_SNAPSHOT_CREATED",
         "PREPARATION_TRANSMITTED_TO_PATRON",
@@ -511,7 +512,7 @@ class PreparationReadinessProjection(BaseModel):
 
 
 class GeneratedDocumentProjection(BaseModel):
-    content_format: Literal["MARKDOWN", "DOCX"] = "MARKDOWN"
+    content_format: Literal["MARKDOWN", "DOCX", "XLSX"] = "MARKDOWN"
     model_config = ConfigDict(extra="forbid")
 
     document_id: UUID
@@ -531,7 +532,7 @@ class TechnicalResponseDraftProjection(BaseModel):
             payload.pop("working_only", None)
         return payload
 
-    content_format: Literal["MARKDOWN", "DOCX"] = "MARKDOWN"
+    content_format: Literal["MARKDOWN", "DOCX", "XLSX"] = "MARKDOWN"
     content_provenance: dict | None = None
     model_config = ConfigDict(extra="forbid")
 
@@ -599,3 +600,7 @@ class CreateBuyerDocxResponseDraftRequest(PreparationCommandRequest):
 class BuyerDocxInputsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source_response: SelectedResponseDraft
+
+
+class CreateBuyerXlsxResponseDraftRequest(CreateBuyerDocxResponseDraftRequest):
+    """Explicit spreadsheet regions use the same exact-source reference contract."""

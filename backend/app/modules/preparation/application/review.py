@@ -78,6 +78,7 @@ _REVIEW_COMMANDS = frozenset(
         "CreateTechnicalResponseDraft",
         "CreateWorkingTechnicalResponseDraft",
         "CreateBuyerDocxResponseDraft",
+        "CreateBuyerXlsxResponseDraft",
     }
 )
 _ALLOWED_SECTION_CODES = frozenset(
@@ -116,6 +117,7 @@ class PreparationReviewService:
             "CreateTechnicalResponseDraft",
             "CreateWorkingTechnicalResponseDraft",
             "CreateBuyerDocxResponseDraft",
+            "CreateBuyerXlsxResponseDraft",
         } or (command.command_type == "RequestPreparationReview" and not c10_review_request)
         is_patron_review = (
             command.command_type
@@ -154,6 +156,7 @@ class PreparationReviewService:
                 "CreateWorkingTechnicalResponseDraft",
                 "CreatePreparationResponsePlan",
                 "CreateBuyerDocxResponseDraft",
+                "CreateBuyerXlsxResponseDraft",
             }
             else Capability.PREPARATION_REVIEW_DECIDE
         )
@@ -325,7 +328,13 @@ class PreparationReviewService:
         return draft, content
 
     def read_buyer_docx_inputs(
-        self, *, actor: ActorContext, package_id: UUID, source_response, now: datetime
+        self,
+        *,
+        actor: ActorContext,
+        package_id: UUID,
+        source_response,
+        now: datetime,
+        content_format="DOCX",
     ):
         self.read_response_plans(actor=actor, package_id=package_id, now=now)
         from app.modules.preparation.infrastructure.buyer_docx_sources import (
@@ -339,6 +348,7 @@ class PreparationReviewService:
                 package_id=package_id,
                 source_response=source_response,
                 storage=self._storage,
+                content_format=content_format,
             )
 
     def read_verified_response_drafts(
@@ -503,14 +513,17 @@ class PreparationReviewHandler:
             raise CommandExecutionError("ANNEX_SOURCE_UNKNOWN") from error
 
     def execute(self, *, session: Session, command, context: CommandContext) -> HandlerOutcome:
-        if command.command_type == "CreateBuyerDocxResponseDraft":
+        if command.command_type in {"CreateBuyerDocxResponseDraft", "CreateBuyerXlsxResponseDraft"}:
             from app.modules.preparation.application.buyer_docx_handler import (
                 BuyerDocxResponseDraftHandler,
             )
 
-            return BuyerDocxResponseDraftHandler(self).execute(
-                session=session, command=command, context=context
-            )
+            return BuyerDocxResponseDraftHandler(
+                self,
+                content_format="XLSX"
+                if command.command_type == "CreateBuyerXlsxResponseDraft"
+                else "DOCX",
+            ).execute(session=session, command=command, context=context)
         if command.command_type == "RequestPreparationReview":
             return self._request(session=session, command=command, context=context)
         if command.command_type == "DecidePreparationReview":
@@ -965,7 +978,7 @@ class PreparationReviewHandler:
             validate_contribution_sources,
         )
 
-        if getattr(draft, "content_format", "MARKDOWN") == "DOCX":
+        if getattr(draft, "content_format", "MARKDOWN") in {"DOCX", "XLSX"}:
             from app.modules.preparation.infrastructure.buyer_docx_sources import (
                 validate_buyer_docx_sources,
             )
@@ -990,7 +1003,7 @@ class PreparationReviewHandler:
         )
 
         if (
-            getattr(draft, "content_format", "MARKDOWN") == "DOCX"
+            getattr(draft, "content_format", "MARKDOWN") in {"DOCX", "XLSX"}
             or CONTRIBUTION_SOURCE_PREFIX in decoded
         ):
             current_plan, facts = self.current_response_plan(
@@ -1128,8 +1141,8 @@ class PreparationReviewHandler:
                 version=latest.target_draft_version,
                 expected_sha256=latest.target_content_sha256,
             )
-            if source_draft.content_format == "DOCX":
-                raise CommandExecutionError("BUYER_DOCX_REFILL_REQUIRED")
+            if source_draft.content_format in {"DOCX", "XLSX"}:
+                raise CommandExecutionError(f"BUYER_{source_draft.content_format}_REFILL_REQUIRED")
             sections = list(source_draft.section_codes_json)
             refs = [UUID(item) for item in source_draft.source_refs_json]
             plan, source_facts = self.current_response_plan(

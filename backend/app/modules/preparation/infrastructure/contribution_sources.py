@@ -114,6 +114,12 @@ def contribution_source_snapshots(
                 applicability=scopes.get(contribution.requirement_id, {}).get("value", "UNKNOWN"),
                 scope_qualification=scopes.get(contribution.requirement_id, {}).get("reference"),
             )
+        if (
+            source_kinds is not None
+            and point is not None
+            and getattr(point, "uncertainty_status", None) == "CONTEXT_REVIEW_REQUIRED"
+        ):
+            source["context_review_state"] = "REVIEW_REQUIRED"
         if point is not None and point.document_family not in {"DPGF", "BPU"}:
             source.update(
                 confirmation_revision=point.confirmation_revision,

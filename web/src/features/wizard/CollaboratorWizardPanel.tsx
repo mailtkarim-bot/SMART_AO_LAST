@@ -686,7 +686,11 @@ export function CollaboratorWizardPanel({
               </div>
               {buyerDocxTools && <BuyerDocxForm api={buyerDocxTools.api} store={buyerDocxTools.store}
                 ownerKey={contributionOwnerKey} caseId={wizardCaseId} packageId={wizardPackageId}
-                source={chosenResponse && chosenResponse.content_format!=="DOCX" ? {draft_id:chosenResponse.draft_id,version:chosenResponse.version,content_sha256:chosenResponse.content_sha256!}:null}
+                source={chosenResponse && (chosenResponse.content_format??"MARKDOWN")==="MARKDOWN" ? {draft_id:chosenResponse.draft_id,version:chosenResponse.version,content_sha256:chosenResponse.content_sha256!}:null}
+                onRecorded={buyerDocxTools.onRecorded}/>}
+              {buyerDocxTools && <BuyerDocxForm api={buyerDocxTools.api} store={buyerDocxTools.store}
+                format="XLSX" ownerKey={contributionOwnerKey??""} caseId={wizardCaseId} packageId={wizardPackageId}
+                source={chosenResponse && (chosenResponse.content_format??"MARKDOWN")==="MARKDOWN" ? {draft_id:chosenResponse.draft_id,version:chosenResponse.version,content_sha256:chosenResponse.content_sha256!}:null}
                 onRecorded={buyerDocxTools.onRecorded}/>}
               {requiresResponseChoice && <fieldset style={{minWidth:0,overflowWrap:"anywhere"}} disabled={!responseSelectionCurrent || wizardSnapshotBusy || wizardSnapshotRetryPending || wizardTransmissionBusy || wizardTransmissionRetryPending}>
                 <legend>Réponse unique à figer</legend>
@@ -701,7 +705,7 @@ export function CollaboratorWizardPanel({
                   <small>SHA-256 : {draft.content_sha256}</small>
                   <details><summary>Relire l’assemblage exact, ses sources et ses manques</summary>
                     <ResponseDraftContent content={draft.content ?? null} format={draft.content_format} provenance={draft.content_provenance}/>
-                    {buyerDocxTools && draft.content_format==="DOCX" && <ResponseDraftDownload api={buyerDocxTools.api} scopeKey={contributionScope} packageId={wizardPackageId} draft={draft} collaborator/>}
+                    {buyerDocxTools && (draft.content_format==="DOCX"||draft.content_format==="XLSX") && <ResponseDraftDownload api={buyerDocxTools.api} scopeKey={contributionScope} packageId={wizardPackageId} draft={draft} collaborator/>}
                   </details>
                 </div>)}
                 {chosenResponse?.content_sha256 && buyerDocxTools && <ResponseCoveragePanel api={buyerDocxTools.api}

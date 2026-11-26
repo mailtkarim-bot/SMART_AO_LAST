@@ -7,12 +7,16 @@ from uuid import UUID
 from app.modules.submission.public.final_control_contracts import BuyerFileComparison
 
 _CANDIDATE = re.compile(
-    r"format|\bpdf\b|\bdocx\b|\bpng\b|\bzip\b|archive|individuell|profil|plateforme"
+    r"format|\bpdf\b|\bdocx\b|\bxlsx\b|\bexcel\b|\bpng\b|\bzip\b|archive|individuell|profil|plateforme"
 )
-_FORMAT = re.compile(r"le memoire technique doit etre remis au format (pdf|docx|png)")
+_FORMAT = re.compile(
+    r"(?:le memoire technique|le cadre de reponse technique) "
+    r"doit etre remis au format (pdf|docx|xlsx|png)"
+)
 _KBIS = re.compile(r"(?:le kbis|l'extrait kbis) doit etre fourni au format (pdf|docx|png)")
 _MIME = {
     "PDF": "application/pdf",
+    "XLSX": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "DOCX": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "PNG": "image/png",
 }

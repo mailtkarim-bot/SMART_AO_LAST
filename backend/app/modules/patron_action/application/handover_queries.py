@@ -87,6 +87,10 @@ def technical_document_source(
                 "version": str(version),
                 "kind": str(entry.get("kind", "")),
                 "sha256": str(entry["sha256"]),
-                **({"content_format": "DOCX"} if entry.get("content_format") == "DOCX" else {}),
+                **(
+                    {"content_format": entry["content_format"]}
+                    if entry.get("content_format") in {"DOCX", "XLSX"}
+                    else {}
+                ),
             }
     return None

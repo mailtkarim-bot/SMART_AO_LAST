@@ -119,6 +119,9 @@ def enrich_operational_handover(
             if document.content_format == "DOCX"
             else {"state": state, "start_byte_offset": start, "end_byte_offset": end}
         )
+        if document.content_format == "XLSX":
+            # Compressed ZIP bytes cannot prove a visible cell excerpt.
+            location = {"state": "UNKNOWN", "start_byte_offset": None, "end_byte_offset": None}
         proofs[str(point.point_id)] = {
             **location,
             "document_id": str(document.id),

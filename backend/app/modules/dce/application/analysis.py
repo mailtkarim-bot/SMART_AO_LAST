@@ -29,7 +29,8 @@ from app.modules.dce.infrastructure.models.dce_version import (
 from app.platform.events.dispatcher import CommandContext, CommandDispatcher, DispatchResult
 
 ANALYZER_ID: Final = "smart-ao-rc-rules"
-ANALYZER_VERSION: Final = "11"
+ANALYZER_VERSION: Final = "12"
+CONTEXT_REVIEW_SUFFIX: Final = "_CONTEXT_REVIEW_V12"
 # v11 preserves quoted naming literals; v1–v10 replay keeps its historical segmentation.
 SYSTEM_RC_ANALYSIS_ACTOR_ID: Final = UUID("00000000-0000-0000-0000-000000000014")
 MAX_SOURCE_FRAGMENTS: Final = 100_000
@@ -277,7 +278,7 @@ class DceRcAnalysisService:
             tenant_id=tenant_id,
             dce_version_id=dce_version_id,
         )
-        projection = _project_rc_requirements(sources=sources)
+        projection = _project_rc_requirements(sources=sources, analysis_version=ANALYZER_VERSION)
         command = _recording_command(
             dce_version_id=dce_version_id,
             projection=projection,
@@ -618,6 +619,17 @@ def is_valid_rc_observation(
 ) -> bool:
     """Return whether a persisted observation is reproducible from its bounded excerpt."""
 
+    if rule_version == "12":
+        if rule_id.endswith(CONTEXT_REVIEW_SUFFIX):
+            base = rule_id[: -len(CONTEXT_REVIEW_SUFFIX)]
+            return directive == "UNSPECIFIED" and any(
+                r.requirement_kind == requirement_kind
+                and r.rule_id == base
+                and r.pattern.search(excerpt) is not None
+                for r in _RC_RULES_V9
+            )
+        rule_version = "11"
+
     if source_locator_kind == "docx_table_cell" and rule_version not in {"9", "10", "11"}:
         return False
     if (
@@ -626,7 +638,20 @@ def is_valid_rc_observation(
         and _execution_context_refused(excerpt)
     ):
         return False
-    if rule_version not in {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", ANALYZER_VERSION}:
+    if rule_version not in {
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        ANALYZER_VERSION,
+    }:
         return False
     if rule_version == "1" and not requirement_kind.startswith("RC_"):
         return False
@@ -671,6 +696,7 @@ def is_valid_rc_observation(
 def _project_rc_requirements(
     *,
     sources: tuple[RcAnalysisSourceFragment, ...],
+    analysis_version: str = "11",
 ) -> RcAnalysisProjection:
     source_char_count = sum(len(source.text) for source in sources)
     if len(sources) > MAX_SOURCE_FRAGMENTS or source_char_count > MAX_SOURCE_CHARS:
@@ -683,7 +709,15 @@ def _project_rc_requirements(
             observations=(),
         )
 
-    if _unproven_list_context_v5(sources):
+    grouped: dict[UUID, list[RcAnalysisSourceFragment]] = {}
+    if analysis_version == "12":
+        for source in sources:
+            grouped.setdefault(source.dce_document_id, []).append(source)
+    # shortcut: unresolved scope marks the whole document; narrow only with proven list spans.
+    context_documents = {
+        identity for identity, rows in grouped.items() if _unproven_list_context_v5(tuple(rows))
+    }
+    if analysis_version != "12" and _unproven_list_context_v5(sources):
         return RcAnalysisProjection(
             status="FAILED_SAFE",
             failure_code="RC_LIST_CONTEXT_UNPROVEN",
@@ -728,10 +762,27 @@ def _project_rc_requirements(
                     and source.document_family not in rule.document_families
                 ):
                     continue
-                if rule.requirement_kind in seen_kinds or rule.pattern.search(clause) is None:
+                match = rule.pattern.search(clause)
+                if rule.requirement_kind in seen_kinds or match is None:
                     continue
-                # A partial quote cannot prove that a remote negation/condition is absent.
-                if clause_bytes > MAX_EXCERPT_CHARS:
+                context_review = analysis_version == "12" and (
+                    source.dce_document_id in context_documents or clause_bytes > MAX_EXCERPT_CHARS
+                )
+                excerpt = clause
+                evidence_start = start_byte_offset
+                evidence_end = start_byte_offset + clause_bytes
+                if context_review and clause_bytes > MAX_EXCERPT_CHARS:
+                    start, stop, excerpt = _bounded_excerpt(
+                        text=clause, match_start=match.start(), match_end=match.end()
+                    )
+                    # Command validation strips whitespace; move the byte anchors with it.
+                    start += len(excerpt[: len(excerpt) - len(excerpt.lstrip())].encode("utf-8"))
+                    stop -= len(excerpt[len(excerpt.rstrip()) :].encode("utf-8"))
+                    excerpt = excerpt.strip()
+                    evidence_start += start
+                    evidence_end = start_byte_offset + stop
+                # Unknown context is explicit; a bounded quote never becomes a certainty.
+                if len(excerpt.encode("utf-8")) > MAX_EXCERPT_CHARS:
                     return RcAnalysisProjection(
                         status="REJECTED_LIMIT",
                         failure_code="ANALYSIS_LIMIT",
@@ -744,15 +795,17 @@ def _project_rc_requirements(
                 observations.append(
                     RcRequirementMatch(
                         requirement_kind=rule.requirement_kind,
-                        rule_id=rule.rule_id,
-                        # Cross-cell conditions/headers are never silently inherited.
+                        rule_id=rule.rule_id + CONTEXT_REVIEW_SUFFIX
+                        if context_review
+                        else rule.rule_id,
+                        # Cross-cell and unresolved list contexts are never inherited.
                         directive="UNSPECIFIED"
-                        if source.source_locator_kind == "docx_table_cell"
+                        if context_review or source.source_locator_kind == "docx_table_cell"
                         else _directive_from_excerpt(clause, rule=rule),
                         fragment_id=source.fragment_id,
-                        start_byte_offset=start_byte_offset,
-                        end_byte_offset=start_byte_offset + clause_bytes,
-                        excerpt=clause,
+                        start_byte_offset=evidence_start,
+                        end_byte_offset=evidence_end,
+                        excerpt=excerpt,
                     )
                 )
                 if len(observations) > MAX_OBSERVATIONS:
@@ -898,6 +951,8 @@ def _bounded_excerpt(
 def _directive_from_excerpt(
     excerpt: str, *, rule: _RcRule, rule_version: str = ANALYZER_VERSION
 ) -> str:
+    if rule_version == "12":
+        rule_version = "11"
     if rule_version in {"1", "2"}:
         normalized = excerpt.casefold()
         if any(marker in normalized for marker in _OPTIONAL_MARKERS):

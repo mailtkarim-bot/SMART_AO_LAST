@@ -22,8 +22,9 @@ from app.platform.security.context import ActorKind
 
 
 class BuyerDocxResponseDraftHandler:
-    def __init__(self, review):
+    def __init__(self, review, *, content_format="DOCX"):
         self.review = review
+        self.content_format = content_format
 
     def execute(self, *, session, command, context):
         if context.actor_kind != ActorKind.COLLABORATEUR.value:
@@ -63,10 +64,16 @@ class BuyerDocxResponseDraftHandler:
             package=package,
             reference=command.template,
             storage=self.review._storage,
+            content_format=self.content_format,
         )
         try:
-            content, regions = render_buyer_response(template, source_bytes, command.fields)
-            if contains_forbidden_text(docx_text(content)):
+            content, regions = render_buyer_response(
+                template, source_bytes, command.fields, content_format=self.content_format
+            )
+            from app.modules.preparation.infrastructure.buyer_xlsx import xlsx_text
+
+            text = xlsx_text(content) if self.content_format == "XLSX" else docx_text(content)
+            if contains_forbidden_text(text):
                 raise ValueError("FINANCIAL_DATA_FORBIDDEN")
         except ValueError as error:
             raise CommandExecutionError(str(error)) from error
@@ -95,7 +102,7 @@ class BuyerDocxResponseDraftHandler:
         digest = hashlib.sha256(content).hexdigest()
         key = (
             f"technical-response-drafts/{context.tenant_id}/{package.id}/"
-            f"{command.draft_id}/{version}.docx"
+            f"{command.draft_id}/{version}.{self.content_format.lower()}"
         )
         try:
             written = self.review._storage.write(storage_key=key, content=content)
@@ -119,7 +126,7 @@ class BuyerDocxResponseDraftHandler:
                 responsible_role="COLLABORATEUR",
                 content_sha256=digest,
                 storage_key=key,
-                content_format="DOCX",
+                content_format=self.content_format,
                 content_provenance_json=provenance,
                 actor_id=context.actor_id,
                 membership_id=context.membership_id,
@@ -134,7 +141,9 @@ class BuyerDocxResponseDraftHandler:
             aggregate_type="TechnicalResponseDraft",
             aggregate_id=command.draft_id,
             revision=version,
-            event_type="BuyerDocxResponseDraftCreated",
+            event_type="BuyerXlsxResponseDraftCreated"
+            if self.content_format == "XLSX"
+            else "BuyerDocxResponseDraftCreated",
             payload={
                 "package_id": str(package.id),
                 "draft_id": str(command.draft_id),
@@ -144,5 +153,5 @@ class BuyerDocxResponseDraftHandler:
                     json.dumps(provenance, sort_keys=True, separators=(",", ":")).encode()
                 ).hexdigest(),
             },
-            result_code="BUYER_DOCX_RESPONSE_DRAFT_CREATED",
+            result_code=f"BUYER_{self.content_format}_RESPONSE_DRAFT_CREATED",
         )

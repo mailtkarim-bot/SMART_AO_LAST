@@ -33,7 +33,7 @@ class BuyerFileComparison(BaseModel):
     source_anchor: dict | None
     confirmation: str
     scope: Literal["TECHNICAL_RESPONSE", "KBIS", "DELIVERY", "UNSPECIFIED"]
-    requested: Literal["PDF", "DOCX", "PNG", "ZIP", "NO_ZIP", "INDIVIDUAL_FILES", "UNKNOWN"]
+    requested: Literal["PDF", "DOCX", "XLSX", "PNG", "ZIP", "NO_ZIP", "INDIVIDUAL_FILES", "UNKNOWN"]
     files: list[FinalControlFile]
     state: Literal["OBSERVED_MATCH", "OBSERVED_MISMATCH", "UNKNOWN"]
     reason_code: str

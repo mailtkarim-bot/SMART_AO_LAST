@@ -197,9 +197,9 @@ class GeneratedTechnicalDocumentRecord(TenantScopedRecord, Base):
         sa.UniqueConstraint("tenant_id", "id", name="uq_generated_docs__tenant_id"),
         sa.UniqueConstraint("tenant_id", "package_id", "version", name="uq_generated_doc_version"),
         sa.CheckConstraint("version > 0", name="version_positive"),
-        sa.CheckConstraint("content_format IN ('MARKDOWN', 'DOCX')", name="content_format"),
+        sa.CheckConstraint("content_format IN ('MARKDOWN', 'DOCX', 'XLSX')", name="content_format"),
         sa.CheckConstraint(
-            "content_format <> 'DOCX' OR document_kind = 'TECHNICAL_RESPONSE'",
+            "content_format = 'MARKDOWN' OR document_kind = 'TECHNICAL_RESPONSE'",
             name="docx_technical_only",
         ),
         sa.CheckConstraint(
@@ -427,10 +427,10 @@ class TechnicalResponseDraftRecord(TenantScopedRecord, Base):
         sa.UniqueConstraint("tenant_id", "id", name="uq_technical_draft__tenant_id"),
         sa.UniqueConstraint("tenant_id", "draft_id", "version", name="uq_technical_draft__version"),
         sa.CheckConstraint("version > 0", name="version_positive"),
-        sa.CheckConstraint("content_format IN ('MARKDOWN', 'DOCX')", name="content_format"),
+        sa.CheckConstraint("content_format IN ('MARKDOWN', 'DOCX', 'XLSX')", name="content_format"),
         sa.CheckConstraint(
             "(content_format = 'MARKDOWN' AND content_provenance_json IS NULL) OR "
-            "(content_format = 'DOCX' AND content_provenance_json IS NOT NULL "
+            "(content_format IN ('DOCX','XLSX') AND content_provenance_json IS NOT NULL "
             "AND jsonb_typeof(content_provenance_json) = 'object')",
             name="content_provenance",
         ),

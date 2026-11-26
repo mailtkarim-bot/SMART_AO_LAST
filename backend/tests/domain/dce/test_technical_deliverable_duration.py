@@ -54,7 +54,7 @@ def test_explicit_statement_has_exact_source_and_current_proof(text, family, kin
     o = hits[0]
     assert o.excerpt == text
     assert text.encode()[o.start_byte_offset : o.end_byte_offset] == text.encode()
-    assert ANALYZER_VERSION == "11"
+    assert ANALYZER_VERSION == "12"
     assert is_valid_rc_observation(
         requirement_kind=kind,
         rule_id=o.rule_id,

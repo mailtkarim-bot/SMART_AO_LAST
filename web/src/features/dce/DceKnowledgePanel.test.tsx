@@ -350,3 +350,10 @@ it("suspend les anciennes sources et la recherche tant que l’admission est inc
  expect(screen.getByRole("button",{name:"Actualiser la lecture"})).toBeDisabled();
  expect(screen.getByText(/Admission DCE en cours ou UNKNOWN/)).toBeVisible();
 });
+
+it("shows unresolved list context without presenting an inherited obligation", () => {
+  renderPanel({reading:{...reading,requirements:[{...reading.requirements[0],
+    directive_signal:"UNSPECIFIED",uncertainty_status:"CONTEXT_REVIEW_REQUIRED"}]}});
+  expect(screen.getByText(/Contexte de liste ou d’extrait à relire/)).toBeInTheDocument();
+  expect(screen.getByText(/directive inconnue ; aucune obligation héritée/)).toBeInTheDocument();
+});

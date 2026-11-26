@@ -265,6 +265,7 @@ export function DceKnowledgePanel({
                         <small>UNKNOWN · ancre de fragment non disponible</small>
                       )}
                     </details>
+                    {requirement.uncertainty_status==="CONTEXT_REVIEW_REQUIRED" && <p className="muted-copy">Contexte de liste ou d’extrait à relire · directive inconnue ; aucune obligation héritée.</p>}
                   </div>
                   <span className={`state-badge ${requirement.confirmation_outcome === "CONFIRMED" ? "state-success" : "state-warning"}`}>{requirement.confirmation_outcome}</span>
                 </div>

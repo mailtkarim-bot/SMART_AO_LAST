@@ -201,9 +201,9 @@ class PreparationSubmissionSourceReader:
                 "sha256": document.content_sha256,
             }
         )
-        if document is not None and document.content_format == "DOCX":
+        if document is not None and document.content_format in {"DOCX", "XLSX"}:
             assert expected_document is not None
-            expected_document["content_format"] = "DOCX"
+            expected_document["content_format"] = document.content_format
         annexes = (
             self._transmission.validate_annexes(
                 session=db, package=package, manifest=manifest, context=context

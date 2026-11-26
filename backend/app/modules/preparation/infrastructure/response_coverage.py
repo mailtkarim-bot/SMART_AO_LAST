@@ -93,7 +93,7 @@ def read_response_coverage(session, *, tenant_id, package_id, selection, storage
         raw, text = read_response_artifact(storage, draft, session=session)
         selected_byte_size = len(raw)
         regions = None
-        if draft.content_format == "DOCX":
+        if draft.content_format in {"DOCX", "XLSX"}:
             regions = validate_buyer_docx_sources(
                 session,
                 tenant_id=tenant_id,

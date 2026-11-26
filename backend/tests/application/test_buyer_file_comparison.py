@@ -23,8 +23,8 @@ def report_for(
     entry = dict(
         kind="TECHNICAL_RESPONSE", document_id=str(technical_id), version=1, sha256="a" * 64
     )
-    if technical == "DOCX":
-        entry["content_format"] = "DOCX"
+    if technical in {"DOCX", "XLSX"}:
+        entry["content_format"] = technical
     entries = [entry]
     if kbis:
         annex = dict(
@@ -202,3 +202,20 @@ def test_a_current_compound_signal_on_the_same_scope_is_not_silently_ignored():
         ]
     )
     assert all(r.state == "UNKNOWN" for r in report.format_comparisons)
+
+
+def test_explicit_xlsx_crt_demand_is_observed_without_presumed_conformity():
+    report = report_for(
+        ["Le cadre de réponse technique doit être remis au format XLSX."], technical="XLSX"
+    )
+    assert report.format_comparisons[0].state == "OBSERVED_MATCH"
+    assert report.format_comparisons[0].requested == "XLSX"
+    assert report.format_comparisons[0].conformity == "UNKNOWN"
+    assert report.p5_authorization_status == "NOT_RECORDED"
+
+
+def test_generic_excel_does_not_invent_a_precise_workbook_format():
+    report = report_for(
+        ["Le cadre de réponse technique doit être remis au format Excel."], technical="XLSX"
+    )
+    assert report.format_comparisons[0].state == "UNKNOWN"

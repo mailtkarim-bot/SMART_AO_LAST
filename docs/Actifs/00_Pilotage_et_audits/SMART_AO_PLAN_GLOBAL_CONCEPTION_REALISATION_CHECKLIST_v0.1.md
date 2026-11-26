@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 22 novembre 2026, après demande Owner de retrouver la vision métier et une progression visible.
+**Révisé le :** 26 novembre 2026, après intégration locale de l’analyse v12 et du cadre XLSX ; parcours réel encore partiel.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-01 — traiter les listes de prescriptions réelles et raccorder le CRT Excel à la revue exacte, en conservant les pièces non lues visibles.
+**Prochaine étape unique :** R1-01 — raccorder le CRT Excel réel à une relecture de rédaction non libérable, avec les sept pièces non lues visibles.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -33,9 +33,22 @@ L’Owner demande de travailler sur son dossier local `DCE Type` et refuse la po
 
 **État applicatif réel : ADMITTED,33 documents reçus.** Affaire distincte créée et consultation réelle déclarée/rattachée dans l’interface.33 fichiers originaux admis, sans le doublon exact du CRT ; empreintes des copies concordantes avec les sources et33 noms retrouvés dans l’inventaire serveur. Le parcours accepte les deux `.doc` comme sources ; cela ne signifie pas que leur contenu est lu. **Classification PARTIALLY_CLASSIFIED, analyse NOT_READY.** Aucune exigence confirmée, réponse réelle, revue ou transmission n’est déclarée créée. Prochain travail : relire et compléter le traitement natif partiel, lire les pièces non lues, puis rédiger sur le CRT réel en exposant les faits entreprise encore inconnus. Ne pas reprendre les29 clauses fictives, les dates, pièces entreprise ou accords de l’ancienne recette. Ne pas fabriquer équipe, qualifications, attestation de visite, prix ou signature. Les IDs et le relevé d’admission natifs sont conservés uniquement dans les preuves privées locales.
 
+**Implémentation vérifiée (26/11, même R1-01) :**
+
+- [x] Analyse version12 : signaux de contexte non résolu sous UNSPECIFIED, ancres exactes et raison de revue ; projection entièrement recalculée par le serveur. Cas réel enregistré et matérialisé sans confirmation humaine.
+- [x] Cadre XLSX natif formel : cellules vides explicitement choisies, sources/version/hash, contenu actif refusé, autres parties préservées. Nouveau classeur revu séparément de son Markdown source ; chaîne synthétique qualifiée, aucun accord transféré.
+- [x] Lecture, téléchargement, correction par régénération, snapshot et contrôle de provenance XLSX ; migration152 appliquée localement après sauvegarde, downgrade destructeur refusé en test.
+- [x] Lecture navigateur réelle :391 signaux à confirmer,0 confirmés,33 pièces connues,26 extractions et7 pièces sans extraction prouvée. Projection REVIEW_REQUIRED et avertissements de contexte visibles ; aucune exhaustivité déduite.
+- [ ] Rendre le CRT réel partiel retrouvable dans la préparation pour une relecture de rédaction explicitement non libérable. La voie formelle testée exige toujours une source exacte admissible et relue ; elle ne prouve pas ce pont.
+- [ ] Qualifier création/reprise/téléchargement et demande de relecture de ce CRT réel dans l’interface, puis vérifier le refus de snapshot/P5 tant que les prérequis formels manquent. Aucun acte de décision humaine réel par l’agent.
+
+**Code restant :** pont minimal de brouillon XLSX partiel vers la relecture de rédaction, sans utiliser un état READY ou une source fictive. **Preuve manquante :** parcours réel de ce brouillon jusqu’à sa demande de relecture. **Acte Owner :** aucune acceptation réelle exécutée ; la décision portera ultérieurement sur le contenu et l’empreinte effectivement présentés. Les faits entreprise demandés restent non fournis. **Curseur R1-01 → R1-01** ; une preuve d’analyse ou un test de cadre synthétique ne clôture pas le résultat utilisateur.
+
+Preuve : [R1 — prescriptions et cadre XLSX,26/11](../05_Qualification_locale/R1_PRESCRIPTIONS_ET_CADRE_XLSX_2026-11-26.md).
+
 **Résultat de rédaction réelle :** les cinq cellules de réponse du CRT acheteur sont remplies dans une proposition locale v2 (moyens, matériaux, méthode, délais, RSE), avec références de pièces/pages/cellules et manques entreprise. Original intact ; seules D6,D15,D18,D21,D25 changent, avec retours à la ligne explicites pour les zones sans renvoi automatique. PDF de relecture de six pages, textes complets vérifiés. Les deux livrables et leurs contrôles restent exclusivement sous `.local-proofs/dce-reels/filieris-lot06/livrables/`, hors Git. Aucun prix, CV, effectif, produit ou justificatif fictif ajouté. Question Owner sur un dossier entreprise réel posée, réponse en attente.
 
-**Blocages établis, sans promotion de porte :** 1) analyse native FAILED_SAFE, `RC_LIST_CONTEXT_UNPROVEN`,26 extractions et7 pièces sans extraction prouvée ; diagnostic privé localisé, dont une introduction de liste de prestations du lot6 ; 2) le contrat natif de réponse prend actuellement MARKDOWN/DOCX, pas le CRT XLSX. Le fichier local n’est donc pas encore une réponse exacte admissible en revue dans l’application. Le défaut de titre RC avec suffixe abrégé est corrigé dans le classifieur version3, avec4 rouges puis6 verts et17 tests de classification verts sur base jetable. Cette correction ne résout pas le refus des listes. Reprise technique ciblée via les services audités : nouvelle classification enregistrée, ancien résultat d’analyse FAILED_SAFE rejoué, matérialisation refusée ; aucune analyse complète ni relance utilisateur sans console démontrée. L’hypothèse d’un défaut de cache est infirmée. Historique, UNKNOWN, isolation et portes conservés. **Curseur R1-01 → R1-01.**
+**État réel après reprise du26/11, sans promotion de porte :** l’ancien run11 FAILED_SAFE reste historique ; le run12 est COMPLETED et ses391 observations sont matérialisées (389 directives UNSPECIFIED,2 signaux lexicaux REQUIRED_SIGNAL, aucun accord humain). Le modèle utilisateur reste REVIEW_REQUIRED,391 à confirmer et0 confirmés. Les sept pièces sans extraction prouvée sont conservées. Un défaut de normalisation d’un extrait long a été reproduit rouge puis corrigé en déplaçant ses bornes en octets ; le contrôle d’intégrité n’a pas été relâché. Le contrat formel accepte maintenant MARKDOWN/DOCX/XLSX, mais le CRT réel partiel reste un livrable privé local, non présenté comme admissible ou accepté dans l’application. **Curseur R1-01 → R1-01.**
 
 **Curseur avant → après : R1-02 synthétique → R1-01 sur corpus réel.** Le code déjà livré et les tests synthétiques sont conservés comme preuves techniques historiques ; ils ne qualifient pas la nouvelle Affaire. La demande de décision sur la réponse synthétique est abandonnée à la demande Owner. Aucune acceptation en attente ne doit être exécutée sur celle-ci.
 

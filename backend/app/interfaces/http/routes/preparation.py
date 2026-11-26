@@ -20,6 +20,7 @@ from app.modules.preparation.application.review import PreparationReviewService
 from app.modules.preparation.application.review_commands import (
     AddPreparationCorrectionCommand,
     CreateBuyerDocxResponseDraftCommand,
+    CreateBuyerXlsxResponseDraftCommand,
     CreateSourcedTechnicalResponseDraftCommand,
     CreateTechnicalResponseDraftCommand,
     CreateWorkingTechnicalResponseDraftCommand,
@@ -31,6 +32,7 @@ from app.modules.preparation.public.contracts import (
     AddPreparationCorrectionRequest,
     BuyerDocxInputsRequest,
     CreateBuyerDocxResponseDraftRequest,
+    CreateBuyerXlsxResponseDraftRequest,
     CreatePreparationResponsePlanRequest,
     CreateSourcedTechnicalResponseDraftRequest,
     CreateTechnicalResponseDraftRequest,
@@ -210,11 +212,19 @@ def build_preparation_router(
             raise
         disposition = "attachment" if download else "inline"
         is_docx = getattr(document, "content_format", "MARKDOWN") == "DOCX"
-        extension = "docx" if is_docx else "md"
+        extension = (
+            "xlsx"
+            if getattr(document, "content_format", "MARKDOWN") == "XLSX"
+            else "docx"
+            if is_docx
+            else "md"
+        )
         filename = f"{document.document_kind.lower()}-v{document.version}.{extension}"
         return StreamingResponse(
             iter((content,)),
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            if extension == "xlsx"
+            else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             if is_docx
             else "text/markdown",
             headers={
@@ -422,6 +432,52 @@ def build_preparation_review_router(
             service=service,
             actor=actor,
             command=CreateBuyerDocxResponseDraftCommand(
+                **request.model_dump(), package_id=package_id
+            ),
+        )
+
+    @router.post("/{package_id}/buyer-xlsx-inputs")
+    def buyer_xlsx_inputs(
+        package_id: UUID,
+        request: BuyerDocxInputsRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        try:
+            return service.read_buyer_docx_inputs(
+                actor=actor,
+                package_id=package_id,
+                source_response=request.source_response,
+                now=datetime.now(tz=UTC),
+                content_format="XLSX",
+            )
+        except PermissionError as error:
+            raise HTTPException(
+                status_code=404 if str(error) == "NOT_FOUND_OR_FORBIDDEN" else 403,
+                detail="NOT_FOUND_OR_FORBIDDEN",
+            ) from error
+        except (CommandExecutionError, ValueError) as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+
+    @router.post(
+        "/{package_id}/buyer-xlsx-response-drafts",
+        response_model=PreparationCommandResponse,
+        status_code=201,
+    )
+    def create_buyer_xlsx(
+        package_id: UUID,
+        request: CreateBuyerXlsxResponseDraftRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        actor = _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+        return _dispatch_review(
+            service=service,
+            actor=actor,
+            command=CreateBuyerXlsxResponseDraftCommand(
                 **request.model_dump(), package_id=package_id
             ),
         )
@@ -802,16 +858,17 @@ def _response_artifact_response(service, actor, package_id, draft_id, version):
         ) from error
     except (OSError, ValueError) as error:
         raise HTTPException(status_code=503, detail="RESPONSE_DRAFT_UNKNOWN") from error
-    docx = getattr(draft, "content_format", "MARKDOWN") == "DOCX"
+    format = getattr(draft, "content_format", "MARKDOWN")
+    media, extension = {
+        "MARKDOWN": ("text/markdown", "md"),
+        "DOCX": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
+        "XLSX": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
+    }[format]
     return StreamingResponse(
         iter((content,)),
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        if docx
-        else "text/markdown",
+        media_type=media,
         headers={
-            "Content-Disposition": (
-                f'attachment; filename="reponse-v{version}.{"docx" if docx else "md"}"'
-            ),
+            "Content-Disposition": (f'attachment; filename="reponse-v{version}.{extension}"'),
             "Cache-Control": "no-store",
             "X-Content-SHA256": draft.content_sha256,
             "X-Content-Type-Options": "nosniff",

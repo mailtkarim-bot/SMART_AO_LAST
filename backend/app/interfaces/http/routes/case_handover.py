@@ -336,15 +336,17 @@ def build_case_handover_routers(
         return Response(
             content=content,
             media_type=(
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                if content_format == "DOCX"
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                if content_format == "XLSX"
+                else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                if content_format in {"DOCX", "XLSX"}
                 else "text/markdown"
             ),
             headers={
                 "Cache-Control": "no-store",
                 "Content-Disposition": (
-                    'attachment; filename="offre-technique.docx"'
-                    if content_format == "DOCX"
+                    f'attachment; filename="offre-technique.{content_format.lower()}"'
+                    if content_format in {"DOCX", "XLSX"}
                     else 'attachment; filename="offre-technique.md"'
                 ),
                 "X-Content-Type-Options": "nosniff",

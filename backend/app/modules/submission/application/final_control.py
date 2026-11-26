@@ -49,12 +49,14 @@ def build_final_control(
         if entry["kind"] == "TECHNICAL_RESPONSE":
             files.append(
                 FinalControlFile(
-                    archive_path="technical-response.docx"
-                    if entry.get("content_format") == "DOCX"
+                    archive_path=f"technical-response.{entry['content_format'].lower()}"
+                    if entry.get("content_format") in {"DOCX", "XLSX"}
                     else "technical-response.md",
                     document_kind="TECHNICAL_RESPONSE",
-                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    if entry.get("content_format") == "DOCX"
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    if entry.get("content_format") == "XLSX"
+                    else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    if entry.get("content_format") in {"DOCX", "XLSX"}
                     else "text/markdown",
                     document_id=entry["document_id"],
                     sha256=entry["sha256"],

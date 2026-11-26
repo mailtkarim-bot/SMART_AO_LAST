@@ -93,11 +93,11 @@ def test_new_rules_are_versioned_without_reinterpreting_v3() -> None:
     command = _recording_command(
         dce_version_id=uuid4(), projection=_project_rc_requirements(sources=(fragment,))
     )
-    assert ANALYZER_VERSION == "11"
-    assert command.analyzer_version == "11"
+    assert ANALYZER_VERSION == "12"
+    assert command.analyzer_version == "12"
     assert command.observations
     observation = command.observations[0]
-    assert observation.rule_version == "11"
+    assert observation.rule_version == "12"
     assert not is_valid_rc_observation(
         requirement_kind=observation.requirement_kind,
         rule_id=observation.rule_id,

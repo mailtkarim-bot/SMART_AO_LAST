@@ -152,7 +152,7 @@ class CaseHandoverService:
         )
         if (
             source is None
-            or candidate.technical_document_format not in {"MARKDOWN", "DOCX"}
+            or candidate.technical_document_format not in {"MARKDOWN", "DOCX", "XLSX"}
             or source.get("content_format", "MARKDOWN") != candidate.technical_document_format
         ):
             raise CommandExecutionError("HANDOVER_OFFER_DOCUMENT_NOT_VERIFIED")

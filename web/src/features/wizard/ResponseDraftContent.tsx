@@ -11,10 +11,10 @@ function capturedSource(line: string): RecordValue {
   catch { return {}; }
 }
 
-export function ResponseDraftContent({ content,format="MARKDOWN",provenance,workingOnly=false }: { content: string | null;format?:"MARKDOWN"|"DOCX";provenance?:Record<string,unknown>|null;workingOnly?:boolean }) {
+export function ResponseDraftContent({ content,format="MARKDOWN",provenance,workingOnly=false }: { content: string | null;format?:"MARKDOWN"|"DOCX"|"XLSX";provenance?:Record<string,unknown>|null;workingOnly?:boolean }) {
   if (content === null) return <p>Contenu natif non relu · UNKNOWN</p>;
-  if(format==="DOCX")return <div><p>Aperçu textuel uniquement : l’empreinte porte sur le fichier DOCX binaire, à télécharger pour la revue de la pièce exacte.</p>
-    <pre className="review-draft-content" aria-label="Aperçu textuel DOCX">{content}</pre>
+  if(format==="DOCX"||format==="XLSX")return <div><p>Aperçu textuel uniquement : l’empreinte porte sur le fichier {format} binaire, à télécharger pour la revue de la pièce exacte.</p>
+    <pre className="review-draft-content" aria-label={`Aperçu textuel ${format}`}>{content}</pre>
     <details><summary>Provenance des régions, sources et champs UNKNOWN</summary><pre className="review-draft-content">{JSON.stringify(provenance??{state:"UNKNOWN"},null,2)}</pre></details></div>;
   const lines = content.split("\n");
   const sources = lines.filter((line) => line.startsWith(sourcePrefix));

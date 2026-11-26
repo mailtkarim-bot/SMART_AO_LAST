@@ -191,7 +191,7 @@ export type ResponseCoverage = {
   package_id: string;
   dce_version_id: string;
   selected_response: SelectedResponseDraft;
-  content_format: "MARKDOWN" | "DOCX";
+  content_format: "MARKDOWN" | "DOCX" | "XLSX";
   coverage: "UNKNOWN";
   signature: "UNKNOWN";
   annexes: "UNKNOWN";
@@ -1359,7 +1359,7 @@ export type PreparationReadiness = {
 };
 
 export type GeneratedDocument = {
-  content_format?: "MARKDOWN" | "DOCX";
+  content_format?: "MARKDOWN" | "DOCX" | "XLSX";
   document_id: string;
   version: number;
   document_kind: "TECHNICAL_RESPONSE" | "DC1" | "DC2" | "DC4";
@@ -1369,7 +1369,7 @@ export type GeneratedDocument = {
 
 export type TechnicalResponseDraft = {
   working_only?: boolean;
-  content_format?: "MARKDOWN" | "DOCX";
+  content_format?: "MARKDOWN" | "DOCX" | "XLSX";
   content_provenance?: Record<string, unknown> | null;
   draft_id: string;
   version: number;

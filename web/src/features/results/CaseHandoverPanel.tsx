@@ -225,7 +225,7 @@ function HandoverScope({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = blob.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ? 'offre-technique.docx' : 'offre-technique.md';
+      a.download = blob.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ? 'offre-technique.xlsx' : blob.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ? 'offre-technique.docx' : 'offre-technique.md';
       a.click();
       URL.revokeObjectURL(url);
     } catch {

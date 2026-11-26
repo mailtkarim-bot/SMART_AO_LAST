@@ -525,7 +525,7 @@ def test_price_history_is_append_only_and_nonempty_downgrade_is_refused(session_
     with pytest.raises(RuntimeError, match="BUYER_PRICE_DRAFT_HISTORY_DOWNGRADE_REFUSED"):
         command.downgrade(config, "20261115_0148")
     with session_factory() as session:
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261122_0151"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261123_0152"
         assert session.scalar(sa.text("SELECT count(*) FROM buyer_price_draft_versions")) == 1
     assert (
         saved.client.get(
@@ -548,7 +548,7 @@ def test_empty_price_migration_roundtrip_preserves_existing_financial_data(sessi
         assert session.scalar(sa.text("SELECT count(*) FROM financial_report_snapshots")) == 1
     command.upgrade(config, "head")
     with session_factory() as session:
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261122_0151"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261123_0152"
         assert session.scalar(sa.text("SELECT count(*) FROM financial_report_snapshots")) == 1
 
 

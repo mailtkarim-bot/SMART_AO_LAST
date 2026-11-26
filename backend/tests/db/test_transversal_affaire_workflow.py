@@ -144,6 +144,12 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
     w = affaire
     assembly = getattr(w, "response_assembly", False)
     buyer_docx = getattr(w, "buyer_docx", False)
+    frame_format = getattr(w, "frame_format", "DOCX")
+    frame_extension = frame_format.lower()
+    frame_draft_route = (
+        "buyer-xlsx-response-drafts" if frame_format == "XLSX" else "buyer-response-drafts"
+    )
+    frame_locators = ("CRT!D6", "CRT!D15") if frame_format == "XLSX" else ("p:3", "t:1/r:2/c:2/p:1")
     revision_offset = 1 if assembly else 0
     http = getattr(w, "packet_http", None) or shared_http(session_factory, w, tmp_path, monkeypatch)
     url = f"/api/v1/cases/{w.case_id}/analysis-summary"
@@ -742,6 +748,9 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
 
         from app.modules.preparation.infrastructure.buyer_docx import inspect_template
 
+        if frame_format == "XLSX":
+            from app.modules.preparation.infrastructure.buyer_xlsx import inspect_template
+
         assert extra_item is not None
         template = w.docx_template_bytes
         regions = inspect_template(template)
@@ -754,20 +763,20 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
             expected_package_revision=7,
             source_response=dict(draft_id=str(draft_id), version=1, content_sha256=digest),
             template=dict(
-                document_id=str(w.seed[3]["cadre.docx"]),
+                document_id=str(w.seed[3][f"cadre.{frame_extension}"]),
                 dce_version_id=str(w.seed[2]),
                 sha256=__import__("hashlib").sha256(template).hexdigest(),
             ),
             fields=[
                 dict(
-                    locator="p:3",
-                    expected_xml_sha256=lookup["p:3"].xml_sha256,
+                    locator=frame_locators[0],
+                    expected_xml_sha256=lookup[frame_locators[0]].xml_sha256,
                     requirement_id=insurance["item_id"],
                     section_code="RISKS",
                 ),
                 dict(
-                    locator="t:1/r:2/c:2/p:1",
-                    expected_xml_sha256=lookup["t:1/r:2/c:2/p:1"].xml_sha256,
+                    locator=frame_locators[1],
+                    expected_xml_sha256=lookup[frame_locators[1]].xml_sha256,
                     requirement_id=extra_item["requirement_id"],
                     section_code="SOURCES",
                 ),
@@ -781,21 +790,25 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
             ("template", {"document_id": str(uuid4())}, "BUYER_TEMPLATE_UNKNOWN"),
             ("template", {"dce_version_id": str(uuid4())}, "BUYER_TEMPLATE_UNKNOWN"),
             ("source_response", {"content_sha256": "0" * 64}, "RESPONSE_DRAFT_UNKNOWN"),
-            ("field", {"expected_xml_sha256": "0" * 64}, "DOCX_REGION_CHANGED"),
+            (
+                "field",
+                {"expected_xml_sha256": "0" * 64},
+                "XLSX_REGION_UNKNOWN" if frame_format == "XLSX" else "DOCX_REGION_CHANGED",
+            ),
             ("field", {"requirement_id": str(uuid4())}, "BUYER_CONTRIBUTION_UNKNOWN"),
         ]:
             bad = copy.deepcopy(body)
             bad["command_id"], bad["idempotency_key"] = str(uuid4()), str(uuid4())
             (bad["fields"][0] if target == "field" else bad[target]).update(patch)
             refused_docx = http.client.post(
-                f"/api/v1/preparation/{package}/buyer-response-drafts",
+                f"/api/v1/preparation/{package}/{frame_draft_route}",
                 headers=http.driver_headers,
                 json=bad,
             )
             assert refused_docx.status_code == 422, refused_docx.text
             assert refused_docx.json()["detail"] == reason, refused_docx.text
         inspect_docx = http.client.post(
-            f"/api/v1/preparation/{package}/buyer-docx-inputs",
+            f"/api/v1/preparation/{package}/buyer-{frame_extension}-inputs",
             headers=http.driver_headers,
             json={"source_response": body["source_response"]},
         )
@@ -803,13 +816,13 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
         assert inspect_docx.json()["package_revision"] == 7
         assert any(t["template"] == body["template"] for t in inspect_docx.json()["templates"])
         created_docx = http.client.post(
-            f"/api/v1/preparation/{package}/buyer-response-drafts",
+            f"/api/v1/preparation/{package}/{frame_draft_route}",
             headers=http.driver_headers,
             json=body,
         )
         assert created_docx.status_code == 201, created_docx.text
         replay_docx = http.client.post(
-            f"/api/v1/preparation/{package}/buyer-response-drafts",
+            f"/api/v1/preparation/{package}/{frame_draft_route}",
             headers=http.driver_headers,
             json=body,
         )
@@ -821,7 +834,7 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
                     TechnicalResponseDraftRecord.draft_id == output_id,
                 )
             )
-            assert native_docx.content_format == "DOCX"
+            assert native_docx.content_format == frame_format
             assert any(
                 r["state"] == "UNKNOWN" for r in native_docx.content_provenance_json["regions"]
             )
@@ -959,7 +972,7 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
                     for row in coverage_view["requirements"]
                     for piece in row["pieces"]
                 }
-                assert locators == {"p:3", "t:1/r:2/c:2/p:1"}
+                assert locators == set(frame_locators)
             w.coverage_report = coverage_view
             import os
 
@@ -1085,7 +1098,7 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
                     DceDocumentRecord,
                     DceDocumentRecord.storage_object_id == DceStagedObjectRecord.id,
                 )
-                .where(DceDocumentRecord.id == w.seed[3]["cadre.docx"])
+                .where(DceDocumentRecord.id == w.seed[3][f"cadre.{frame_extension}"])
             )
             source_key = source_native.storage_key
         read = LocalGeneratedDocumentStorage.read
@@ -1272,12 +1285,17 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
     with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
         packed = json.loads(archive.read("manifest.json"))
         technical = archive.read(
-            "technical-response.docx" if buyer_docx else "technical-response.md"
+            f"technical-response.{frame_extension}" if buyer_docx else "technical-response.md"
         )
         if buyer_docx:
             from app.modules.preparation.infrastructure.response_artifact import docx_text
 
-            text = docx_text(technical)
+            if frame_format == "XLSX":
+                from app.modules.preparation.infrastructure.buyer_xlsx import xlsx_text
+
+                text = xlsx_text(technical)
+            else:
+                text = docx_text(technical)
             assert contribution in text and extra_contribution in text and "UNKNOWN" in text
             assert "Alternative non sélectionnée" not in text
             assert __import__("hashlib").sha256(technical).hexdigest() == digest
@@ -1292,7 +1310,7 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
             assert len(frozen) == len({r["document_id"] for r in snapshot_body["selected_annexes"]})
             assert set(archive.namelist()) == {
                 "manifest.json",
-                "technical-response.docx" if buyer_docx else "technical-response.md",
+                f"technical-response.{frame_extension}" if buyer_docx else "technical-response.md",
                 *(item["archive_path"] for item in frozen),
             }
             from app.bootstrap.application import _build_preparation_storage
@@ -1321,7 +1339,7 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
 
             annex_destination = AnnexPath(annex_root)
             annex_destination.mkdir(parents=True, exist_ok=True)
-            format_name = "docx" if buyer_docx else "markdown"
+            format_name = frame_extension if buyer_docx else "markdown"
             (annex_destination / f"{format_name}-packet.zip").write_bytes(exported.content)
             (annex_destination / f"{format_name}-manifest.json").write_text(
                 json.dumps(packed, ensure_ascii=False, indent=2)
@@ -1476,11 +1494,13 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
         headers=http.driver_headers,
     )
     assert downloaded.status_code == 200, (
-        f"Unexpected offer document status {downloaded.status_code}"
+        f"Unexpected offer document status {downloaded.status_code}: {downloaded.text}"
     )
     if buyer_docx:
         assert downloaded.headers["content-type"].startswith("application/vnd.openxmlformats")
-        assert downloaded.headers["content-disposition"].endswith('offre-technique.docx"')
+        assert downloaded.headers["content-disposition"].endswith(
+            f'offre-technique.{frame_extension}"'
+        )
     assert downloaded.content == technical, (
         "Conducteur received an earlier template instead of the exact reviewed offer"
     )

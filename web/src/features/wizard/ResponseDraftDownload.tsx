@@ -13,7 +13,7 @@ export function ResponseDraftDownload({api,scopeKey,packageId,draft,collaborator
    if(blob.size>5*1024*1024)throw Error('Pièce trop volumineuse · UNKNOWN.');
    const bytes=await blob.arrayBuffer();const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(!current())return;
    if(sha!==draft.content_sha256)throw Error('SHA-256 discordant : téléchargement refusé.');
-   const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`reponse-v${draft.version}.${draft.content_format==='DOCX'?'docx':'md'}`;link.click();URL.revokeObjectURL(url);
+   const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`reponse-v${draft.version}.${draft.content_format==='XLSX'?'xlsx':draft.content_format==='DOCX'?'docx':'md'}`;link.click();URL.revokeObjectURL(url);
    setNotice({key,text:'Fichier exact téléchargé; empreinte vérifiée. Aucune revue déduite.'});
   }catch(error){if(current())setNotice({key,text:error instanceof Error?error.message:'Pièce non relue · UNKNOWN.'})}finally{if(current())setBusy(false)}
  }

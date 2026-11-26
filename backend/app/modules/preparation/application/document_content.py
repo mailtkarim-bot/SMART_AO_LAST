@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass
 from datetime import date
 from enum import StrEnum
@@ -178,6 +179,19 @@ def build_response_plan_draft(
             contribution = by_item.get((item.requirement_id, item.section_code))
             wording = "- Contribution : à rédiger et vérifier par le Collaborateur."
             if contribution is not None:
+                snapshot = json.loads(item.source_snapshot) if item.source_snapshot else {}
+                if not isinstance(snapshot, dict):
+                    raise ValueError("CONTRIBUTION_SOURCE_UNKNOWN")
+                buyer = snapshot.get("buyer", {})
+                context_review = (
+                    isinstance(buyer, dict)
+                    and buyer.get("context_review_state") == "REVIEW_REQUIRED"
+                )
+                missing = _safe_response_fact(contribution.missing)
+                if context_review:
+                    missing = (
+                        missing + " | " if missing else ""
+                    ) + "Contexte source à relire : aucune obligation héritée."
                 wording = (
                     "- Rédaction humaine — non validée par la seule saisie :\n"
                     + "\n".join(
@@ -186,10 +200,7 @@ def build_response_plan_draft(
                     )
                     + ("\n> UNKNOWN — contenu non rédigé." if not contribution.content else "")
                     + "\n- Manques déclarés : "
-                    + (
-                        _safe_response_fact(contribution.missing)
-                        or "UNKNOWN — absence de manque non démontrée."
-                    )
+                    + (missing or "UNKNOWN — absence de manque non démontrée.")
                     + "\n- Couverture de l’exigence : UNKNOWN — revue humaine exacte requise."
                 )
             lines.extend(

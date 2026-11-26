@@ -339,7 +339,7 @@ def test_rc_holdout_extraction_analysis_and_materialization_keep_every_clause(
             assert requirement.confirmation_status == "PENDING_HUMAN_CONFIRMATION"
             assert requirement.uncertainty_status == "SOURCE_SIGNAL_ONLY"
             assert requirement.directive_signal == observation.directive
-            assert observation.rule_version == "11"
+            assert observation.rule_version == "12"
             actual.append(
                 (observation.requirement_kind, observation.directive, observation.excerpt.strip())
             )
@@ -357,9 +357,12 @@ def test_rc_holdout_extraction_analysis_and_materialization_keep_every_clause(
         ("Si " + "contexte " * 160 + "le mémoire technique est obligatoire.", "REJECTED_LIMIT"),
     ],
 )
-def test_unproven_rc_context_never_materializes_partial_obligations(
-    session_factory, tmp_path, text, status
+def test_historical_v11_unproven_context_never_materializes_obligations(
+    session_factory, tmp_path, text, status, monkeypatch
 ):
+    from app.modules.dce.application import analysis
+
+    monkeypatch.setattr(analysis, "ANALYZER_VERSION", "11")
     from app.modules.dce.infrastructure.models.dce_rc_analysis import DceRcAnalysisRunRecord
     from app.modules.dce.infrastructure.quarantine import LocalQuarantineStorageAdapter
 
@@ -409,3 +412,52 @@ def test_independent_negation_does_not_block_persisted_offer_requirement(session
         tmp_path,
         {"text": text, "expected": [["RC_CONTENT_OFFER", "REQUIRED_SIGNAL", quote]]},
     )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Si le lot 2 est retenu :\n- Le mémoire technique est obligatoire.",
+        "Si " + "contexte " * 160 + "le mémoire technique est obligatoire.",
+    ],
+)
+def test_v12_context_materializes_only_unknown_pending_signals(session_factory, tmp_path, text):
+    from app.modules.dce.infrastructure.quarantine import LocalQuarantineStorageAdapter
+
+    storage = LocalQuarantineStorageAdapter(root=tmp_path)
+    tenant, document, version = _seed_admitted_document(
+        session_factory, storage=storage, source_bytes=text.encode()
+    )
+    result = _extract_then_analyze(
+        session_factory=session_factory,
+        storage=storage,
+        tenant_id=tenant,
+        document_id=document,
+        dce_version_id=version,
+    )
+    handler = RecordDceRequirementMaterializationRunHandler()
+    service = DceRequirementsService(
+        session_factory=session_factory,
+        dispatcher=CommandDispatcher(
+            session_factory=session_factory,
+            handlers={"RecordDceRequirementMaterializationRun": handler},
+        ),
+    )
+    args = dict(
+        tenant_id=tenant,
+        dce_version_id=version,
+        dce_rc_analysis_id=result.aggregate_refs[0]["aggregate_id"],
+        now=NOW,
+    )
+    first = service.materialize(**args)
+    replay = service.materialize(**args)
+    assert not first.replayed and replay.replayed
+    with session_factory() as session:
+        requirements = list(
+            session.scalars(
+                sa.select(DceRequirementRecord).where(DceRequirementRecord.tenant_id == tenant)
+            )
+        )
+        assert requirements
+        assert {r.directive_signal for r in requirements} == {"UNSPECIFIED"}
+        assert {r.confirmation_status for r in requirements} == {"PENDING_HUMAN_CONFIRMATION"}

@@ -12,8 +12,9 @@ from tests.db import test_transversal_affaire_workflow as flow
 
 
 @pytest.mark.parametrize("include_annexes", [False, True])
+@pytest.mark.parametrize("frame_format", ["DOCX", "XLSX"])
 def test_buyer_docx_from_selected_sources_to_exact_authorized_zip(
-    session_factory, tmp_path, monkeypatch, include_annexes
+    session_factory, tmp_path, monkeypatch, include_annexes, frame_format
 ):
     development = tmp_path / "development"
     corpus = development / "dce_l04_multilot"
@@ -40,12 +41,28 @@ def test_buyer_docx_from_selected_sources_to_exact_authorized_zip(
     output = io.BytesIO()
     document.save(output)
     raw = output.getvalue()
-    (corpus / "cadre.docx").write_bytes(raw)
+    if frame_format == "XLSX":
+        from openpyxl import Workbook
+        from openpyxl.styles import Font
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "CRT"
+        sheet["A1"] = "Consignes du cadre technique"
+        for coordinate in ["D6", "D15", "D25"]:
+            sheet[coordinate].font = Font(name="Arial", size=11)
+        output = io.BytesIO()
+        workbook.save(output)
+        raw = output.getvalue()
+    filename = "cadre." + frame_format.lower()
+    (corpus / filename).write_bytes(raw)
     manifest["documents"].append(
         dict(
-            file="cadre.docx",
+            file=filename,
             family="ANNEXE",
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            if frame_format == "XLSX"
+            else "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             sha256=sha256(raw).hexdigest(),
         )
     )
@@ -54,11 +71,45 @@ def test_buyer_docx_from_selected_sources_to_exact_authorized_zip(
     case = flow.affaire.__wrapped__(session_factory, tmp_path)
     case.response_assembly = True
     case.buyer_docx = True
+    case.frame_format = frame_format
     case.source_annexes = include_annexes
     case.docx_template_bytes = raw
     flow.test_shared_native_http_preserves_case_sources_and_denies_financial_access(
         session_factory, case, tmp_path, monkeypatch
     )
+    if frame_format == "XLSX":
+        from openpyxl import load_workbook
+
+        assert load_workbook(io.BytesIO(case.exported_docx))["CRT"]["D25"].value is None
+        import sqlalchemy as sa
+        from alembic import command
+        from alembic.config import Config
+        from tests.support.database import ALEMBIC_INI, DATABASE_URL
+
+        config = Config(str(ALEMBIC_INI))
+        config.set_main_option("sqlalchemy.url", DATABASE_URL)
+        with session_factory() as session:
+            before = session.scalar(
+                sa.text(
+                    "SELECT count(*) FROM technical_response_drafts WHERE content_format='XLSX'"
+                )
+            )
+        with pytest.raises(RuntimeError, match="XLSX_HISTORY_LOSS_REFUSED"):
+            command.downgrade(config, "20261122_0151")
+        with session_factory() as session:
+            assert (
+                session.scalar(sa.text("SELECT version_num FROM alembic_version"))
+                == "20261123_0152"
+            )
+            assert (
+                session.scalar(
+                    sa.text(
+                        "SELECT count(*) FROM technical_response_drafts WHERE content_format='XLSX'"
+                    )
+                )
+                == before
+            )
+        return
     assert (
         Document(io.BytesIO(case.exported_docx)).tables[0].cell(1, 0).text
         == "Pièces assurance lot 1"

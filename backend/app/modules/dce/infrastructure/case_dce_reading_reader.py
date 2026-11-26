@@ -898,7 +898,7 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
                 and row.current_analysis
                 and row.current_materialization
                 and row.current_extraction
-                and row.value_version in {"5", "6", "7", "8", "9", "10", "11"}
+                and row.value_version in {"5", "6", "7", "8", "9", "10", "11", "12"}
                 and row.source_lifecycle == "ADMITTED"
                 and row.source_integrity == "VERIFIED"
             }
@@ -943,7 +943,11 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
                     confirmation_revision=row.revision,
                     requirement_type=row.requirement_type,
                     directive_signal=row.directive_signal,
-                    uncertainty_status=row.uncertainty_status,
+                    uncertainty_status="CONTEXT_REVIEW_REQUIRED"
+                    if row.value_version == "12"
+                    and row.value_rule.endswith("_CONTEXT_REVIEW_V12")
+                    and proof_reasons[row.id] == "SOURCE_CURRENT"
+                    else row.uncertainty_status,
                     confirmation_outcome=row.outcome,
                     classification=row.classification,
                     locator_json=row.locator_json,
@@ -1035,7 +1039,7 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
             or row.source_integrity != "VERIFIED"
         ):
             return "STALE_SOURCE"
-        if row.value_version not in {"5", "6", "7", "8", "9", "10", "11"}:
+        if row.value_version not in {"5", "6", "7", "8", "9", "10", "11", "12"}:
             return "UNSUPPORTED_ANALYSIS"
         text = source_text
         start, end = row.value_start, row.value_end
@@ -1102,6 +1106,8 @@ class SqlAlchemyCaseDceReadingReader(CaseDceReadingReader):
                 state="REVIEW_REQUIRED" if reason == "INVALID_SOURCE_PROOF" else "UNKNOWN",
                 reason_code=reason,
             )
+        if row.value_version == "12" and row.value_rule.endswith("_CONTEXT_REVIEW_V12"):
+            return replace(unknown, state="REVIEW_REQUIRED", reason_code="CONTEXT_REVIEW_REQUIRED")
         assert source_text is not None
         return project_rc_requirement_values(
             excerpt=source_text.encode()[row.value_start : row.value_end].decode(),

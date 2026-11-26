@@ -999,7 +999,7 @@ class RecordDceRcAnalysisHandler:
         ):
             raise ValueError("DCE_ANALYSIS_SOURCE_COUNT_REQUIRED")
         expected_manifest = _rc_analysis_input_manifest(source_rows=source_rows)
-        if command.analyzer_version in {"10", "11"}:
+        if command.analyzer_version in {"10", "11", "12"}:
             from app.modules.dce.domain.rc_source_manifest import rc_source_manifest
 
             classes = session.scalars(
@@ -1048,6 +1048,62 @@ class RecordDceRcAnalysisHandler:
             )
 
         fragments_by_id = {fragment.id: fragment for _, _, fragment in source_rows}
+        if command.analyzer_version == "12":
+            from app.modules.dce.application.analysis import (
+                RcAnalysisSourceFragment,
+                _project_rc_requirements,
+            )
+
+            kinds = {row.dce_document_id: row for row in classes}
+            expected = _project_rc_requirements(
+                sources=tuple(
+                    RcAnalysisSourceFragment(
+                        dce_document_id=doc,
+                        extraction_id=extraction,
+                        fragment_id=fragment.id,
+                        ordinal=fragment.ordinal,
+                        text=fragment.text,
+                        text_sha256=fragment.text_sha256,
+                        document_family=kinds[doc].classification if doc in kinds else None,
+                        classification_id=kinds[doc].id if doc in kinds else None,
+                        source_locator_kind=fragment.locator_json.get("kind")
+                        if isinstance(fragment.locator_json, dict)
+                        else None,
+                    )
+                    for doc, extraction, fragment in source_rows
+                ),
+                analysis_version="12",
+            )
+            actual_rows = sorted(
+                (
+                    x.requirement_kind,
+                    x.rule_id,
+                    x.directive,
+                    str(x.sources[0].fragment_id),
+                    x.sources[0].start_byte_offset,
+                    x.sources[0].end_byte_offset,
+                    x.excerpt,
+                )
+                for x in command.observations
+            )
+            expected_rows = sorted(
+                (
+                    x.requirement_kind,
+                    x.rule_id,
+                    x.directive,
+                    str(x.fragment_id),
+                    x.start_byte_offset,
+                    x.end_byte_offset,
+                    x.excerpt,
+                )
+                for x in expected.observations
+            )
+            if (command.status, command.failure_code, actual_rows) != (
+                expected.status,
+                expected.failure_code,
+                expected_rows,
+            ):
+                raise ValueError("DCE_ANALYSIS_CONTEXT_PROJECTION_REQUIRED")
         if command.status == "COMPLETED":
             _validate_rc_analysis_observations(
                 command=command,

@@ -110,6 +110,10 @@ def read_response_artifact(storage, draft, *, session=None) -> tuple[bytes, str]
         text = content.decode("utf-8")
     elif format == "DOCX" and len(content) <= 5 * 1024 * 1024:
         text = docx_text(content)
+    elif format == "XLSX" and len(content) <= 5 * 1024 * 1024:
+        from app.modules.preparation.infrastructure.buyer_xlsx import xlsx_text
+
+        text = xlsx_text(content)
     else:
         raise ValueError("RESPONSE_DRAFT_FORMAT_UNKNOWN")
     if contains_forbidden_text(text):

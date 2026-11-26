@@ -457,7 +457,7 @@ class PreparationTransmissionHandler:
             )
 
             try:
-                if getattr(draft, "content_format", "MARKDOWN") == "DOCX":
+                if getattr(draft, "content_format", "MARKDOWN") in {"DOCX", "XLSX"}:
                     from app.modules.preparation.infrastructure.buyer_docx_sources import (
                         validate_buyer_docx_sources,
                     )
@@ -501,8 +501,8 @@ class PreparationTransmissionHandler:
                     "review_state": accepted.state,
                 }
             )
-            if getattr(draft, "content_format", "MARKDOWN") == "DOCX":
-                entries[-1]["content_format"] = "DOCX"
+            if getattr(draft, "content_format", "MARKDOWN") in {"DOCX", "XLSX"}:
+                entries[-1]["content_format"] = draft.content_format
                 entries[-1]["content_provenance_sha256"] = hashlib.sha256(
                     json.dumps(
                         draft.content_provenance_json, sort_keys=True, separators=(",", ":")
@@ -611,7 +611,7 @@ class PreparationTransmissionHandler:
                     NAMESPACE_URL,
                     f"reviewed-technical-document:{context.tenant_id}:{command.command_id}",
                 )
-                extension = "docx" if expected_format == "DOCX" else "md"
+                extension = expected_format.lower() if expected_format in {"DOCX", "XLSX"} else "md"
                 storage_key = (
                     f"generated-documents/{context.tenant_id}/{package.id}/"
                     f"{document_id}.{extension}"
@@ -703,8 +703,8 @@ class PreparationTransmissionHandler:
                 for draft in snapshot_drafts
             ],
         }
-        if getattr(documents[0], "content_format", "MARKDOWN") == "DOCX":
-            manifest["documents"][0]["content_format"] = "DOCX"
+        if getattr(documents[0], "content_format", "MARKDOWN") in {"DOCX", "XLSX"}:
+            manifest["documents"][0]["content_format"] = documents[0].content_format
         if selection is not None:
             manifest["selected_response_draft"] = selection.model_dump(mode="json")
         if getattr(command, "selected_annexes", []):

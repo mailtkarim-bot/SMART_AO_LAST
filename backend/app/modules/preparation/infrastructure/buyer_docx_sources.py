@@ -32,7 +32,7 @@ from app.platform.events.dispatcher import CommandExecutionError
 DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
-def load_buyer_template(session, *, tenant_id, package, reference, storage):
+def load_buyer_template(session, *, tenant_id, package, reference, storage, content_format="DOCX"):
     try:
         reference = BuyerDocxTemplateReference.model_validate(reference)
         case = session.scalar(
@@ -79,7 +79,12 @@ def load_buyer_template(session, *, tenant_id, package, reference, storage):
             raise ValueError("template missing")
         document, staged = row
         if (
-            document.media_type != DOCX_MEDIA_TYPE
+            document.media_type
+            != (
+                DOCX_MEDIA_TYPE
+                if content_format == "DOCX"
+                else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
             or document.sha256 != reference.sha256
             or staged.state != "CONSUMED"
             or staged.consumed_by_dce_version_id != package.dce_version_id
@@ -96,7 +101,11 @@ def load_buyer_template(session, *, tenant_id, package, reference, storage):
         raise CommandExecutionError("BUYER_TEMPLATE_UNKNOWN") from error
 
 
-def render_buyer_response(template: bytes, source: bytes, fields):
+def render_buyer_response(template: bytes, source: bytes, fields, *, content_format="DOCX"):
+    if content_format == "XLSX":
+        from app.modules.preparation.infrastructure.buyer_xlsx import fill_template as renderer
+    else:
+        renderer = fill_template
     contributions = source_contributions(source)
     mappings = [BuyerDocxFieldMapping.model_validate(field) for field in fields]
     fills, provenance = [], {}
@@ -104,7 +113,14 @@ def render_buyer_response(template: bytes, source: bytes, fields):
         part = contributions.get((str(field.requirement_id), field.section_code))
         if part is None:
             raise ValueError("BUYER_CONTRIBUTION_UNKNOWN")
-        fills.append(DocxFill(field.locator, field.expected_xml_sha256, part.text))
+        text = part.text
+        if content_format == "XLSX" and part.missing:
+            text = (
+                (text or "UNKNOWN — contribution non renseignée.")
+                + "\nManques déclarés : "
+                + part.missing
+            )
+        fills.append(DocxFill(field.locator, field.expected_xml_sha256, text))
         provenance[field.locator] = {
             "requirement_id": part.requirement_id,
             "section_code": part.section_code,
@@ -113,7 +129,7 @@ def render_buyer_response(template: bytes, source: bytes, fields):
             "raw_sha256": part.raw_sha256,
             "missing": part.missing,
         }
-    result = fill_template(template, tuple(fills))
+    result = renderer(template, tuple(fills))
     regions = [
         {
             "locator": region.locator,
@@ -191,8 +207,11 @@ def validate_buyer_docx_sources(session, *, tenant_id, package, draft, storage):
             package=package,
             reference=provenance["template"],
             storage=storage,
+            content_format=draft.content_format,
         )
-        content, regions = render_buyer_response(template, source_bytes, provenance["fields"])
+        content, regions = render_buyer_response(
+            template, source_bytes, provenance["fields"], content_format=draft.content_format
+        )
         if (
             regions != provenance["regions"]
             or hashlib.sha256(content).hexdigest() != draft.content_sha256
@@ -205,13 +224,18 @@ def validate_buyer_docx_sources(session, *, tenant_id, package, draft, storage):
         raise CommandExecutionError("BUYER_DOCX_SOURCE_UNKNOWN") from error
 
 
-def inspect_buyer_docx_inputs(session, *, tenant_id, package_id, source_response, storage):
+def inspect_buyer_docx_inputs(
+    session, *, tenant_id, package_id, source_response, storage, content_format="DOCX"
+):
     from app.modules.membership.public.text_safety import contains_forbidden_text
     from app.modules.preparation.application.transmission import PreparationTransmissionHandler
     from app.modules.preparation.infrastructure.buyer_docx import inspect_template
     from app.modules.preparation.infrastructure.models import PreparationPackageRecord
     from app.modules.preparation.infrastructure.response_artifact import docx_text
 
+    if content_format == "XLSX":
+        from app.modules.preparation.infrastructure.buyer_xlsx import inspect_template
+        from app.modules.preparation.infrastructure.buyer_xlsx import xlsx_text as docx_text
     package = session.scalar(
         sa.select(PreparationPackageRecord).where(
             PreparationPackageRecord.tenant_id == tenant_id,
@@ -242,7 +266,12 @@ def inspect_buyer_docx_inputs(session, *, tenant_id, package_id, source_response
             .where(
                 DceDocumentRecord.tenant_id == tenant_id,
                 DceDocumentRecord.dce_version_id == package.dce_version_id,
-                DceDocumentRecord.media_type == DOCX_MEDIA_TYPE,
+                DceDocumentRecord.media_type
+                == (
+                    DOCX_MEDIA_TYPE
+                    if content_format == "DOCX"
+                    else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ),
             )
             .order_by(DceDocumentRecord.id)
             .limit(65)
@@ -264,7 +293,12 @@ def inspect_buyer_docx_inputs(session, *, tenant_id, package_id, source_response
         }
         try:
             data = load_buyer_template(
-                session, tenant_id=tenant_id, package=package, reference=reference, storage=storage
+                session,
+                tenant_id=tenant_id,
+                package=package,
+                reference=reference,
+                storage=storage,
+                content_format=content_format,
             )
             if contains_forbidden_text(docx_text(data)):
                 raise ValueError("FINANCIAL_DATA_FORBIDDEN")

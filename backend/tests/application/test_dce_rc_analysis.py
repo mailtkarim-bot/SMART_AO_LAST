@@ -963,6 +963,60 @@ def test_rc_subcontracting_is_recorded_and_read_with_exact_family_and_tenant(
     assert len(signals) == 1
     assert signals[0].document_family == "RC"
     assert signals[0].requirement_kind == "CCAP_SUBCONTRACTING"
-    assert signals[0].rule_version == "11"
+    assert signals[0].rule_version == "12"
     assert signals[0].verification_status == "REVIEW_REQUIRED"
     assert reader.list_for_case(tenant_id=uuid4(), case_id=case_id, limit=20) == ()
+
+
+@pytest.mark.db
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Si le lot 2 est retenu :\n- Le mémoire technique est obligatoire.",
+        "Préambule " * 100 + "mémoire technique" + " suite " * 300,
+    ],
+)
+def test_v12_list_context_cannot_be_promoted_or_removed(session_factory, tmp_path, text):
+    storage = LocalQuarantineStorageAdapter(root=tmp_path)
+    tenant, document, version = _seed_admitted_document(
+        session_factory, storage=storage, source_bytes=text.encode()
+    )
+    asyncio.run(
+        _extraction_service(session_factory=session_factory, storage=storage).extract(
+            tenant_id=tenant, dce_document_id=document, now=NOW
+        )
+    )
+    service = _analysis_service(session_factory=session_factory)
+    sources = service._load_completed_fragments(tenant_id=tenant, dce_version_id=version)
+    projection = _project_rc_requirements(sources=sources, analysis_version="12")
+    valid = _recording_command(dce_version_id=version, projection=projection)
+    assert valid.status == "COMPLETED" and valid.observations
+    dispatcher = CommandDispatcher(
+        session_factory=session_factory,
+        handlers={"RecordDceRcAnalysis": RecordDceRcAnalysisHandler()},
+    )
+    observation = valid.observations[0]
+    for altered in [
+        observation.model_copy(update={"directive": "REQUIRED_SIGNAL"}),
+        observation.model_copy(
+            update={"rule_id": observation.rule_id.removesuffix("_CONTEXT_REVIEW_V12")}
+        ),
+    ]:
+        command = valid.model_copy(
+            update={
+                "command_id": uuid4(),
+                "idempotency_key": uuid4(),
+                "observations": [altered, *valid.observations[1:]],
+            }
+        )
+        with pytest.raises(CommandExecutionError) as failure:
+            dispatcher.dispatch(
+                command=command,
+                context=CommandContext(
+                    tenant_id=tenant, actor_id=uuid4(), actor_kind="SYSTEM", received_at=NOW
+                ),
+            )
+        assert str(failure.value.__cause__) == "DCE_ANALYSIS_CONTEXT_PROJECTION_REQUIRED"
+    first = service.analyze(tenant_id=tenant, dce_version_id=version, now=NOW)
+    replay = service.analyze(tenant_id=tenant, dce_version_id=version, now=NOW)
+    assert not first.replayed and replay.replayed

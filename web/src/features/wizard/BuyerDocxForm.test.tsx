@@ -40,3 +40,13 @@ test('a receipt permits only guarded readback, never a second POST',async()=>{
  fireEvent.click(screen.getByRole('button',{name:'Relire le DOCX enregistré'}));await screen.findByText(/Aucun nouveau POST/);
  fireEvent.click(screen.getByRole('button',{name:'Relire le DOCX enregistré'}));await waitFor(()=>expect(recorded).toHaveBeenCalledOnce());expect(read).toHaveBeenCalledTimes(2);expect(post).not.toHaveBeenCalled();
 });
+
+test('reads spreadsheet templates through the XLSX route without sharing the DOCX intent',async()=>{
+ const inspect=vi.fn().mockResolvedValue({...inputs,templates:[{...inputs.templates[0],filename:'cadre.xlsx',regions:[{locator:'CRT!D6',xml_sha256:'d'.repeat(64),text:''}]}]});
+ const api={inspectBuyerXlsxInputs:inspect,createBuyerXlsxResponseDraft:vi.fn(),inspectBuyerDocxInputs:vi.fn(),createBuyerDocxResponseDraft:vi.fn()} as unknown as ApiClient;
+ render(<BuyerDocxForm api={api} store={new BuyerDocxIntentStore()} ownerKey="owner" caseId="case-1" packageId="pkg-1" source={source} onRecorded={vi.fn()} format="XLSX"/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les cadres XLSX'}));
+ await waitFor(()=>expect(inspect).toHaveBeenCalledWith('pkg-1',source));
+ expect(api.inspectBuyerDocxInputs).not.toHaveBeenCalled();
+ expect(await screen.findByRole('option',{name:/cadre.xlsx/})).toBeInTheDocument();
+});

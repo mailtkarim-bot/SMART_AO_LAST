@@ -262,8 +262,8 @@ class SubmissionPackageService:
                     for name, content in (
                         ("manifest.json", manifest_bytes),
                         (
-                            "technical-response.docx"
-                            if document.content_format == "DOCX"
+                            f"technical-response.{document.content_format.lower()}"
+                            if document.content_format in {"DOCX", "XLSX"}
                             else "technical-response.md",
                             technical_bytes,
                         ),
@@ -945,8 +945,8 @@ class PrepareSubmissionPackageHandler:
                 "sha256": document.content_sha256,
             }
         ]
-        if document.content_format == "DOCX":
-            entries[0]["content_format"] = "DOCX"
+        if document.content_format in {"DOCX", "XLSX"}:
+            entries[0]["content_format"] = document.content_format
         if snapshot is not None:
             entries.append(
                 {

@@ -1,3 +1,4 @@
+import json
 from uuid import uuid4
 
 import pytest
@@ -237,3 +238,37 @@ def test_legacy_correction_keeps_its_payload_and_financial_refusal():
     assert "plan_schema_version" not in command.model_dump(mode="json")
     with pytest.raises(ValidationError, match="FINANCIAL_DATA_FORBIDDEN"):
         AddPreparationCorrectionCommand(**fields, corrected_content="Marge privée : 45%.")
+
+
+def test_unresolved_source_context_is_kept_as_a_missing_item_in_the_exact_wording():
+    from app.modules.preparation.infrastructure.response_artifact import source_contributions
+    from app.modules.preparation.public.contracts import ResponseContribution
+
+    requirement = uuid4()
+    item = ResponsePlanDraftItem(
+        requirement_id=requirement,
+        section_code="METHOD",
+        capability_name=None,
+        capability_title=None,
+        capability_version_number=None,
+        verified_source_count=0,
+        source_kind="DCE_REQUIREMENT",
+        buyer_source_state="CURRENT",
+        source_snapshot=json.dumps({"buyer": {"context_review_state": "REVIEW_REQUIRED"}}),
+    )
+    content = build_response_plan_draft(
+        plan_version=1,
+        draft_version=1,
+        items=(item,),
+        contributions=(
+            ResponseContribution(
+                requirement_id=requirement,
+                section_code="METHOD",
+                content="Méthode proposée à relire.",
+                missing="",
+            ),
+        ),
+    )
+    missing = source_contributions(content.encode())[(str(requirement), "METHOD")].missing
+    assert "Contexte source à relire" in missing
+    assert "aucune obligation héritée" in missing

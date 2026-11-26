@@ -59,7 +59,7 @@ def _current_preparation_readiness(session, *, version, lock_documents=False):
         len(extractions) > 100000
         or analysis is None
         or analysis.status != "COMPLETED"
-        or analysis.analyzer_version not in {"10", "11"}
+        or analysis.analyzer_version not in {"10", "11", "12"}
     ):
         return "NOT_READY", None
     if lock_documents:

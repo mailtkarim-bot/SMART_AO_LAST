@@ -1196,6 +1196,12 @@ export function createApiClient(
       request<PreparationTransmissionList>(
         `/api/v1/preparation/${encodeURIComponent(packageId)}/transmissions`,
       ),
+    inspectBuyerXlsxInputs: (packageId:string,source:SelectedResponseDraft) =>
+      request<BuyerDocxInputs>(`/api/v1/preparation/${encodeURIComponent(packageId)}/buyer-xlsx-inputs`,
+        {method:"POST",body:JSON.stringify({source_response:source})}),
+    createBuyerXlsxResponseDraft: (packageId:string,input:CreateBuyerDocxResponseDraftInput) =>
+      request<CommandReceipt>(`/api/v1/preparation/${encodeURIComponent(packageId)}/buyer-xlsx-response-drafts`,
+        {method:"POST",body:JSON.stringify(input)}),
     inspectBuyerDocxInputs: (packageId:string,source:SelectedResponseDraft) =>
       request<BuyerDocxInputs>(`/api/v1/preparation/${encodeURIComponent(packageId)}/buyer-docx-inputs`,
         {method:"POST",body:JSON.stringify({source_response:source})}),

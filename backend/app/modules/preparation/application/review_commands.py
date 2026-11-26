@@ -183,3 +183,9 @@ class CreateBuyerDocxResponseDraftCommand(ApplicationCommand):
         if len({f.locator for f in self.fields}) != len(self.fields):
             raise ValueError("BUYER_DOCX_DUPLICATE_REGION")
         return self
+
+
+class CreateBuyerXlsxResponseDraftCommand(CreateBuyerDocxResponseDraftCommand):
+    """Fill a buyer spreadsheet; a new human review of the result remains required."""
+
+    command_type = "CreateBuyerXlsxResponseDraft"
