@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 27 novembre 2026, après le parcours réel préparateur → CRT exact → demande de relecture → lecture Patron, sans libération.
+**Révisé le :** 27 novembre 2026, après enregistrement de l’observation humaine exacte sur le CRT natif v1, sans libération.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-02 — recueillir les observations humaines sur le CRT natif v1 exact, puis qualifier les manques avant toute revue formelle.
+**Prochaine étape unique :** R1-02 — qualifier les sept pièces non lues et intégrer les sources entreprise réelles avant toute revue formelle.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -43,18 +43,18 @@ L’Owner demande de travailler sur son dossier local `DCE Type` et refuse la po
 - [x] Qualifier le parcours réel : affectation native unique avec sept droits autorisés, préparation BLOCKED, cinq cellules remplies, récupération exacte après réponse500 post-commit, téléchargement SHA vérifié et demande REVIEW_REQUESTED relue côté Patron via le sélecteur de l’Affaire. Aucun identifiant technique extrait de SQL n’a été nécessaire pour ces actes.
 - [x] Vérifier les limites :33 pièces connues/7 non lues, préparation toujours BLOCKED, zéro réponse technique formelle/revue C10/snapshot/transmission, aucune observation humaine saisie. Texte UI préparateur/Patron identique au classeur exact ; autres cellules, styles et fusions préservés.
 
-**Dernier résultat réel :** CRT natif v1, révision2, REVIEW_REQUESTED, une seule version de fichier ; cinq rubriques rédigées avec manques et références déclarées. Le Patron retrouve la préparation BLOCKED depuis son sélecteur et peut lire le texte exact/consigner ses observations. Le formulaire d’observations est vide ; aucune décision n’est prise à sa place. Empreinte et références natives dans les preuves privées hors Git.
+**Dernier résultat réel :** CRT natif v1, révision3, REVIEWED_WITH_NOTES, une seule version de fichier. L’Owner a explicitement fourni « Relu sans observation — non libérable » ; cette formulation exacte a été enregistrée via le formulaire Patron puis relue dans l’interface et l’histoire persistée. Même SHA, préparation BLOCKED, sept pièces sans lecture prouvée et cinq manques entreprise inchangés. Zéro revue C10, snapshot ou transmission. Empreinte et références natives dans les preuves privées hors Git.
 
 **Progression R1-02 — manques rendus exploitables dans l’interface :**
 
 - [x] Expliquer en lecture seule les sept diagnostics réels :2 formats non pris en charge,2 documents protégés,3 lectures à qualifier. Aucun statut modifié, cause inconnue conservée.
 - [x] Consolider les cinq manques entreprise par cellule depuis le texte enregistré, sans inventer de pièce ou de fait. Même fichier v1/r2, même SHA, aucune observation humaine.
-- [ ] Recueillir une observation explicite sur le CRT exact ; la question Owner reste ouverte, sans interpréter « ok, continue » comme une relecture.
+- [x] Enregistrer et relire l’observation explicitement fournie par l’Owner : « Relu sans observation — non libérable », sur le même CRT v1 exact. État v1/r3 REVIEWED_WITH_NOTES ; aucun accord formel ni manquement résolu déduit.
 - [ ] Qualifier les représentations/accès lisibles des pièces et les sources entreprise, puis les confirmations requises avant la voie formelle. Chemin du dossier entreprise réel demandé, non reçu ; ne pas assimiler les pièces acheteur à des faits entreprise. Les391 exigences restent à confirmer ; une relecture seule ne lève pas les blocages.
 
 Preuve : [R1-02 — manques prioritaires,27/11](../05_Qualification_locale/R1_02_MANQUES_PRIORITAIRES_2026-11-27.md).942 frontend réussis/4 ignorés,28 ciblés, types/lint, recette réelle en lecture seule. **Curseur R1-02 → R1-02.**
 
-**Code et preuves :** import de modèle et enveloppe de réponse HTTP corrigés après reproductions rouges ; vrais adaptateur et route HTTP désormais exercés par les régressions. **Reste pour le parcours formel :** les conditions de lecture/source, les faits entreprise et les actes humains requis restent opposables ; le registre de travail n’est pas une origine C10/P5. Aucune promotion du brouillon n’est automatique. **Acte Owner attendu :** observations sur le texte réel exact, puis traitement explicite des manques. **Curseur R1-01 → R1-02**, au résultat utilisateur demandé de relecture non libérable, pas à une offre conforme ou au jalon R1 entier.
+**Code et preuves :** import de modèle et enveloppe de réponse HTTP corrigés après reproductions rouges ; vrais adaptateur et route HTTP désormais exercés par les régressions. **Reste pour le parcours formel :** les conditions de lecture/source, les faits entreprise et les actes humains requis restent opposables ; le registre de travail n’est pas une origine C10/P5. Aucune promotion du brouillon n’est automatique. **Acte Owner réalisé :** observation de rédaction exacte enregistrée. **Apports encore attendus :** sources entreprise réelles et qualification des représentations/accès lisibles des pièces, puis actes formels admissibles. **Curseur R1-01 → R1-02**, au résultat utilisateur demandé de relecture non libérable, pas à une offre conforme ou au jalon R1 entier.
 
 Preuve réelle : [R1-01 — CRT réel en relecture native,27/11](../05_Qualification_locale/R1_CRT_REEL_RELECTURE_NATIVE_2026-11-27.md).
 

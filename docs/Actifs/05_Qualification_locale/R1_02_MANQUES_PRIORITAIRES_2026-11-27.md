@@ -36,3 +36,14 @@ Méthode : Superpowers cadrage/TDD, ECC vérification, Graphify et Serena pour l
 
 
 Le chemin d’un dossier entreprise réel a été demandé à l’Owner pour traiter les cinq familles de manques. Tant qu’il n’est pas fourni, les informations restent absentes ; le répertoire de consultation n’est pas assimilé à une preuve des capacités de l’entreprise.
+
+
+## Observation humaine explicitement fournie et enregistrée
+
+L’Owner a ensuite écrit exactement « Relu sans observation — non libérable ». Le formulaire Patron a relu le CRT natif v1 à son SHA exact, puis enregistré cette formulation sans ajout. Le reçu a été relu depuis le serveur et l’histoire ouverte dans l’interface : `v1/r3 REVIEWED_WITH_NOTES`, après les révisions DRAFT puis REVIEW_REQUESTED. Une seule note humaine est présente et une seule version de fichier est conservée.
+
+La vérification de persistance et de l’interface confirme le même SHA, les sept pièces non lues et les cinq manques entreprise, une préparation toujours BLOCKED et zéro réponse technique formelle/revue C10/snapshot/transmission. L’acte de rédaction ne qualifie pas les pièces ou la conformité et ne permet aucun dépôt.
+
+Preuves privées : `r1-02-human-note-state-20261127.json`, `r1-02-human-note-ui-proof-20261127.json` et instantané natif dans le dossier de livrables local. Aucun code, schéma ou classeur n’a été modifié pour enregistrer cet acte ; les contrôles pertinents sont le reçu, son readback, l’égalité des empreintes et les invariants de persistance, sans relance des suites logicielles inchangées.
+
+Un appel de lecture a rencontré un timeout du contrôle automatique ; une reprise de cette lecture seule a réussi. Aucune écriture n’a été rejouée à l’aveugle. Les sept droits d’accès restent déjà autorisés, sans nouvelle demande.
