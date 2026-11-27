@@ -45,6 +45,15 @@ L’Owner demande de travailler sur son dossier local `DCE Type` et refuse la po
 
 **Dernier résultat réel :** CRT natif v1, révision2, REVIEW_REQUESTED, une seule version de fichier ; cinq rubriques rédigées avec manques et références déclarées. Le Patron retrouve la préparation BLOCKED depuis son sélecteur et peut lire le texte exact/consigner ses observations. Le formulaire d’observations est vide ; aucune décision n’est prise à sa place. Empreinte et références natives dans les preuves privées hors Git.
 
+**Progression R1-02 — manques rendus exploitables dans l’interface :**
+
+- [x] Expliquer en lecture seule les sept diagnostics réels :2 formats non pris en charge,2 documents protégés,3 lectures à qualifier. Aucun statut modifié, cause inconnue conservée.
+- [x] Consolider les cinq manques entreprise par cellule depuis le texte enregistré, sans inventer de pièce ou de fait. Même fichier v1/r2, même SHA, aucune observation humaine.
+- [ ] Recueillir une observation explicite sur le CRT exact ; la question Owner reste ouverte, sans interpréter « ok, continue » comme une relecture.
+- [ ] Qualifier les représentations/accès lisibles des pièces et les sources entreprise, puis les confirmations requises avant la voie formelle. Chemin du dossier entreprise réel demandé, non reçu ; ne pas assimiler les pièces acheteur à des faits entreprise. Les391 exigences restent à confirmer ; une relecture seule ne lève pas les blocages.
+
+Preuve : [R1-02 — manques prioritaires,27/11](../05_Qualification_locale/R1_02_MANQUES_PRIORITAIRES_2026-11-27.md).942 frontend réussis/4 ignorés,28 ciblés, types/lint, recette réelle en lecture seule. **Curseur R1-02 → R1-02.**
+
 **Code et preuves :** import de modèle et enveloppe de réponse HTTP corrigés après reproductions rouges ; vrais adaptateur et route HTTP désormais exercés par les régressions. **Reste pour le parcours formel :** les conditions de lecture/source, les faits entreprise et les actes humains requis restent opposables ; le registre de travail n’est pas une origine C10/P5. Aucune promotion du brouillon n’est automatique. **Acte Owner attendu :** observations sur le texte réel exact, puis traitement explicite des manques. **Curseur R1-01 → R1-02**, au résultat utilisateur demandé de relecture non libérable, pas à une offre conforme ou au jalon R1 entier.
 
 Preuve réelle : [R1-01 — CRT réel en relecture native,27/11](../05_Qualification_locale/R1_CRT_REEL_RELECTURE_NATIVE_2026-11-27.md).

@@ -1,3 +1,4 @@
+import {sourceReadingNextStep} from './workingBuyerGaps';
 import {useEffect,useRef,useState} from 'react';
 import type {ApiClient} from '../../infrastructure/api';
 import type {WorkingBuyerPending,WorkingBuyerReading,WorkingBuyerWriteInput,WorkingXlsxField} from '../../shared/types';
@@ -107,7 +108,13 @@ function WorkingBuyerBody({api,store,ownerKey,caseId,packageId,patron=false}:Pro
   </div>}
   {reading&&<>
    <p>Sources DCE : {reading.source_context.documents.length} pièces connues · {reading.source_context.documents.filter(d=>d.state!=='COMPLETED').length} pièces sans lecture prouvée.</p>
-   <ul>{reading.source_context.documents.filter(d=>d.state!=='COMPLETED').map(d=><li key={d.document_id}>{d.filename} · {d.state} · {d.reason??'UNKNOWN'}</li>)}</ul>
+   <section aria-label="Pièces dont la lecture reste à qualifier">
+    <h4>Pièces dont la lecture reste à qualifier</h4>
+    <p className="muted-copy">Suites proposées à partir du diagnostic existant. Aucun statut de lecture, droit ou porte n’est modifié.</p>
+    <ul>{reading.source_context.documents.filter(d=>d.state!=='COMPLETED').map(d=>{const next=sourceReadingNextStep(d);return <li key={d.document_id}>
+     <strong>{d.filename}</strong><p>{next.title}</p><p className="muted-copy">{next.action}</p><small>{d.state} · {d.reason??'UNKNOWN'}</small>
+    </li>})}</ul>
+   </section>
    {!patron&&<fieldset disabled={busy||!!pending}><legend>Proposer une nouvelle version de rédaction</legend>
     <p className="muted-copy">Les saisies non enregistrées ne sont pas une version sauvegardée.</p>
     <label>Cadre Excel acheteur<select value={templateId} onChange={e=>{setTemplateId(e.target.value);setFields([])}}><option value="">Choisir explicitement un cadre</option>{reading.templates.map(t=><option key={t.reference.document_id} value={t.reference.document_id} disabled={t.state!=='INSPECTED'}>{t.filename} · {t.state}</option>)}</select></label>
@@ -122,6 +129,11 @@ function WorkingBuyerBody({api,store,ownerKey,caseId,packageId,patron=false}:Pro
     <button type="button" className="primary-button" disabled={!template||!fields.length||fields.some(f=>!f.missing.trim()||!f.source_note.trim()||!f.source_document_id)} onClick={create}>Enregistrer le brouillon Excel non libérable</button>
    </fieldset>}
    {latest&&<div><h4>Version {latest.version} · révision {latest.revision} · {latest.state}</h4><p>Contexte source : {latest.context_state==='CURRENT'?'métadonnées inchangées, citations déclarées':'remplacé ou à revoir'} · SHA-256 <code>{latest.content_sha256}</code></p>
+    <section aria-label="Informations entreprise déclarées manquantes">
+     <h4>Informations entreprise déclarées manquantes</h4>
+     <p className="muted-copy">Manques déclarés dans cette version, sans audit exhaustif ni résolution déduite d’une relecture. Les exigences et actes formels restent contrôlés séparément.</p>
+     <ul>{latest.authoring.fields.map(field=><li key={field.locator}><strong>{field.locator}</strong><p>{field.missing}</p></li>)}</ul>
+    </section>
     <details><summary>Relire le texte exact et ses manques</summary><pre>{latest.content}</pre></details>
     <button type="button" className="secondary-button" disabled={busy} onClick={()=>void download(latest)}>Télécharger le classeur exact de travail</button>
     {!patron&&latest.state==='DRAFT'&&<button type="button" className="secondary-button" disabled={busy||!!pending||latest.context_state!=='CURRENT'} onClick={()=>review('REQUEST')}>Demander la relecture de rédaction</button>}

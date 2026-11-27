@@ -61,3 +61,21 @@ test('keeps an uncertain intent hidden when the owner or case changes',async()=>
  view.rerender(<WorkingBuyerPanel api={api} store={store} ownerKey="other" caseId="case" packageId="pkg"/>);
  await waitFor(()=>expect(screen.queryByText(/Intention conservée/)).not.toBeInTheDocument());
 });
+
+test('qualifies source causes and shows exact declared company gaps without any write',async()=>{
+ const data=reading();data.source_context.documents[1].reason='MEDIA_TYPE_UNSUPPORTED';
+ data.source_context.documents[2].reason='DOCUMENT_PROTECTED';
+ data.source_context.documents[3].reason='PDF_LARGE_IMAGE_REVIEW_REQUIRED';
+ const field={locator:'CRT!D6',expected_xml_sha256:'d'.repeat(64),content:'Proposition à relire',missing:'Équipe et justificatifs entreprise non fournis.',source_note:'CCTP page 4',source_document_id:'doc',source_sha256:template.sha256};
+ data.history=[{command_id:'created',draft_id:'draft',version:1,revision:2,state:'REVIEW_REQUESTED',content_sha256:'f'.repeat(64),context_state:'CURRENT',review_note:null,content:'Texte exact',source_context_sha256:'b'.repeat(64),source_context:data.source_context,authoring:{template,fields:[field]}}];
+ const before=structuredClone(data);const write=vi.fn();
+ const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(data),writeWorkingBuyerResponse:write} as unknown as ApiClient;
+ render(<WorkingBuyerPanel api={api} store={new BuyerDocxIntentStore()} ownerKey="patron" caseId="case" packageId="pkg" patron/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));
+ expect(await screen.findByRole('region',{name:'Pièces dont la lecture reste à qualifier'})).toBeInTheDocument();
+ expect(screen.getByText('Format non lu par le logiciel')).toBeInTheDocument();
+ expect(screen.getByText('Document protégé')).toBeInTheDocument();
+ expect(screen.getByText('Lecture à qualifier')).toBeInTheDocument();
+ expect(screen.getByRole('region',{name:'Informations entreprise déclarées manquantes'})).toHaveTextContent(field.missing);
+ expect(data).toEqual(before);expect(write).not.toHaveBeenCalled();
+});
