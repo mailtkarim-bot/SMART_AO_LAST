@@ -329,6 +329,7 @@ class PreparationAggregateReference(BaseModel):
         "GeneratedTechnicalDocument",
         "PreparationReview",
         "TechnicalResponseDraft",
+        "WorkingBuyerResponse",
         "PreparationResponsePlan",
         "PreparationSnapshot",
         "PreparationTransmission",
@@ -340,11 +341,11 @@ class PreparationAggregateReference(BaseModel):
 class PreparationCommandResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    status: Literal[
-        "WORKING_BUYER_RESPONSE_RECORDED","SUCCEEDED"] = "SUCCEEDED"
+    status: Literal["SUCCEEDED"] = "SUCCEEDED"
     command_id: UUID
     idempotency_key: UUID
     result_code: Literal[
+        "WORKING_BUYER_RESPONSE_RECORDED",
         "PREPARATION_READINESS_EVALUATED",
         "TECHNICAL_DOCUMENT_GENERATED",
         "CONTROLLED_DRAFT_GENERATED",

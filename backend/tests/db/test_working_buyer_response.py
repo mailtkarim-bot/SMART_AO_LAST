@@ -294,3 +294,71 @@ def test_working_history_is_append_only_and_downgrade_refuses_loss(
             )
             == 1
         )
+
+
+def test_real_source_context_adapter_executes_without_a_mocked_classification_model(
+    services, session_factory
+):
+    from app.modules.preparation.infrastructure.working_buyer_sources import source_context
+
+    actor, assignment, case, requirement, package_id, document = _prepare_document(
+        services, session_factory
+    )
+    with session_factory() as session:
+        package = session.get(PreparationPackageRecord, package_id)
+        context = source_context(session, package, require_current=False)
+        assert context["dce_version_id"] == str(package.dce_version_id)
+        assert isinstance(context["documents"], list)
+        assert context["coverage"] == "UNKNOWN"
+        assert context["gate_effect"] == "NONE"
+        assert "classifications" in context
+        assert all(
+            {"document_id", "sha256", "state", "filename"} <= d.keys() for d in context["documents"]
+        )
+
+
+def test_working_creation_http_response_and_replay_after_commit(services, session_factory, working):
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from app.interfaces.http.routes.preparation import build_preparation_review_router
+    from app.modules.membership.infrastructure.records import CaseAssignmentRecord
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    actor, package, command, context = working
+    current = datetime.now(UTC)
+    actor = replace(actor, mfa_verified_at=current)
+    with session_factory.begin() as session:
+        pkg = session.get(PreparationPackageRecord, package)
+        assignment = session.get(CaseAssignmentRecord, pkg.assignment_id)
+        assignment.ends_at = None
+    app = FastAPI()
+    app.include_router(
+        build_preparation_review_router(
+            service=services[1],
+            security_runtime=SimpleNamespace(
+                context_resolver=SimpleNamespace(resolve=lambda **kwargs: actor)
+            ),
+        )
+    )
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.post(
+            f"/api/v1/preparation/{package}/working-buyer-responses",
+            json=command.model_dump(mode="json"),
+            headers={"Authorization": "Bearer synthetic-test-token"},
+        )
+        assert response.status_code == 201, response.text
+        assert response.json()["status"] == "SUCCEEDED"
+        assert response.json()["result_code"] == "WORKING_BUYER_RESPONSE_RECORDED"
+        replay = client.post(
+            f"/api/v1/preparation/{package}/working-buyer-responses",
+            json=command.model_dump(mode="json"),
+            headers={"Authorization": "Bearer synthetic-test-token"},
+        )
+        assert replay.status_code == 200 and replay.json()["replayed"]
+        records = client.get(
+            f"/api/v1/preparation/{package}/working-buyer-responses",
+            headers={"Authorization": "Bearer synthetic-test-token"},
+        )
+        assert records.status_code == 200 and len(records.json()["history"]) == 1

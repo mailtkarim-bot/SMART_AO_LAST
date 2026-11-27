@@ -45,3 +45,8 @@ Migration153 appliquée à la recette locale après un dump privé en0600 dont l
 La création, le téléchargement exact et la demande de relecture du CRT réel restent donc **à prouver après cette autorisation**, pas à déduire des fixtures. Les sept pièces non lues et les faits entreprise non fournis restent UNKNOWN. La mise en page Excel native, la conformité, les signatures, le dépôt externe, la restauration complète et toute qualification de production ne sont pas prouvés.
 
 Méthode : Superpowers cadrage borné, plan, TDD et revue ; ECC sécurité et vérification. Graphify et Serena pour l’orientation, Context7 pour le contrat de validation FastAPI ; Chrome DevTools pour les formulaires locaux (aucun Playwright MCP disponible). Jev/Manus et de nouveaux agents d’implémentation n’étaient pas nécessaires ; une seule revue indépendante en lecture seule a été utilisée.
+
+
+## Suite réelle du27/11 — ne pas reprendre l’ancien blocage d’accès
+
+L’Owner a explicitement autorisé les sept droits locaux, appliqués et relus sans extension. Le CRT réel est désormais sauvegardé, téléchargé et en relecture de rédaction demandée, retrouvé côté Patron. Les deux défauts révélés par la recette réelle et leurs corrections sont documentés dans [la preuve du27/11](R1_CRT_REEL_RELECTURE_NATIVE_2026-11-27.md). Le refus d’accès et l’absence de preuve réelle décrits ci-dessus restent l’état historique du26/11, sans nouvelle autorisation à redemander. Aucune décision humaine sur la réponse n’est déduite de l’autorisation d’accès.

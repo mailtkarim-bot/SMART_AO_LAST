@@ -43,6 +43,7 @@ def source_context(session, package, *, require_current=True):
     from app.modules.dce.infrastructure.models.dce_extraction import DceDocumentExtractionRecord
     from app.modules.dce.infrastructure.models.dce_rc_analysis import DceRcAnalysisRunRecord
     from app.modules.dce.infrastructure.models.dce_version import (
+        DceDocumentClassificationRecord,
         DceDocumentRecord,
         DceVersionRecord,
     )
@@ -105,10 +106,6 @@ def source_context(session, package, *, require_current=True):
         .order_by(DceRcAnalysisRunRecord.created_at.desc(), DceRcAnalysisRunRecord.id.desc())
         .limit(1)
     )
-    from app.modules.dce.infrastructure.models.dce_classification import (
-        DceDocumentClassificationRecord,
-    )
-
     classifications = session.scalars(
         sa.select(DceDocumentClassificationRecord)
         .where(
