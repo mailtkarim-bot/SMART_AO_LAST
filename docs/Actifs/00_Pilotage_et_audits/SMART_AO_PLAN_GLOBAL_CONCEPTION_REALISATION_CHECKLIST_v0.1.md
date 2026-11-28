@@ -4,7 +4,7 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-02 — obtenir les sources lisibles autorisées et le dossier entreprise réel, puis intégrer ces apports sans accord hérité.
+**Prochaine étape unique :** R1-02 — intégrer les nouvelles lectures dans le CRT v2 non libérable, avec manques entreprise et nouvelle relecture distincte.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -22,6 +22,10 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 | R1-06 | À SUIVRE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
 
 **Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
+
+**Recherche autonome du 28/11 :** trois PDF techniques officiels URA/Legrand récupérés, contrôlés par signature PDF et SHA-256, conservés en preuves privées avec URLs. Ils restent candidats, sans fait entreprise ni conformité déduite. PLACE refuse l’accès direct ; DC1/DC2 officiels refusent le téléchargement HTTP403. Essai de lecteur DOC temporaire isolé : montage illisible, aucune lecture revendiquée. Aucun statut source, CRT, accord ou porte modifié. Curseur R1-02 → R1-02. Voir `R1_02_RECHERCHE_SOURCES_PUBLIQUES_2026-11-28.md`. Suite : les deux DOC sont désormais lisibles en texte auxiliaire via lecteur isolé stdin ; originaux SHA inchangés, statuts natifs toujours inchangés. AE par lot et attestation de visite identifiés ; faits entreprise/signatures restent manquants. Incohérence IP55/IP40 de la fiche114001 signalée, sans produit retenu.
+
+**Résultat natif du 28/11 — lectures DOC raccordées :** AE185fragments et attestation11fragments enregistrés via le dispatcher existant, SHA source/repères de lignes, statut REVIEW_REQUIRED. Rejeu exact des deux commandes sans doublon. Préparation BLOCKED ; CRTv1/r3/note historique inchangés, contexte courant désormais différent : nouvelle version et relecture nécessaires. Zéro snapshot/transmission ;29tests ciblés verts, aucune modification du code produit. Curseur R1-02 → R1-02. Code restant identifié : aucun pour cet enregistrement existant ; preuve manquante : lecture complète/cases/signatures et cinq autres pièces ; faits entreprise UNKNOWN. Aucun nouvel acte Owner demandé pour v1.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
