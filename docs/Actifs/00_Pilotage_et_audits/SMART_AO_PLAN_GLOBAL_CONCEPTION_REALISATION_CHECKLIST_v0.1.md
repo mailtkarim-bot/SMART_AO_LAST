@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 28 novembre 2026, après qualification technique des sept sources et préparation de la relecture ciblée ; intégration entreprise en attente de ses pièces réelles.
+**Révisé le :** 28 novembre 2026, après création et demande de relecture distincte du CRT réel v2 ; observations v2 et pièces entreprise toujours attendues.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-02 — intégrer les nouvelles lectures dans le CRT v2 non libérable, avec manques entreprise et nouvelle relecture distincte.
+**Prochaine étape unique :** R1-02 — recueillir les observations humaines sur le CRT v2 exact, puis traiter les sources et faits entreprise encore manquants.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -26,6 +26,8 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 **Recherche autonome du 28/11 :** trois PDF techniques officiels URA/Legrand récupérés, contrôlés par signature PDF et SHA-256, conservés en preuves privées avec URLs. Ils restent candidats, sans fait entreprise ni conformité déduite. PLACE refuse l’accès direct ; DC1/DC2 officiels refusent le téléchargement HTTP403. Essai de lecteur DOC temporaire isolé : montage illisible, aucune lecture revendiquée. Aucun statut source, CRT, accord ou porte modifié. Curseur R1-02 → R1-02. Voir `R1_02_RECHERCHE_SOURCES_PUBLIQUES_2026-11-28.md`. Suite : les deux DOC sont désormais lisibles en texte auxiliaire via lecteur isolé stdin ; originaux SHA inchangés, statuts natifs toujours inchangés. AE par lot et attestation de visite identifiés ; faits entreprise/signatures restent manquants. Incohérence IP55/IP40 de la fiche114001 signalée, sans produit retenu.
 
 **Résultat natif du 28/11 — lectures DOC raccordées :** AE185fragments et attestation11fragments enregistrés via le dispatcher existant, SHA source/repères de lignes, statut REVIEW_REQUIRED. Rejeu exact des deux commandes sans doublon. Préparation BLOCKED ; CRTv1/r3/note historique inchangés, contexte courant désormais différent : nouvelle version et relecture nécessaires. Zéro snapshot/transmission ;29tests ciblés verts, aucune modification du code produit. Curseur R1-02 → R1-02. Code restant identifié : aucun pour cet enregistrement existant ; preuve manquante : lecture complète/cases/signatures et cinq autres pièces ; faits entreprise UNKNOWN. Aucun nouvel acte Owner demandé pour v1.
+
+**Dernier résultat natif — CRTv2,28/11 :** les nouvelles lectures AE/attestation sont intégrées aux cinq rubriques du CRT réel. Création préparateur par interface :v2/r1 DRAFT, puis demande distincte v2/r2 REVIEW_REQUESTED. Même texte/SHA relus préparateur et Patron ; champ humain v2 vide et bouton d’enregistrement désactivé. V1/r3/note exacte conservés en historique STALE, sans transfert. Classeur26 089octets ; seules D6/D15/D18/D21/D25 modifiées, autres cellules/styles/fusions préservés et original inchangé. Préparation BLOCKED ;33pièces/7sans lecture complète prouvée ; zéro revue formelle/snapshot/transmission. Code produit et schéma inchangés ; aucun nouvel adaptateur. Curseur R1-02 → R1-02. Acte Owner restant : observations propres à cette v2, non déduites du « continue » ou de la note v1. Preuves dans `R1_02_CRT_V2_RELECTURE_DISTINCTE_2026-11-28.md` ; classeur et lecture exacte privés hors Git.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
