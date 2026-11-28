@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 27 novembre 2026, après enregistrement de l’observation humaine exacte sur le CRT natif v1, sans libération.
+**Révisé le :** 28 novembre 2026, après qualification technique des sept sources et préparation de la relecture ciblée ; intégration entreprise en attente de ses pièces réelles.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-02 — qualifier les sept pièces non lues et intégrer les sources entreprise réelles avant toute revue formelle.
+**Prochaine étape unique :** R1-02 — obtenir les sources lisibles autorisées et le dossier entreprise réel, puis intégrer ces apports sans accord hérité.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -50,7 +50,13 @@ L’Owner demande de travailler sur son dossier local `DCE Type` et refuse la po
 - [x] Expliquer en lecture seule les sept diagnostics réels :2 formats non pris en charge,2 documents protégés,3 lectures à qualifier. Aucun statut modifié, cause inconnue conservée.
 - [x] Consolider les cinq manques entreprise par cellule depuis le texte enregistré, sans inventer de pièce ou de fait. Même fichier v1/r2, même SHA, aucune observation humaine.
 - [x] Enregistrer et relire l’observation explicitement fournie par l’Owner : « Relu sans observation — non libérable », sur le même CRT v1 exact. État v1/r3 REVIEWED_WITH_NOTES ; aucun accord formel ni manquement résolu déduit.
+- [x] Qualifier techniquement les sept originaux : deux DOC OLE non pris en charge, deux PDF chiffrés avec copie interdite, trois PDF non chiffrés avec33 pages ciblées. SHA/états liés au contexte natif ; aucun statut de lecture promu.
+- [x] Préparer le dérivé privé de33 pages avec manifeste page/SHA et contrôles de copie ; les sources protégées sont exclues du dérivé. Cette aide ne vaut pas lecture complète ou pièce officielle.
 - [ ] Qualifier les représentations/accès lisibles des pièces et les sources entreprise, puis les confirmations requises avant la voie formelle. Chemin du dossier entreprise réel demandé, non reçu ; ne pas assimiler les pièces acheteur à des faits entreprise. Les391 exigences restent à confirmer ; une relecture seule ne lève pas les blocages.
+
+**Dépendances réelles après cette qualification :** représentations/accès lisibles autorisés et chemin des pièces entreprise non fournis. Aucun fait entreprise ne peut être déduit du dossier acheteur. La lecture native des sept pièces reste non prouvée ;391 exigences demeurent à confirmer. Les limites logicielles de format et de couverture ne sont pas contournées. **Curseur R1-02 → R1-02.**
+
+Preuve et aide privée : [Qualification des sept sources,28/11](../05_Qualification_locale/R1_02_QUALIFICATION_SEPT_SOURCES_2026-11-28.md).
 
 Preuve : [R1-02 — manques prioritaires,27/11](../05_Qualification_locale/R1_02_MANQUES_PRIORITAIRES_2026-11-27.md).942 frontend réussis/4 ignorés,28 ciblés, types/lint, recette réelle en lecture seule. **Curseur R1-02 → R1-02.**
 
