@@ -20,3 +20,12 @@ Contrôles exécutés : égalité formulaire/proposition, SHA du téléchargemen
 Superpowers using-superpowers/verification-before-completion et ECC click-path-audit, skill XLSX et Chrome DevTools isolé utilisés. Pas de Playwright MCP disponible. Pas de nouvelle exploration sémantique, de code produit, de design ou d’installation : Graphify/Serena, Context7, OpenDesign/Impeccable et TDD non sollicités pour cette saisie/qualification du parcours existant. Aucun agent délégué.
 
 Le plan global porte seul le statut. Curseur R1-02 conservé ; observations propres à la v2 et preuves entreprise restent attendues. La note v1 ne sera pas réutilisée automatiquement.
+
+## Suite du29/11 — observation humaine v2 enregistrée
+L’Owner répond « j'approuve. continue » après présentation des fichiers exacts. Cette formulation entière est enregistrée, sans paraphrase, dans la relecture de rédaction non libérable de la v2. Connexion Patron/MFA/contexte, préparation courante retrouvée par sélecteur UI, même SHA b43d61df…78db904 et v2/r2 vérifiés avant saisie, puis commande et relecture :v2/r3 REVIEWED_WITH_NOTES. Aucun accord C10/P5, conformité ou dépôt n’en découle. Ne plus demander l’observation de rédaction v2 déjà fournie.
+
+Contrôles UI et histoire persistée en lecture seule : six entrées (trois v1, trois v2), une observation v1 et une observation v2 distinctes, fichier/texte identiques avant/après,33pièces/7sans lecture complète prouvée, préparation BLOCKED ; zéro réponse technique formelle, revue formelle, snapshot et transmission. Preuves privées : working-crt-v2-human-note-ui-20261129.json et working-crt-v2-approved-native-state-20261129.json. Aucune suite logicielle répétée ou modification produit/schema ; Superpowers using-superpowers et ECC click-path-audit pour cette exécution du parcours.
+
+Couvertures RCp1 et CCAPp1 visualisées sur les dérivés privés : titres, référence consultation et grand motif graphique constatés. Le RC contient des dates historiques et une visite obligatoire ; aucune actualité ni visite effectuée déduite. Cette relecture partielle ne lève pas le statut global REVIEW_REQUIRED ; protégés intacts. Preuve de périmètre : relecture-couvertures-20261129.json privé.
+
+Point restant : preuves entreprise et qualification des sources. Le nom exact ou SIREN/SIRET est demandé pour viser les bonnes sources publiques ; aucune autre société ne sera adoptée. L’absence de ces faits ne peut être levée par l’approbation du CRT. Le plan conserve R1-02 et fixe seul la suite.
