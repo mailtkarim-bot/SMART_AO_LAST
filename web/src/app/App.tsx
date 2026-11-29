@@ -5,6 +5,7 @@ import { InvitationAcceptancePanel } from "../features/auth/InvitationAcceptance
 import { ConsultationOpeningPanel } from "../features/dce/ConsultationOpeningPanel";
 import {CashSchedulePanel} from "../features/pricing/CashSchedulePanel";
 import type {CashPendingStore} from "../features/pricing/cashScheduleTypes";
+import type {BuyerPriceReleaseIntents} from "../features/draft/buyerPriceTypes";
 import {BuyerDocxIntentStore} from "../features/wizard/BuyerDocxIntentStore";
 import {CaseClosurePanel} from "../features/decision/CaseClosurePanel";
 import type {ClosurePendingStore} from "../features/decision/closureTypes";
@@ -203,6 +204,7 @@ function App() {
   const[capacityPendingStore]=useState(()=>new CapacityPendingStore());
   const[handoverPendingStore]=useState(()=>new HandoverIntentStore());
   const[buyerDocxPendingStore]=useState(()=>new BuyerDocxIntentStore());
+  const[buyerPriceReleaseIntents]=useState<BuyerPriceReleaseIntents>(()=>new Map());
   const[changePendingStore]=useState(()=>new ChangeIntentStore());
   const[cashPendingStore]=useState<CashPendingStore>(()=>new Map());
   const[closurePendingStore]=useState<ClosurePendingStore>(()=>new Map());
@@ -1511,7 +1513,7 @@ function App() {
         )}
 
         {businessReady && currentActor?.actor_kind === "PATRON_ADMIN" && selectedCaseId && (
-          <BuyerPriceDraftsPanel api={api} caseId={selectedCaseId} report={financialDraft.publishedReport?.case_id === selectedCaseId ? financialDraft.publishedReport : null} ownerKey={analysisIntentOwnerKey}/>
+          <BuyerPriceDraftsPanel api={api} releaseIntents={buyerPriceReleaseIntents} caseId={selectedCaseId} report={financialDraft.publishedReport?.case_id === selectedCaseId ? financialDraft.publishedReport : null} ownerKey={analysisIntentOwnerKey}/>
         )}
 
         {businessReady && (currentActor?.actor_kind === "PATRON_ADMIN" || currentActor?.actor_kind === "COLLABORATEUR") && selectedCaseId && (

@@ -72,3 +72,6 @@ export type BuyerPriceCommercialReviewContext = {
   case_id: string; document_id: string; version: number; case_revision: number;
   private_sha256: string; commercial_sha256: string; content: string;
 };
+
+/** App-lifetime only; never persist financial release intentions in browser storage. */
+export type BuyerPriceReleaseIntents = Map<string, BuyerPriceReleaseInput>;

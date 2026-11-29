@@ -1,11 +1,12 @@
 import {useRef} from "react";
 import type {ApiClient} from "../../infrastructure/api";
 import {useOwnedState} from "../../shared/useOwnedState";
-import type {BuyerPriceReleaseInput, BuyerPriceReleaseActs} from "./buyerPriceTypes";
+import type {BuyerPriceReleaseInput, BuyerPriceReleaseActs, BuyerPriceReleaseIntents} from "./buyerPriceTypes";
 import type {BuyerPriceDraftReference} from "./buyerPriceTypes";
 
-export function BuyerPriceCommercialReview({api, ownerKey, caseId, reference}: {
+export function BuyerPriceCommercialReview({api, ownerKey, caseId, reference, intents}: {
   api: Pick<ApiClient, "readBuyerPriceCommercialReview" | "recordBuyerPriceRelease" | "listBuyerPriceReleases">;
+  intents: BuyerPriceReleaseIntents;
   ownerKey: string;
   caseId: string;
   reference: BuyerPriceDraftReference;
@@ -15,8 +16,10 @@ export function BuyerPriceCommercialReview({api, ownerKey, caseId, reference}: {
     busy: false, error: false, content: "", digest: "", caseRevision: null as number | null, confirmed: false, justification: "", pending: null as BuyerPriceReleaseInput | null, releaseNotice: "", recorded: false, acts: null as BuyerPriceReleaseActs | null,
   });
 
+  const pending = state.pending ?? intents.get(scope) ?? null;
+
   async function read() {
-    if (state.busy || state.pending || !owns()) return;
+    if (state.busy || pending || !owns()) return;
     setState(current => ({...current, busy: true, error: false, content: "", digest: "", confirmed: false, justification: "", recorded: false, releaseNotice: ""}));
     try {
       const review = await api.readBuyerPriceCommercialReview(caseId, reference.document_id, reference.version);
@@ -50,13 +53,14 @@ export function BuyerPriceCommercialReview({api, ownerKey, caseId, reference}: {
   }
   async function release() {
     if (state.busy || state.recorded || !owns()) return;
-    if (!state.pending && (!state.confirmed || !state.justification.trim() || !state.digest || !state.content || state.caseRevision === null)) return;
-    const request = state.pending ?? {
+    if (!pending && (!state.confirmed || !state.justification.trim() || !state.digest || !state.content || state.caseRevision === null)) return;
+    const request = pending ?? {
       command_id: crypto.randomUUID(), idempotency_key: crypto.randomUUID(), correlation_id: crypto.randomUUID(),
       expected_case_revision: state.caseRevision!,
       expected_private_sha256: reference.content_sha256, expected_commercial_sha256: state.digest,
       human_confirmed: state.confirmed, justification: state.justification.trim(),
     };
+    intents.set(scope, structuredClone(request));
     historySequence.current++;
     setState(current => ({...current, busy: true, pending: request, releaseNotice: ""}));
     try {
@@ -64,17 +68,21 @@ export function BuyerPriceCommercialReview({api, ownerKey, caseId, reference}: {
       if (!owns()) return;
       const target = receipt?.aggregate_refs?.find(item => item.aggregate_type === "BuyerPriceRelease");
       if (receipt.result_code !== "BUYER_PRICE_RELEASE_RECORDED" || receipt.command_id !== request.command_id || receipt.idempotency_key !== request.idempotency_key || target?.aggregate_id !== request.command_id || target.aggregate_revision !== 1) throw Error("ACT_RECEIPT_UNKNOWN");
+      intents.delete(scope);
       setState(current => ({...current, busy: false, pending: null, recorded: true, releaseNotice: "Acte du Patron enregistré sur cette version et ces empreintes."}));
       await history();
     } catch (error) {
       const failure = error as {status?: number; detail?: string};
-      const refused = !!failure.status && failure.status >= 400 && failure.status < 500 && failure.status !== 408 && !(failure.status === 409 && failure.detail === "IDEMPOTENCY_CONFLICT");
-      setState(current => ({...current, busy: false, pending: refused ? null : request, content: refused ? "" : current.content, digest: refused ? "" : current.digest, confirmed: refused ? false : current.confirmed,
+      // A denied retry cannot establish whether the earlier uncertain write committed.
+      const accessOutcomeUnknown = pending !== null && [401, 403, 404].includes(failure.status ?? 0);
+      const refused = !accessOutcomeUnknown && !!failure.status && failure.status >= 400 && failure.status < 500 && failure.status !== 408 && !(failure.status === 409 && failure.detail === "IDEMPOTENCY_CONFLICT");
+      if (refused) intents.delete(scope);
+      setState(current => ({...current, busy: false, pending: refused ? null : request, content: refused || accessOutcomeUnknown ? "" : current.content, digest: refused || accessOutcomeUnknown ? "" : current.digest, confirmed: refused || accessOutcomeUnknown ? false : current.confirmed,
         releaseNotice: refused ? "Acte refusé. Relisez le prix et ses sources avant une nouvelle décision." : "Résultat incertain. Reprenez le même acte avec les mêmes empreintes."}));
     }
   }
   return <div>
-    <button className="secondary-button" type="button" disabled={state.busy || !!state.pending} onClick={() => void read()}>
+    <button className="secondary-button" type="button" disabled={state.busy || !!pending} onClick={() => void read()}>
       {state.busy ? "Relecture du prix…" : "Relire le prix destiné à l’acheteur"}
     </button>
     {state.error && <p role="alert">Prix commercial indisponible. Relisez la version et ses manques.</p>}
@@ -84,16 +92,16 @@ export function BuyerPriceCommercialReview({api, ownerKey, caseId, reference}: {
       <pre className="review-draft-content">{state.digest}</pre>
       <pre className="review-draft-content">{state.content}</pre>
       <form className="workflow-form" onSubmit={event => {event.preventDefault(); void release();}}>
-        <fieldset disabled={state.busy || !!state.pending || state.recorded}>
+        <fieldset disabled={state.busy || !!pending || state.recorded}>
           <legend>Décision Patron sur le contenu commercial</legend>
           <label>Motif de la décision<textarea required maxLength={2000} value={state.justification} onChange={event => {const justification = event.target.value; setState(current => ({...current, justification}));}}/></label>
           <label><input type="checkbox" checked={state.confirmed} onChange={event => {const confirmed = event.target.checked; setState(current => ({...current, confirmed}));}}/>Je confirme la libération des octets commerciaux affichés pour cette version.</label>
         </fieldset>
-        <button className="primary-button" type="submit" disabled={state.busy || !!state.pending || state.recorded || !state.confirmed || !state.justification.trim()}>Enregistrer l’acte du Patron</button>
+        <button className="primary-button" type="submit" disabled={state.busy || !!pending || state.recorded || !state.confirmed || !state.justification.trim()}>Enregistrer l’acte du Patron</button>
       </form>
 
     </div>}
-    {state.pending && <button className="secondary-button" type="button" disabled={state.busy} onClick={() => void release()}>Réessayer le même acte du Patron</button>}
+    {pending && <button className="secondary-button" type="button" disabled={state.busy} onClick={() => void release()}>Réessayer le même acte du Patron</button>}
     {state.releaseNotice && <p role="status">{state.releaseNotice}</p>}
     <button className="secondary-button" type="button" disabled={state.busy} onClick={() => void history()}>Relire les actes enregistrés</button>
     {state.acts && <div aria-label="Actes Patron enregistrés" role="region">{state.acts.items.length === 0 ? <p>Aucun acte enregistré pour cette version.</p> : state.acts.items.map(act => <article className="response-plan-row" key={act.release_id}><strong>Acte enregistré · {act.created_at}</strong><p>{act.justification}</p><details><summary>Contexte et empreintes de l’acte</summary><pre className="review-draft-content">{JSON.stringify(act, null, 2)}</pre></details></article>)}</div>}

@@ -5,7 +5,7 @@ import {BuyerPriceCommercialReview} from "./BuyerPriceCommercialReview";
 import {BuyerPriceDraftDownload} from "./BuyerPriceDraftDownload";
 import {useOwnedState} from "../../shared/useOwnedState";
 import {BuyerPricePreviewContent, BuyerPricePreviewPanel, isPrivateBuyerPricePreview} from "./BuyerPricePreviewPanel";
-import type {BuyerPriceDraftCatalog, BuyerPriceDraftReference, BuyerPriceDraftVersion, BuyerPricePreview, BuyerPricePreviewInput, SaveBuyerPriceDraftInput} from "./buyerPriceTypes";
+import type {BuyerPriceReleaseIntents, BuyerPriceDraftCatalog, BuyerPriceDraftReference, BuyerPriceDraftVersion, BuyerPricePreview, BuyerPricePreviewInput, SaveBuyerPriceDraftInput} from "./buyerPriceTypes";
 
 type Api = Pick<ApiClient, "recordBuyerPriceRelease" | "listBuyerPriceReleases" | "readBuyerPriceCommercialReview" | "downloadBuyerPriceDraft" | "listBuyerPriceDrafts" | "getBuyerPriceDraftVersion" | "saveBuyerPriceDraft" | "previewBuyerPrice">;
 type Pending = {request: SaveBuyerPriceDraftInput; reportId: string; received: boolean};
@@ -28,7 +28,7 @@ function validVersion(view: BuyerPriceDraftVersion, caseId: string, documentId: 
     && Array.isArray(preview.lines) && preview.lines.length > 0 && preview.lines.length <= 50;
 }
 
-export function BuyerPriceDraftsPanel({api, caseId, ownerKey, report}: {api: Api; caseId: string; ownerKey: string; report: PublishedFinancialReport | null}) {
+export function BuyerPriceDraftsPanel({api, caseId, ownerKey, report, releaseIntents}: {api: Api; caseId: string; ownerKey: string; report: PublishedFinancialReport | null; releaseIntents: BuyerPriceReleaseIntents}) {
   const scope = JSON.stringify([ownerKey, caseId]);
   const [state, setState, owns] = useOwnedState(scope, {
     catalog: null as BuyerPriceDraftCatalog | null, selection: "", view: null as BuyerPriceDraftVersion | null,
@@ -142,7 +142,7 @@ export function BuyerPriceDraftsPanel({api, caseId, ownerKey, report}: {api: Api
         {state.view.preview ? <BuyerPricePreviewContent preview={state.view.preview}/> : <p>Contenu non vérifiable : UNKNOWN. Aucun contenu présenté comme courant.</p>}
         {state.view.preview && <BuyerPriceDraftDownload api={api} ownerKey={ownerKey} caseId={caseId} reference={state.view.reference}/>}
         {state.view.source_state === "EXACT_PUBLISHED" && state.view.preview?.lines.every(line => line.missing.length === 0)
-          ? <BuyerPriceCommercialReview api={api} ownerKey={ownerKey} caseId={caseId} reference={state.view.reference}/>
+          ? <BuyerPriceCommercialReview api={api} intents={releaseIntents} ownerKey={ownerKey} caseId={caseId} reference={state.view.reference}/>
           : <p>Complétez les données de prix et relisez leur source avant la revue commerciale.</p>}
         <p>Les versions précédentes restent dans l’historique. Un nouvel enregistrement crée une version privée supplémentaire du brouillon ouvert.</p>
       </div>}
