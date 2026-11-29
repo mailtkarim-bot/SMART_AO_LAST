@@ -13,9 +13,13 @@ _FORMAT = re.compile(
     r"(?:le memoire technique|le cadre de reponse technique) "
     r"doit etre remis au format (pdf|docx|xlsx|png)"
 )
+_PRICE_FORMAT = re.compile(
+    r"(?:le fichier de prix|le prix commercial) doit etre remis au format (pdf|docx|xlsx|png|json)"
+)
 _KBIS = re.compile(r"(?:le kbis|l'extrait kbis) doit etre fourni au format (pdf|docx|png)")
 _MIME = {
     "PDF": "application/pdf",
+    "JSON": "application/json",
     "XLSX": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "DOCX": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "PNG": "image/png",
@@ -72,7 +76,8 @@ def compare_buyer_files(*, files, requirements, dce_version_id, source_state):
             text = text[len("format de fichier : ") :]
         # A complete name-only instruction does not impose a MIME format via its extension.
         if re.fullmatch(
-            r"(?:le memoire technique|le kbis) doit etre nomme "
+            r"(?:le memoire technique|le kbis|le fichier de prix|le prix commercial) "
+            r"doit etre nomme "
             r'(?:«[^«»\r\n]{1,255}»|"[^"\r\n]{1,255}")\.?',
             text,
         ):
@@ -92,12 +97,14 @@ def compare_buyer_files(*, files, requirements, dce_version_id, source_state):
                 text = text[len("format de fichier : ") :]
             technical = _FORMAT.fullmatch(text)
             kbis = _KBIS.fullmatch(text)
-            selected = technical if technical is not None else kbis
+            price = _PRICE_FORMAT.fullmatch(text)
+            selected = technical or kbis or price
             generic = re.fullmatch(r"le format (pdf|docx|png) est obligatoire", text)
             if selected is not None:
-                scope = "TECHNICAL_RESPONSE" if technical else "KBIS"
+                scope = "TECHNICAL_RESPONSE" if technical else "KBIS" if kbis else "BUYER_PRICE"
                 requested = selected.group(1).upper()
-                target = [f for f in files if f.document_kind == scope]
+                kind = "RELEASED_BUYER_PRICE" if scope == "BUYER_PRICE" else scope
+                target = [f for f in files if f.document_kind == kind]
                 reason = _source_issue(row, dce_version_id, source_state)
                 if reason is None:
                     if not target and any(f.document_kind == "UNKNOWN" for f in files):
@@ -132,6 +139,8 @@ def compare_buyer_files(*, files, requirements, dce_version_id, source_state):
             # An unparsed current instruction on the same subject prevents a reassuring match.
             if re.search(r"\bmemoire technique\b", text):
                 uncertain_scopes.add("TECHNICAL_RESPONSE")
+            if re.search(r"\b(?:fichier de prix|prix commercial)\b", text):
+                uncertain_scopes.add("BUYER_PRICE")
             if re.search(r"\bkbis\b", text):
                 uncertain_scopes.add("KBIS")
             if re.search(r"\bzip\b|archive|individuell", text):

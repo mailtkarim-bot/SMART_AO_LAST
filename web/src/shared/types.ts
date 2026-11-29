@@ -2324,8 +2324,8 @@ export type SubmissionFinalControl = {
   format_comparisons?: Array<{
     requirement_id: string; source_excerpt: string | null; source_locator: string;
     source_anchor: Record<string,unknown> | null; confirmation: string;
-    scope: 'TECHNICAL_RESPONSE' | 'KBIS' | 'DELIVERY' | 'UNSPECIFIED';
-    requested: 'PDF' | 'DOCX' | 'PNG' | 'ZIP' | 'NO_ZIP' | 'INDIVIDUAL_FILES' | 'UNKNOWN';
+    scope: 'TECHNICAL_RESPONSE' | 'KBIS' | 'BUYER_PRICE' | 'DELIVERY' | 'UNSPECIFIED';
+    requested: 'PDF' | 'DOCX' | 'XLSX' | 'PNG' | 'JSON' | 'ZIP' | 'NO_ZIP' | 'INDIVIDUAL_FILES' | 'UNKNOWN';
     files: SubmissionFinalControl['files'];
     state: 'OBSERVED_MATCH' | 'OBSERVED_MISMATCH' | 'UNKNOWN'; reason_code: string;
     applicability: 'UNKNOWN'; conformity: 'UNKNOWN';

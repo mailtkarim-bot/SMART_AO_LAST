@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 29 novembre 2026, après qualification logicielle du prix versionné et correction de la reprise de libération incertaine ; recette réelle toujours distincte.
+**Révisé le :** 29 novembre 2026, après raccordement prix/ZIP/reconstruction qualifié et contrôle sourcé du format du prix ; cadre DPGF natif identifié comme prochain manque à coder.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-04 — raccorder le prix libéré au pli exact et vérifier sa reconstruction après remplacement de sources, avec formats acheteur et manques visibles.
+**Prochaine étape unique :** R1-04 — produire et relire la pièce de prix dans le cadre DPGF acheteur natif, puis l’intégrer au pli exact sans accord hérité.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -57,6 +57,21 @@ L’Owner demande de distinguer les blocages et de poursuivre le premier chantie
 **Cadrage avant correction — AS-IS :** le prix commercial possède aperçu privé sourcé, versions, octets/SHA commerciaux relus, refus des manques, acte Patron et contrôle de source courante. Douze tests applicatifs initiaux verts. Défaut reproduit : l’acte incertain est conservé uniquement dans l’état du panneau ; sa fermeture perd l’intention. Trois régressions rouges après démontage/remontage, isolement de portée et refus repris.
 
 **Risques :** double acte après réponse perdue, confirmation reprise sur autre version/tenant/session, perte des empreintes ou motif réinventé. **Insertion :** mémoire app de même type que les autres intentions, BuyerPriceDraftsPanel et BuyerPriceCommercialReview ; aucun changement API/schema/porte ni données réelles à fabriquer. **Plan minimal :** intention exacte mémorisée avant requête, reprise à la même portée seulement, retrait après reçu exact ou refus définitif ; pas de stockage navigateur persistant ou texte commercial conservé. **Preuves :** tests UI nominal/incertain/refus/portée, chaîne PostgreSQL/API existante complète, contrôle des manques/sources et revue indépendante du prix sans accord CRT. Une reprise d’intention n’est pas une nouvelle approbation. Aucun acte libérant un prix réel n’est autorisé par l’approbation du CRTv2.
+
+## R1-04 — prix exact raccordé, format natif restant à coder
+
+**Résultat livré :** contrôle des consignes explicites « fichier de prix »/« prix commercial », ciblant uniquement RELEASED_BUYER_PRICE. Format JSON observé, demande XLSX en écart ; prix absent signalé, prix obsolète non promu. Ambiguïtés/consignes non confirmées/contradictions restent UNKNOWN. Ni DPGF ni BPU assimilés au JSON, aucun « Excel » complété en XLSX. Types frontend alignés sur XLSX/JSON et libellé prix ajouté au contrôle existant, sans modification des portes.
+
+- [x] Qualifier prix libéré → manifeste/ZIP exact, source remplacée refusée et nouveau paquet sans P5 hérité.
+- [x] Coder et tester le rapprochement de format du prix, avec source/ancre/SHA et refus d’inférence.
+- [x] Vérifier92tests backend,955frontend verts/4ignorés, types/lint/build/mypy ciblé/diffcheck ; Semgrep1.185/99règles/4fichiers/0finding/0erreur. Runtime local comparé au code ; aucun prix ni pli du pilote créé.
+- [ ] Produire la pièce de prix native du cadre acheteur et ses propres octets/relecture/libération, puis l’intégrer au pli exact. **Manque logiciel confirmé :** le producteur actuel n’exporte que buyer-price.json ; le pilote exige une DPGF Excel et dispose déjà du cadre lot06 (dix formules), sans modification de l’original. Ce n’est pas un justificatif entreprise à demander ni un report Owner.
+
+**Curseur : R1-04 → R1-04.** La chaîne exacte à prix JSON est qualifiée dans les tests ; le livrable acheteur natif n’est pas livré et le prix réel reste absent. Ne pas passer à R1-05 en cachant ce manque de code dans les données du dossier. Preuves : `R1_04_PRIX_PLI_FORMATS_REPRISE_2026-11-29.md` et preuve privée r104-native-price-template-gap.json. Aucun acte réel, conformité ou GO présumé.
+
+**Cadrage avant correction — AS-IS :** prix libéré déjà lié au manifeste/ZIP exact ; anciens prix/exports refusés après remplacement, nouveau paquet sans P5 repris. Le contrôle de formats ne compare que mémoire/KBIS/conditionnement : le prix est présent dans les fichiers mais sa consigne explicite reste UNKNOWN. Le type frontend omet aussi XLSX déjà accepté par le backend.
+
+**Résultat visé :** sur le pli exact, comparer une consigne littérale sourcée du « fichier de prix »/« prix commercial » à ses seuls octets libérés ; montrer JSON/XLSX différent ou concordance observée, sans assimiler le JSON à une DPGF, compléter « Excel » en XLSX ou attribuer conformité/P5. **Risques :** ancien prix considéré courant, rapprochement d’un autre document financier, ambiguïté/contradiction arbitrée automatiquement, type frontend incomplet. **Insertion minimale :** comparateur de formats existant, contrat de sortie, types/label UI et tests ; aucune migration ou modification des portes. **Preuves :** tests rouges9backend/2UI, prix absent/obsolète, sources/lot non confirmés, ambiguïtés/contradictions/nom de fichier ; puis chaîne exacte manifeste/ZIP/reconstruction et suite pertinente. Sources d’entreprise et approbations CRT restent distinctes de P5.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 

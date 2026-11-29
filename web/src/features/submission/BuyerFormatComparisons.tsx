@@ -19,7 +19,7 @@ const reasons: Record<string,string> = {
   UNRESOLVED_SCOPED_SOURCE:'Une autre consigne courante sur cette portée reste ambiguë : rapprochement UNKNOWN.',
   CONFLICTING_SOURCE_REQUIREMENTS:'Consignes distinctes : priorité ou cumul non établis.',
 };
-const targets:Record<string,string>={TECHNICAL_RESPONSE:'Mémoire technique',KBIS:'KBIS',DELIVERY:'Conditionnement',UNSPECIFIED:'Pièce non établie'};
+const targets:Record<string,string>={TECHNICAL_RESPONSE:'Mémoire technique',KBIS:'KBIS',BUYER_PRICE:'Prix commercial libéré',DELIVERY:'Conditionnement',UNSPECIFIED:'Pièce non établie'};
 const wanted:Record<string,string>={ZIP:'Archive ZIP',NO_ZIP:'ZIP interdit',INDIVIDUAL_FILES:'Fichiers individuels',UNKNOWN:'UNKNOWN'};
 const states:Record<string,string>={OBSERVED_MATCH:'Concordance observée',OBSERVED_MISMATCH:'Écart observé',UNKNOWN:'Rapprochement UNKNOWN'};
 

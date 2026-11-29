@@ -14,6 +14,8 @@ def report_for(
     source_state="CURRENT",
     patch=None,
     technical_byte_size=None,
+    price=False,
+    price_current=True,
 ):
     technical_id, evidence_id, version = uuid4(), uuid4(), uuid4()
     annexes: list[dict[str, object]] = []
@@ -26,6 +28,17 @@ def report_for(
     if technical in {"DOCX", "XLSX"}:
         entry["content_format"] = technical
     entries = [entry]
+    if price:
+        entries.append(
+            dict(
+                kind="RELEASED_BUYER_PRICE",
+                document_id=str(uuid4()),
+                sha256="f" * 64,
+                archive_path="buyer-price.json",
+                media_type="application/json",
+                byte_size=52,
+            )
+        )
     if kbis:
         annex = dict(
             document_id=str(evidence_id),
@@ -79,7 +92,11 @@ def report_for(
         selected_response=SimpleNamespace(content_sha256="a" * 64),
     )
     return build_final_control(
-        package=package, coverage=coverage, source_state=source_state, authorization=None
+        package=package,
+        coverage=coverage,
+        source_state=source_state,
+        authorization=None,
+        price_current=price_current,
     )
 
 
@@ -219,3 +236,88 @@ def test_generic_excel_does_not_invent_a_precise_workbook_format():
         ["Le cadre de réponse technique doit être remis au format Excel."], technical="XLSX"
     )
     assert report.format_comparisons[0].state == "UNKNOWN"
+
+
+@pytest.mark.parametrize(
+    "wanted,state", [("JSON", "OBSERVED_MATCH"), ("XLSX", "OBSERVED_MISMATCH")]
+)
+def test_explicit_price_format_compares_only_the_exact_released_price(wanted, state):
+    report = report_for([f"Le fichier de prix doit être remis au format {wanted}."], price=True)
+    row = report.format_comparisons[0]
+    assert row.scope == "BUYER_PRICE" and row.requested == wanted and row.state == state
+    assert [(f.document_kind, f.archive_path, f.sha256) for f in row.files] == [
+        ("RELEASED_BUYER_PRICE", "buyer-price.json", "f" * 64)
+    ]
+    assert row.source_anchor["source_sha256"] == "d" * 64
+    assert row.applicability == row.conformity == report.conformity == "UNKNOWN"
+    assert report.p5_authorization_status == "NOT_RECORDED"
+
+
+def test_missing_and_replaced_price_are_not_reported_as_matching():
+    quote = "Le prix commercial doit être remis au format JSON."
+    missing = report_for([quote]).format_comparisons[0]
+    assert missing.scope == "BUYER_PRICE" and missing.state == "OBSERVED_MISMATCH"
+    assert missing.reason_code == "TARGET_FILE_MISSING" and not missing.files
+    stale = report_for([quote], price=True, price_current=False).format_comparisons[0]
+    assert stale.state == "UNKNOWN" and stale.reason_code == "OBSERVED_FILE_UNKNOWN"
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"confirmation": "PENDING_HUMAN_CONFIRMATION"},
+        {"source_anchor": None},
+        {"lot_candidates": [6]},
+        {"source_state": "UNKNOWN"},
+    ],
+)
+def test_price_format_requires_the_same_source_and_human_scope_guards(patch):
+    row = report_for(
+        ["Le fichier de prix doit être remis au format JSON."], price=True, patch=patch
+    ).format_comparisons[0]
+    assert row.scope == "BUYER_PRICE" and row.state == "UNKNOWN"
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "Le fichier de prix doit être remis au format Excel.",
+        "Le fichier de prix doit être remis au format JSON ou XLSX.",
+        "Le fichier de prix ne doit pas être remis au format JSON.",
+        "Si le marché est attribué, le prix commercial doit être remis au format JSON.",
+        "Le fichier de prix doit être remis au format JSON…",
+        "La DPGF doit être remise au format XLSX.",
+    ],
+)
+def test_ambiguous_price_or_another_financial_document_is_not_inferred(quote):
+    rows = report_for([quote], price=True).format_comparisons
+    assert rows and all(r.state == "UNKNOWN" for r in rows)
+
+
+def test_unresolved_price_instruction_prevents_a_reassuring_match():
+    rows = report_for(
+        [
+            "Le fichier de prix doit être remis au format JSON.",
+            "Le fichier de prix doit être remis au format Excel.",
+        ],
+        price=True,
+    ).format_comparisons
+    assert all(r.state == "UNKNOWN" for r in rows)
+
+
+def test_conflicting_price_formats_are_not_arbitrated():
+    rows = report_for(
+        [
+            "Le fichier de prix doit être remis au format JSON.",
+            "Le prix commercial doit être remis au format XLSX.",
+        ],
+        price=True,
+    ).format_comparisons
+    assert all(
+        r.state == "UNKNOWN" and r.reason_code == "CONFLICTING_SOURCE_REQUIREMENTS" for r in rows
+    )
+
+
+def test_price_full_filename_does_not_impose_its_extension_as_format():
+    report = report_for(["Le fichier de prix doit être nommé «Prix.xlsx»."], price=True)
+    assert not report.format_comparisons

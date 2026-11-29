@@ -47,6 +47,12 @@ Après une réponse perdue, ne pas confirmer un nouvel acte. Vous pouvez quitter
 
 Si le nouvel essai est refusé par l’accès/MFA alors que le premier résultat reste inconnu, les octets commerciaux sont masqués et l’intention est conservée. Renouveler l’accès puis reprendre la même intention ; le refus d’accès ne prouve pas l’échec du premier acte. Un refus métier définitif impose au contraire une nouvelle lecture. Après fermeture/rechargement complet de l’application, relire l’historique serveur des actes avant toute nouvelle décision : aucune persistance de l’intention dans le stockage navigateur n’est revendiquée. Ces étapes ne libèrent aucun prix réel sans décision humaine propre à ses octets.
 
+### Contrôler le format du prix dans le pli exact
+
+Dans le contrôle final, relire les sources et la rubrique « Formats demandés et pli exact ». Une consigne RC explicite visant le fichier de prix est comparée uniquement au prix libéré du manifeste : format différent, fichier absent ou source obsolète restent visibles. JSON peut concorder avec une demande JSON explicite, mais cela ne donne ni conformité ni P5. « Excel », les formulations ambiguës et les autres cadres financiers ne sont pas convertis ou assimilés automatiquement.
+
+Le fichier buyer-price.json ne remplace pas un cadre DPGF acheteur natif. Sur le pilote réel, cette production native reste à coder ; ne pas présenter le ZIP actuel comme une offre conforme. La présence d’un écart ou d’un UNKNOWN ne doit pas être masquée par une ancienne autorisation : après remplacement, relire les sources et reconstruire selon les actes exigés.
+
 ## Frontière de la démonstration actuelle
 
 Ce chemin est raccordé jusqu’à la préparation, au brouillon de travail sourcé avec manques sauvegardés et restaurés, au chiffrage privé publié, aux versions privées de prix et à leur reprise locale. Le nouveau paquet déterministe est vérifié par parsing Word, empreintes et classifieur natif ; son admission complète dans une nouvelle Affaire n’a pas été rejouée dans cette passe. Le passage natif V1/V2 antérieur utilisait des DOCX privés issus des mêmes textes et est distingué dans le relevé.
