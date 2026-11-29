@@ -71,6 +71,23 @@ function WorkingBuyerBody({api,store,ownerKey,caseId,packageId,patron=false}:Pro
    setMessage(definitive?'Essai refusé. Relire avant de terminer cet essai.':'Résultat inconnu : reprendre exactement la même commande.');
   }finally{if(alive.current)setBusy(false)}
  }
+ function resumePrevious(){
+  if(!reading||!template||!latest||busy||pending||fields.length)return;
+  const previous=latest.authoring;
+  if(template.state!=='INSPECTED'||template.reference.sha256!==previous.template.sha256||
+   !previous.fields.length||previous.fields.some(f=>!template.regions.some(r=>r.locator===f.locator&&r.xml_sha256===f.expected_xml_sha256))){
+   setMessage('Cadre acheteur modifié ou régions incompatibles : choisir les cellules et relire la rédaction manuellement.');return;
+  }
+  let replaced=0;
+  const copied=previous.fields.map(f=>{
+   const copy=structuredClone(f);
+   const source=reading.source_context.documents.find(d=>d.document_id===f.source_document_id&&d.sha256===f.source_sha256);
+   if(!source){copy.source_document_id='';copy.source_sha256='';copy.source_note='';replaced++;}
+   return copy;
+  });
+  setFields(copied);
+  setMessage(`Textes et manques repris dans le formulaire, sans enregistrement ni observation héritée. ${replaced} source(s) à choisir et repère(s) à relire avant sauvegarde.`);
+ }
  function create(){
   if(!reading||!template||!fields.length||pending)return;
   const input:WorkingBuyerWriteInput={command_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),package_id:packageId,
@@ -118,6 +135,7 @@ function WorkingBuyerBody({api,store,ownerKey,caseId,packageId,patron=false}:Pro
    {!patron&&<fieldset disabled={busy||!!pending}><legend>Proposer une nouvelle version de rédaction</legend>
     <p className="muted-copy">Les saisies non enregistrées ne sont pas une version sauvegardée.</p>
     <label>Cadre Excel acheteur<select value={templateId} onChange={e=>{setTemplateId(e.target.value);setFields([])}}><option value="">Choisir explicitement un cadre</option>{reading.templates.map(t=><option key={t.reference.document_id} value={t.reference.document_id} disabled={t.state!=='INSPECTED'}>{t.filename} · {t.state}</option>)}</select></label>
+    {template&&latest&&latest.authoring.fields.length>0&&<button type="button" className="secondary-button" disabled={busy||!!pending||fields.length>0} onClick={resumePrevious}>Reprendre les textes de la version précédente</button>}
     {template?.regions.map(region=>{const field=fields.find(f=>f.locator===region.locator);return <div key={region.locator}>
      <label><input type="checkbox" checked={!!field} onChange={e=>setFields(old=>e.target.checked?[...old,{locator:region.locator,expected_xml_sha256:region.xml_sha256,content:'',missing:'',source_note:'',source_document_id:'',source_sha256:''}]:old.filter(f=>f.locator!==region.locator))}/>{region.locator}</label>
      {field&&<div className="form-grid"><label>Texte proposé · {region.locator}<textarea maxLength={6000} value={field.content} onChange={e=>patch(region.locator,{content:e.target.value})}/></label>

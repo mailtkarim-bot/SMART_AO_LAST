@@ -6,6 +6,8 @@
 
 **Remise en ordre du21/11 :** le [plan unique](00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) commence désormais par les faits métier L01–L11 et le code réellement livré, puis les trois résultats R1 à terminer : offre, chantier/clôture et version locale reproductible. Le cahier technique conserve ses exigences et reçoit une clarification de lecture ; ses campagnes datées ne sont pas une autre file de travail.
 
+- [R1 — reprise de rédaction sans ressaisie,29/11](05_Qualification_locale/R1_REPRISE_REDACTION_SANS_RESSAISIE_2026-11-29.md) — fonction livrée et vérifiée ; données du dossier séparées des blocages logiciels. Le plan fixe R1-03 comme travail de développement, sans clore la recette réelle R1-02.
+
 - [R1-02 — CRTv2 et relecture distincte,28/11](05_Qualification_locale/R1_02_CRT_V2_RELECTURE_DISTINCTE_2026-11-28.md) — nouvelles lectures intégrées, même fichier préparateur/Patron, demande v2 distincte puis observation Owner propre enregistrée le29/11 ; manques et préparation BLOCKED conservés. Le plan seul porte le statut.
 
 - [R1-02 — recherche publique et lectures DOC natives,28/11](05_Qualification_locale/R1_02_RECHERCHE_SOURCES_PUBLIQUES_2026-11-28.md) — deux lectures auxiliaires enregistrées en REVIEW_REQUIRED, ancien CRT historique, nouvelle version requise ; trois fiches fabricant candidates sans adoption. Le plan seul porte le statut.

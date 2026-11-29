@@ -79,3 +79,75 @@ test('qualifies source causes and shows exact declared company gaps without any 
  expect(screen.getByRole('region',{name:'Informations entreprise déclarées manquantes'})).toHaveTextContent(field.missing);
  expect(data).toEqual(before);expect(write).not.toHaveBeenCalled();
 });
+
+function previousWriting(data:WorkingBuyerReading){
+ const field={locator:'CRT!D6',expected_xml_sha256:'d'.repeat(64),content:'Méthode déjà rédigée',missing:'Équipe réelle manquante',source_note:'CCTP page 4',source_document_id:'unread-0',source_sha256:'c'.repeat(64)};
+ data.history=[{command_id:'old-note',draft_id:'draft',version:2,revision:3,state:'REVIEWED_WITH_NOTES',content_sha256:'f'.repeat(64),context_state:'STALE',review_note:'Observation ancienne',content:'Ancien texte',source_context_sha256:'e'.repeat(64),source_context:data.source_context,authoring:{template,fields:[field]}}];
+ return field;
+}
+test('resumes prior wording explicitly into current context without inheriting a human act',async()=>{
+ const data=reading();const field=previousWriting(data);const before=structuredClone(data);const write=vi.fn().mockResolvedValue({});
+ const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(data),writeWorkingBuyerResponse:write} as unknown as ApiClient;
+ render(<WorkingBuyerPanel api={api} store={new BuyerDocxIntentStore()} ownerKey="owner" caseId="case" packageId="pkg"/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));await screen.findByText(/Sources remplacées/);
+ fireEvent.change(screen.getByLabelText('Cadre Excel acheteur'),{target:{value:'doc'}});
+ fireEvent.click(screen.getByRole('button',{name:'Reprendre les textes de la version précédente'}));
+ expect(screen.getByLabelText('Texte proposé · CRT!D6')).toHaveValue(field.content);
+ expect(screen.getByLabelText('Manques · CRT!D6')).toHaveValue(field.missing);
+ expect(screen.getByLabelText('Page ou repère déclaré · CRT!D6')).toHaveValue(field.source_note);
+ expect(write).not.toHaveBeenCalled();expect(data).toEqual(before);
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer le brouillon Excel non libérable'}));
+ await waitFor(()=>expect(write).toHaveBeenCalledTimes(1));
+ const [_pkg,operation,input]=write.mock.calls[0];expect(operation).toBe('CREATE');expect(input.expected_source_context_sha256).toBe(data.source_context_sha256);
+ expect(input.fields).toEqual([field]);expect(input).not.toHaveProperty('review_note');expect(input).not.toHaveProperty('expected_revision');
+});
+test('clears a replaced source and its locator while retaining the proposed wording',async()=>{
+ const data=reading();const old=previousWriting(data);data.source_context.documents[1].sha256='9'.repeat(64);
+ const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(data),writeWorkingBuyerResponse:vi.fn()} as unknown as ApiClient;
+ render(<WorkingBuyerPanel api={api} store={new BuyerDocxIntentStore()} ownerKey="owner" caseId="case" packageId="pkg"/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));await screen.findByText(/Sources remplacées/);
+ fireEvent.change(screen.getByLabelText('Cadre Excel acheteur'),{target:{value:'doc'}});
+ fireEvent.click(screen.getByRole('button',{name:'Reprendre les textes de la version précédente'}));
+ expect(screen.getByLabelText('Texte proposé · CRT!D6')).toHaveValue(old.content);
+ expect(screen.getByLabelText('Pièce source déclarée · CRT!D6')).toHaveValue('');
+ expect(screen.getByLabelText('Page ou repère déclaré · CRT!D6')).toHaveValue('');
+ expect(screen.getByRole('button',{name:'Enregistrer le brouillon Excel non libérable'})).toBeDisabled();
+ expect(api.writeWorkingBuyerResponse).not.toHaveBeenCalled();
+});
+test('refuses to copy wording into a changed buyer frame',async()=>{
+ const data=reading();previousWriting(data);data.templates[0].reference={...template,sha256:'9'.repeat(64)};
+ const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(data),writeWorkingBuyerResponse:vi.fn()} as unknown as ApiClient;
+ render(<WorkingBuyerPanel api={api} store={new BuyerDocxIntentStore()} ownerKey="owner" caseId="case" packageId="pkg"/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));await screen.findByText(/Sources remplacées/);
+ fireEvent.change(screen.getByLabelText('Cadre Excel acheteur'),{target:{value:'doc'}});
+ fireEvent.click(screen.getByRole('button',{name:'Reprendre les textes de la version précédente'}));
+ expect(screen.getByRole('status')).toHaveTextContent('Cadre acheteur modifié');
+ expect(screen.queryByLabelText('Texte proposé · CRT!D6')).not.toBeInTheDocument();
+ expect(api.writeWorkingBuyerResponse).not.toHaveBeenCalled();
+});
+
+test('does not overwrite current edits or resume while an outcome remains uncertain',async()=>{
+ const data=reading();previousWriting(data);const store=new BuyerDocxIntentStore();
+ const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(data),writeWorkingBuyerResponse:vi.fn().mockRejectedValue(Error('lost'))} as unknown as ApiClient;
+ render(<WorkingBuyerPanel api={api} store={store} ownerKey="owner" caseId="case" packageId="pkg"/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));await screen.findByText(/Sources remplacées/);
+ fireEvent.change(screen.getByLabelText('Cadre Excel acheteur'),{target:{value:'doc'}});
+ fireEvent.click(screen.getByRole('button',{name:'Reprendre les textes de la version précédente'}));
+ fireEvent.change(screen.getByLabelText('Texte proposé · CRT!D6'),{target:{value:'Modification utilisateur'}});
+ expect(screen.getByRole('button',{name:'Reprendre les textes de la version précédente'})).toBeDisabled();
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer le brouillon Excel non libérable'}));await screen.findByText(/Résultat inconnu/);
+ expect(screen.getByRole('button',{name:'Reprendre les textes de la version précédente'})).toBeDisabled();
+ expect(screen.getByLabelText('Texte proposé · CRT!D6')).toHaveValue('Modification utilisateur');
+ expect(api.writeWorkingBuyerResponse).toHaveBeenCalledTimes(1);
+});
+test('refuses a changed cell fingerprint even when the frame reference is unchanged',async()=>{
+ const data=reading();previousWriting(data);data.templates[0].regions[0].xml_sha256='9'.repeat(64);
+ const api={readWorkingBuyerResponses:vi.fn().mockResolvedValue(data),writeWorkingBuyerResponse:vi.fn()} as unknown as ApiClient;
+ render(<WorkingBuyerPanel api={api} store={new BuyerDocxIntentStore()} ownerKey="owner" caseId="case" packageId="pkg"/>);
+ fireEvent.click(screen.getByRole('button',{name:'Lire les brouillons Excel de travail'}));await screen.findByText(/Sources remplacées/);
+ fireEvent.change(screen.getByLabelText('Cadre Excel acheteur'),{target:{value:'doc'}});
+ fireEvent.click(screen.getByRole('button',{name:'Reprendre les textes de la version précédente'}));
+ expect(screen.getByRole('status')).toHaveTextContent('régions incompatibles');
+ expect(screen.queryByLabelText('Texte proposé · CRT!D6')).not.toBeInTheDocument();
+ expect(api.writeWorkingBuyerResponse).not.toHaveBeenCalled();
+});

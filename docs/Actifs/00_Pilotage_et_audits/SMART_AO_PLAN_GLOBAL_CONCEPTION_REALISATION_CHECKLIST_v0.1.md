@@ -1,22 +1,22 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 29 novembre 2026, après enregistrement de l’observation Owner propre au CRT réel v2 ; preuves entreprise et sources restantes toujours manquantes.
+**Révisé le :** 29 novembre 2026, après distinction logiciel/dossier et livraison de la reprise de rédaction sans ressaisie ; développement suivant : prix commercial versionné.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-02 — intégrer les preuves réelles de l’entreprise candidate et qualifier les sources restantes avant toute revue formelle.
+**Prochaine étape unique :** R1-03 — qualifier et compléter le parcours du prix commercial versionné, avec sources, manques et libération humaine distincte, sans attendre les justificatifs entreprise du dossier réel.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif : R1-02 sur corpus réel, sur 6 étapes de R1.** Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif de développement : R1-03, sur 6 étapes de R1.** R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
 | R1-01 | VALIDÉ LOCAL — RÉDACTION NON LIBÉRABLE | Rédiger le CRT acheteur réel, avec références et manques compréhensibles | Cinq rubriques sauvegardées, fichier exact et texte retrouvés côté Patron, demande de relecture de rédaction enregistrée ; aucune source inconnue promue. La revue formelle C10 reste distincte |
-| R1-02 | ▶ EN COURS — RÉEL | Traiter la relecture humaine puis préparer la revue formelle et son snapshot exact | Observations et sources qualifiées sans accord hérité ; snapshot/transmission formels seulement après leurs prérequis, avec actes et reçus exacts |
-| R1-03 | À SUIVRE | Relire et libérer le prix commercial versionné | Données de prix réelles fournies ou hypothèses déclarées, octets relus, acte humain distinct et retrouvé |
+| R1-02 | EN ATTENTE DOSSIER — NON CLOS | Traiter la relecture humaine puis préparer la revue formelle et son snapshot exact | Observations et sources qualifiées sans accord hérité ; snapshot/transmission formels seulement après leurs prérequis, avec actes et reçus exacts |
+| R1-03 | ▶ EN COURS — LOGICIEL | Relire et libérer le prix commercial versionné | Données de prix réelles fournies ou hypothèses déclarées, octets relus, acte humain distinct et retrouvé |
 | R1-04 | À SUIVRE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
 | R1-05 | À SUIVRE | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
 | R1-06 | À SUIVRE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
@@ -30,6 +30,23 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 **Preuve de création du CRTv2,28/11 :** les nouvelles lectures AE/attestation sont intégrées aux cinq rubriques du CRT réel. Création préparateur par interface :v2/r1 DRAFT, puis demande distincte v2/r2 REVIEW_REQUESTED. Même texte/SHA relus préparateur et Patron ; champ humain v2 vide et bouton d’enregistrement désactivé. V1/r3/note exacte conservés en historique STALE, sans transfert. Classeur26 089octets ; seules D6/D15/D18/D21/D25 modifiées, autres cellules/styles/fusions préservés et original inchangé. Préparation BLOCKED ;33pièces/7sans lecture complète prouvée ; zéro revue formelle/snapshot/transmission. Code produit et schéma inchangés ; aucun nouvel adaptateur. Curseur R1-02 → R1-02. Acte Owner restant : observations propres à cette v2, non déduites du « continue » ou de la note v1. Preuves dans `R1_02_CRT_V2_RELECTURE_DISTINCTE_2026-11-28.md` ; classeur et lecture exacte privés hors Git.
 
 **Dernier résultat natif,29/11 — observation v2 enregistrée :** l’Owner a explicitement répondu « j'approuve. continue » au CRTv2 exact. Formulation entière enregistrée via le formulaire Patron après MFA et contrôle du même SHA :v2/r3 REVIEWED_WITH_NOTES. Un seul acte v2, note v1 séparée, texte/classeur inchangés.33pièces/7sans lecture complète prouvée, préparation BLOCKED, zéro revue formelle/snapshot/transmission. Deux couvertures RC/CCAP visualisées seulement, sans statut promu ; PDF protégés intacts. **L’acte Owner de rédaction v2 est levé : ne plus le redemander.** Le point restant est documentaire/métier : identité entreprise candidate non fournie (nom/SIREN demandé pour cibler la recherche), justificatifs réels et sources à qualifier ; ni DCE ni fiches fabricant ne prouvent les capacités entreprise. Code produit/schema inchangés ; contrôles UI/histoire/octets positifs. Curseur R1-02 → R1-02, pas de conformité ni porte déduite.
+
+## Recentrage logiciel du29/11 — ne plus confondre données et code
+
+L’Owner demande de distinguer les blocages et de poursuivre le premier chantier réalisable. Les données absentes ne suspendent plus la file de développement ; elles restent visibles dans le dossier réel. L’identité entreprise ne sera pas redemandée comme préalable à ce chantier.
+
+| Constat vérifié | Nature | Traitement |
+|---|---|---|
+| Identité, équipes, CV/habilitations, produits retenus et moyens entreprise absents | Donnée du dossier | UNKNOWN/manques visibles ; aucune identité ou capacité inventée |
+| PDF protégés et lectures partielles | Source/preuve | Protections et REVIEW_REQUIRED conservés ; pas une panne du logiciel |
+| Observation CRTv2 déjà enregistrée | Acte reçu | Ne plus demander cet acte ; ne pas le transférer à une autre version |
+| Formulaire vide après remplacement de sources, ressaisie des cinq rubriques pour v2 | Fonction manquante du logiciel | LIVRÉ LOCAL : reprise explicite des textes/manques dans le cadre courant inchangé, sans écriture automatique |
+
+**Résultat livré — reprise sans ressaisie :** bouton natif après choix explicite du cadre. Les textes et manques sont copiés sans observation, revue ou écriture ; les sources absentes/remplacées et leurs repères sont vidés ; cadre/régions différents refusés ; saisie en cours et intention incertaine protégées. Preuve native : cinq rubriques v2 reprises dans le formulaire, contenu identique, bureau/mobile ; aucune v3 créée, v2/r3 et deux notes historiques inchangés. Tests : trois régressions rouges, puis947verts/4ignorés sur109fichiers avec deux workers ; build/types/lint verts, Semgrep1.185/22règles/1fichier/0finding. Une exécution générale perturbée avait signalé des délais dépassés ; la relance bornée est la preuve complète retenue. Voir `R1_REPRISE_REDACTION_SANS_RESSAISIE_2026-11-29.md`.
+
+**Ordre de travail après livraison :** développement R1-02 → R1-03, recette réelle R1-02 toujours ouverte. Les manques du dossier sont conservés, sans nouvelle demande automatique d’approbation. Le prochain résultat logiciel sera la préparation, la relecture et la libération humaine d’un prix versionné, avec montants inconnus/refus explicites ; ensuite R1-04 pli exact, R1-05 chantier/clôture, R1-06 livraison locale reproductible. Une fonction existante est vérifiée et corrigée si nécessaire, pas recodée par principe. Aucun pourcentage global ou date de production n’est inventé.
+
+**Cadrage conservé du chantier désormais livré — AS-IS :** le registre versionné et le serveur savent créer une nouvelle version avec le contexte courant et sans accord hérité ; l’interface ne sait pas reprendre la saisie passée. **Risques :** ancienne source réattribuée, cadre différent, note humaine copiée, écriture involontaire ou écrasement d’une intention incertaine. **Insertion :** WorkingBuyerPanel et ses tests ; aucun changement API/schema/gate. **Plan minimal :** action explicite après choix du cadre ; copie texte/manques seulement si cadre exact et régions compatibles ; sources et repères réinitialisés quand ID/SHA absents du contexte courant ; enregistrement/relecture restent des actes séparés. **Tests :** copie sans écriture, CREATE sur contexte courant sans note, source remplacée effacée et sauvegarde bloquée, cadre modifié refusé, intention incertaine protégée, isolement par rôle/périmètre. Tests rouges avant implémentation. OpenDesign Local/CYTD existant consulté ; aucun nouveau prototype ou palette.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
