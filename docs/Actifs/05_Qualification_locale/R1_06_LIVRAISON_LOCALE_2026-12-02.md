@@ -7,7 +7,8 @@ Une personne doit retrouver une version locale, ses sources et ses trois rôles,
 - [x] Inspection du lanceur, des volumes, des contrats de reprise et du guide existants : lancement local disponible, sauvegarde locale complète/exercice de restauration absents.
 - [x] Fournir sauvegarde cohérente et restauration isolée sans écrasement de l'installation courante.
 - [x] Qualifier un démarrage neuf distinct, ses volumes/ports et la connexion Patron jusqu’au MFA.
-- [ ] Achever l’enrôlement humain MFA puis reprendre les trois rôles dans l’interface.
+- [x] Activer le MFA technique de recette sur demande explicite de l’utilisateur, sans export du secret ; confirmer le contexte et accéder au cockpit Patron.
+- [ ] Reprendre les trois rôles dans l’interface et qualifier leur reprise après expiration de session.
 - [ ] Consolider le jeu de référence, le scénario à manques et la recette navigateur complète ; corriger ses blocages.
 - [ ] Figer la version de recette et présenter les limites/acceptation locale. Aucun GO public.
 
@@ -40,3 +41,8 @@ Démarrage neuf `r106` sur127.0.0.1:5175/PostgreSQL55450 : migrations et bootstr
 Ressources : environ1,5Gio disponibles avant le deuxième démarrage. Les scanners réels ont donc été qualifiés successivement : arrêt temporaire du scanner d'origine, démarrage neuf réussi, puis arrêt de celui de r106 et rétablissement du scanner d'origine. Les deux volumes de signatures restent conservés. L'instance r106 reste accessible pour la connexion, mais sa nouvelle admission DCE n'est pas prête tant que son scanner est arrêté ; aucune capacité de concurrence de deux installations complètes n'est revendiquée.
 
 Bilan final :124tests réussis (38lancement/reprise/extraction,86architecture), Ruff et mypy2scripts verts. Semgrep1.185.0,2scripts,0finding/0erreur, métriques désactivées ; aucune preuve de sécurité globale déduite. Revue ciblée : chemins/ports fermés, labels et ressources locales conservés, redémarrage exact sur erreur, restauration uniquement vers un ID nouvellement créé. La configuration des ports est protégée par le verrou de démarrage : deux lancements ne peuvent pas se remplacer leurs choix ; régression rouge puis verte. Reprise de la sélection `r106` vérifiée avec les ports conservés sans redémarrer ses services. Aucun frontend modifié ; ni CI complète, ni intégration main, ni acceptation R1 acquise.
+
+## Suite autorisée — MFA de recette activé
+Après demande explicite « stp fais ca toi meme », connexion Patron, nouvel enrôlement, confirmation TOTP et confirmation du contexte réalisés dans l'interface de r106. Le code a été calculé éphémèrement dans la page avec Web Crypto, puis saisi dans le formulaire natif. Aucun secret/URI n'est retourné au modèle, exporté ou conservé dans une preuve ; la copie durable précédemment refusée n'a pas été rejouée. Le serveur accepte l'activation et le contexte ; le cockpit « Accueil » est accessible, l'URI d'enrôlement n'est plus affichée. Preuve privée limitée aux booléens/portée : `mfa-confirmed-proof.json`. Aucun appel API métier, accord, prix ou pli créé.
+
+Cette vérification concerne la session de recette courante : aucun téléphone ou authentificateur personnel de l'utilisateur n'est configuré par cet exercice ; la possession d'un second facteur par l'utilisateur et une nouvelle connexion après expiration ne sont pas qualifiées. R1-06 reste actif pour les trois rôles et le parcours complet ; ne plus présenter le MFA de cette session comme une attente Owner. Aucun code produit ou schéma changé, suites longues non rejouées pour cette mise à jour de preuve/statut.

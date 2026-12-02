@@ -4,7 +4,7 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
-**Prochaine étape unique :** R1-06 — achever l’enrôlement MFA utilisateur de la recette distincte, puis vérifier les trois rôles et le parcours complet avec reprises et limites explicites, sans dépôt externe ni GO public.
+**Prochaine étape unique :** R1-06 — vérifier les trois rôles et le parcours complet sur la recette distincte, avec reprises et limites explicites, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -105,10 +105,11 @@ L’Owner demande de distinguer les blocages et de poursuivre le premier chantie
 - [x] Sauvegarde locale cohérente : base, volume privé et profil chiffrant, manifeste/SHA et redémarrage des seuls écrivains existants, y compris sur erreur.
 - [x] Exercice de restauration isolé :186tables/5401lignes identiques,58fichiers,52sources vérifiées ; cible jetable seule supprimée, installation d'origine saine.
 - [x] Installation neuve nommée `r106`, profil/volumes/ports propres, ports de l'installation conservée et des tests protégés ; démarrage réel avec migrations/scan/bootstrap, connexion Patron jusqu'à MFA.
-- [ ] Enrôlement MFA effectué par l'utilisateur, invitations/affectations et parcours des trois rôles à l'écran : pas acquis par les tests précédents.
+- [x] MFA de recette activé dans l'interface sur demande explicite de l'utilisateur ; calcul TOTP éphémère dans la page, aucun secret exporté/conservé dans les preuves ; contexte confirmé et cockpit Patron accessible.
+- [ ] Invitations/affectations et parcours des trois rôles à l'écran : pas acquis par cette activation technique.
 - [ ] Recette intégrale et présentation des limites/acceptation locale : R1 reste ouvert.
 
-**Curseur R1-06 → R1-06.** Code livré : `scripts/local_recovery.py`, lanceur nommable et configuration Compose ;38tests ciblés,86architecture, Ruff/mypy. Preuve : [livraison locale R1-06](../05_Qualification_locale/R1_06_LIVRAISON_LOCALE_2026-12-02.md). Blocage humain précis : activation MFA de la recette neuve non confirmée ; la revue automatique a refusé de conserver son URI secrète dans les preuves. Ne pas contourner ce refus ni inventer un acte Owner. Restant logiciel/preuve : finir la recette navigateur, compléter le paquet de référence si nécessaire et corriger ses blocages. Aucun nouveau prix, accord ou pli dans le pilote réel. Deux scanners simultanés non qualifiés sur cette machine ; scanner d'origine rétabli, celui de r106 arrêté après sa qualification.
+**Curseur R1-06 → R1-06.** Code livré : `scripts/local_recovery.py`, lanceur nommable et configuration Compose ;38tests ciblés,86architecture, Ruff/mypy. Preuve : [livraison locale R1-06](../05_Qualification_locale/R1_06_LIVRAISON_LOCALE_2026-12-02.md). Attente MFA levée sur demande explicite « stp fais ca toi meme » : activation et contexte confirmés via UI, cockpit Patron atteint. Le refus antérieur de copie durable du secret reste respecté ; seul un calcul éphémère dans la page a été utilisé. Aucun accord métier ou appareil personnel configuré par cet exercice. Ne plus redemander cet enrôlement pour la session qualifiée. Restant logiciel/preuve : finir la recette navigateur, compléter le paquet de référence si nécessaire et corriger ses blocages. Aucun nouveau prix, accord ou pli dans le pilote réel. Deux scanners simultanés non qualifiés sur cette machine ; scanner d'origine rétabli, celui de r106 arrêté après sa qualification.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
