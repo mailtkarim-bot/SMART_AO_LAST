@@ -56,7 +56,7 @@ def _seed_source(session_factory):
     return actor, case_id, report_id, line_id
 
 
-def _client(session_factory, actor):
+def _client(session_factory, actor, native_storage=None):
     policy = AuthorizationPolicy()
     service = PatronFinancialReportService(
         reader=SqlAlchemyFinancialReportReader(session_factory), policy=policy
@@ -90,11 +90,18 @@ def _client(session_factory, actor):
     from app.modules.membership.infrastructure.financial_report_snapshot_reader import (
         SqlAlchemyFinancialReportSnapshotReader,
     )
+    from app.modules.membership.infrastructure.native_buyer_price import (
+        GenerateNativeBuyerPriceHandler,
+        ReleaseNativeBuyerPriceHandler,
+        SqlAlchemyNativeBuyerPriceReader,
+    )
     from app.platform.events.dispatcher import CommandDispatcher
 
     dispatcher = CommandDispatcher(
         session_factory=session_factory,
         handlers={
+            "GenerateNativeBuyerPrice": GenerateNativeBuyerPriceHandler(native_storage),
+            "ReleaseNativeBuyerPrice": ReleaseNativeBuyerPriceHandler(),
             "ReleaseBuyerPrice": ReleaseBuyerPriceHandler(
                 SqlAlchemyFinancialReportReader(session_factory)
             ),
@@ -107,6 +114,9 @@ def _client(session_factory, actor):
         },
     )
     prices = PatronBuyerPriceDraftService(
+        native_reader=SqlAlchemyNativeBuyerPriceReader(session_factory, native_storage)
+        if native_storage
+        else None,
         reader=SqlAlchemyBuyerPriceDraftReader(session_factory),
         dispatcher=dispatcher,
         policy=policy,
@@ -525,7 +535,7 @@ def test_price_history_is_append_only_and_nonempty_downgrade_is_refused(session_
     with pytest.raises(RuntimeError, match="BUYER_PRICE_DRAFT_HISTORY_DOWNGRADE_REFUSED"):
         command.downgrade(config, "20261115_0148")
     with session_factory() as session:
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261126_0153"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261129_0154"
         assert session.scalar(sa.text("SELECT count(*) FROM buyer_price_draft_versions")) == 1
     assert (
         saved.client.get(
@@ -548,7 +558,7 @@ def test_empty_price_migration_roundtrip_preserves_existing_financial_data(sessi
         assert session.scalar(sa.text("SELECT count(*) FROM financial_report_snapshots")) == 1
     command.upgrade(config, "head")
     with session_factory() as session:
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261126_0153"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261129_0154"
         assert session.scalar(sa.text("SELECT count(*) FROM financial_report_snapshots")) == 1
 
 

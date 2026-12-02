@@ -1,0 +1,20 @@
+import type {BuyerPriceItem,BuyerPricePreview,BuyerPricePreviewInput,BuyerPriceReleaseInput} from './buyerPriceTypes';
+export type NativeTemplateRef={document_id:string;dce_version_id:string;sha256:string};
+export type NativeBinding={locator:string;expected_xml_sha256:string;source_line_id:string|null;source_line_ids:string[]|null;value_kind:'QUANTITY'|'UNIT_PRICE_HT'|'TOTAL_HT'|'SELECTED_TOTAL_HT'};
+export type NativePriceInput={command_id:string;idempotency_key:string;correlation_id:string;document_id:string;expected_version:number;expected_case_revision:number;report_id:string;expected_report_revision:number;template:NativeTemplateRef;items:BuyerPriceItem[];bindings:NativeBinding[]};
+export type NativePriceReceipt={command_id:string;idempotency_key:string;result_code:'NATIVE_BUYER_PRICE_GENERATED'|'NATIVE_BUYER_PRICE_RELEASED';aggregate_refs:{aggregate_type:string;aggregate_id:string;aggregate_revision:number}[];replayed:boolean};
+export type NativeTemplateCatalog={case_id:string;case_revision:number;templates:(NativeTemplateRef&{filename:string})[]};
+export type NativeTemplateInspection={case_id:string;case_revision:number;template:NativeTemplateRef;filename:string;sheets:string[];regions:{locator:string;expected_xml_sha256:string;writable:boolean}[];context:{locator:string;text:string}[];formulas:{locator:string;expression:string;state:string}[]};
+export type NativePriceView={case_id:string;artifact_id:string;document_id:string;version:number;case_revision:number;report_id:string;report_revision:number;source_state:'CURRENT'|'STALE';source_sha256:string;sha256:string;byte_size:number;template_filename?:string;request:{template:NativeTemplateRef;items:BuyerPriceItem[];bindings:NativeBinding[]};review:{lines:BuyerPricePreview['lines'];cells:(NativeBinding&{value:string|null;state:'FILLED'|'MISSING'})[];formulas:{locator:string;expression:string;state:string}[];currency_code:string;coverage:'UNKNOWN'};missing:string[];release_acts:{id:string;source_sha256:string;content_sha256:string;justification:string;created_at:string}[]};
+export type NativePriceCatalog={case_id:string;items:{id:string;document_id:string;version:number;content_sha256:string;created_at:string}[]};
+export type NativePriceSelection={report_id:string;input:BuyerPricePreviewInput;preview:Pick<BuyerPricePreview,'case_id'|'report_id'|'report_revision'|'content_sha256'|'lines'>};
+export type NativeGenerationIntents=Map<string,NativePriceInput>;
+export type NativePriceApi={
+ listNativePriceTemplates:(caseId:string)=>Promise<NativeTemplateCatalog>;
+ inspectNativePriceTemplate:(caseId:string,id:string)=>Promise<NativeTemplateInspection>;
+ listNativePrices:(caseId:string)=>Promise<NativePriceCatalog>;
+ getNativePrice:(caseId:string,id:string)=>Promise<NativePriceView>;
+ downloadNativePrice:(caseId:string,id:string)=>Promise<Blob>;
+ generateNativePrice:(caseId:string,input:NativePriceInput)=>Promise<NativePriceReceipt>;
+ releaseNativePrice:(caseId:string,id:string,input:BuyerPriceReleaseInput)=>Promise<NativePriceReceipt>;
+};

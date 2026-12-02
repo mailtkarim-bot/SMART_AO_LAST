@@ -35,7 +35,7 @@ class SaveBuyerPriceDraftCommand(ApplicationCommand):
     expected_revision: int = Field(ge=0, strict=True)
     expected_document_version: int = Field(ge=0, le=2_147_483_646, strict=True)
     expected_preview_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    items: list[BuyerPriceItemInput] = Field(min_length=1, max_length=50)
+    items: list[BuyerPriceItemInput] = Field(min_length=1, max_length=200)
 
 
 class ReleaseBuyerPriceCommand(ApplicationCommand):

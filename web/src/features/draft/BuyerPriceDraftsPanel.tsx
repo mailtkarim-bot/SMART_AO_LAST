@@ -1,3 +1,5 @@
+import {NativeBuyerPricePanel} from "./NativeBuyerPricePanel";
+import type {NativePriceApi,NativePriceSelection,NativeGenerationIntents} from "./nativePriceTypes";
 import {useCallback, useEffect} from "react";
 import type {ApiClient} from "../../infrastructure/api";
 import type {PublishedFinancialReport} from "../../shared/types";
@@ -7,7 +9,7 @@ import {useOwnedState} from "../../shared/useOwnedState";
 import {BuyerPricePreviewContent, BuyerPricePreviewPanel, isPrivateBuyerPricePreview} from "./BuyerPricePreviewPanel";
 import type {BuyerPriceReleaseIntents, BuyerPriceDraftCatalog, BuyerPriceDraftReference, BuyerPriceDraftVersion, BuyerPricePreview, BuyerPricePreviewInput, SaveBuyerPriceDraftInput} from "./buyerPriceTypes";
 
-type Api = Pick<ApiClient, "recordBuyerPriceRelease" | "listBuyerPriceReleases" | "readBuyerPriceCommercialReview" | "downloadBuyerPriceDraft" | "listBuyerPriceDrafts" | "getBuyerPriceDraftVersion" | "saveBuyerPriceDraft" | "previewBuyerPrice">;
+type Api = NativePriceApi & Pick<ApiClient, "recordBuyerPriceRelease" | "listBuyerPriceReleases" | "readBuyerPriceCommercialReview" | "downloadBuyerPriceDraft" | "listBuyerPriceDrafts" | "getBuyerPriceDraftVersion" | "saveBuyerPriceDraft" | "previewBuyerPrice">;
 type Pending = {request: SaveBuyerPriceDraftInput; reportId: string; received: boolean};
 function validReference(ref: BuyerPriceDraftReference): boolean {
   return !!ref && typeof ref.document_id === "string" && !!ref.document_id && typeof ref.report_id === "string" && !!ref.report_id
@@ -25,15 +27,15 @@ function validVersion(view: BuyerPriceDraftVersion, caseId: string, documentId: 
   return preview === null ? view.source_state === "UNKNOWN" : isPrivateBuyerPricePreview(preview) && preview?.case_id === caseId && preview.report_id === view.reference.report_id
     && preview.report_revision === view.reference.report_revision && preview.content_sha256 === view.reference.content_sha256
     && preview.schema_version === 1 && preview.state === "PRIVATE_PREVIEW" && preview.coverage === "UNKNOWN" && preview.gate_effect === "NONE"
-    && Array.isArray(preview.lines) && preview.lines.length > 0 && preview.lines.length <= 50;
+    && Array.isArray(preview.lines) && preview.lines.length > 0 && preview.lines.length <= 200;
 }
 
-export function BuyerPriceDraftsPanel({api, caseId, ownerKey, report, releaseIntents}: {api: Api; caseId: string; ownerKey: string; report: PublishedFinancialReport | null; releaseIntents: BuyerPriceReleaseIntents}) {
+export function BuyerPriceDraftsPanel({api, caseId, ownerKey, report, releaseIntents, nativeGenerationIntents}: {api: Api; caseId: string; ownerKey: string; report: PublishedFinancialReport | null; releaseIntents: BuyerPriceReleaseIntents; nativeGenerationIntents: NativeGenerationIntents}) {
   const scope = JSON.stringify([ownerKey, caseId]);
   const [state, setState, owns] = useOwnedState(scope, {
     catalog: null as BuyerPriceDraftCatalog | null, selection: "", view: null as BuyerPriceDraftVersion | null,
     busy: false, loading: false, error: "", notice: "", pending: null as Pending | null,
-    conflict: false, epoch: 0,
+    conflict: false, epoch: 0, nativeSelection:null as NativePriceSelection|null,
   });
   const openedKey = state.view ? `${state.view.reference.document_id}/${state.view.reference.version}` : "";
   const targetReady = !state.selection || state.selection === openedKey;
@@ -147,7 +149,8 @@ export function BuyerPriceDraftsPanel({api, caseId, ownerKey, report, releaseInt
         <p>Les versions précédentes restent dans l’historique. Un nouvel enregistrement crée une version privée supplémentaire du brouillon ouvert.</p>
       </div>}
     </section>
+    <NativeBuyerPricePanel api={api} ownerKey={ownerKey} caseId={caseId} report={report} selection={state.nativeSelection} generationIntents={nativeGenerationIntents} releaseIntents={releaseIntents}/>
     {report?.case_id === caseId ? <BuyerPricePreviewPanel key={JSON.stringify([scope, state.epoch, report.report_id, report.aggregate_revision])} api={api} report={report} ownerKey={ownerKey}
-      onSave={save} saveLocked={locked} savedPreviewSha={state.view?.reference.content_sha256}/> : <p>Ouvrez un chiffrage publié de cette Affaire pour préparer une nouvelle version privée. Les versions déjà sauvegardées restent consultables ci-dessus.</p>}
+      onNative={(input,preview)=>setState(c=>({...c,nativeSelection:{report_id:preview.report_id,input,preview}}))}      onSave={save} saveLocked={locked} savedPreviewSha={state.view?.reference.content_sha256}/> : <p>Ouvrez un chiffrage publié de cette Affaire pour préparer une nouvelle version privée. Les versions déjà sauvegardées restent consultables ci-dessus.</p>}
   </>;
 }

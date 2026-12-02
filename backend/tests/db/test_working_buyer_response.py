@@ -286,7 +286,7 @@ def test_working_history_is_append_only_and_downgrade_refuses_loss(
     with pytest.raises(RuntimeError, match="WORKING_BUYER_HISTORY_LOSS_REFUSED"):
         alembic_command.downgrade(config, "20261123_0152")
     with session_factory() as session:
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261126_0153"
+        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261129_0154"
         assert (
             session.scalar(
                 sa.text("SELECT count(*) FROM working_buyer_response_revisions WHERE id=:id"),

@@ -34,7 +34,7 @@ def build_buyer_price_preview(
     if report.aggregate_revision != expected_revision:
         raise ValueError("VERSION_CONFLICT")
     ids = [item.source_line_id for item in selections]
-    if not 1 <= len(ids) <= 50 or len(set(ids)) != len(ids):
+    if not 1 <= len(ids) <= 200 or len(set(ids)) != len(ids):
         raise ValueError("INVALID_SELECTION")
     sources = {line.line_id: line for line in report.lines}
     rows = []

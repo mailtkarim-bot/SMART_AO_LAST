@@ -22,6 +22,7 @@ function harness() {
   };
   const api = {
     downloadBuyerPriceDraft: vi.fn(),
+    listNativePriceTemplates:vi.fn(),inspectNativePriceTemplate:vi.fn(),listNativePrices:vi.fn(),getNativePrice:vi.fn(),downloadNativePrice:vi.fn(),generateNativePrice:vi.fn(),releaseNativePrice:vi.fn(),
     readBuyerPriceCommercialReview: vi.fn(),
     recordBuyerPriceRelease: vi.fn(),
     listBuyerPriceReleases: vi.fn(),
@@ -30,7 +31,7 @@ function harness() {
     saveBuyerPriceDraft: vi.fn(async (_case: string, _report: string, input: SaveBuyerPriceDraftInput) => persist(input)),
     previewBuyerPrice: vi.fn(async (_case: string, _report: string, input: BuyerPricePreviewInput) => preview(input)),
   };
-  return {api, intents: new Map() as BuyerPriceReleaseIntents, persist, receipt, stored: () => stored!};
+  return {api, nativeIntents:new Map(), intents: new Map() as BuyerPriceReleaseIntents, persist, receipt, stored: () => stored!};
 }
 async function prepare() {
   fireEvent.click(screen.getByRole("checkbox", {name: "Inclure la vente 1"}));
@@ -44,7 +45,7 @@ const save = () => fireEvent.click(screen.getByRole("button", {name: "Enregistre
 describe("private durable price workspace", () => {
   it("saves once, reads the exact bytes and reopens after remount without a published report", async () => {
     const h = harness();
-    const view = render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    const view = render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await prepare();
     const button = screen.getByRole("button", {name: "Enregistrer le brouillon privé"});
     fireEvent.click(button); fireEvent.click(button);
@@ -55,7 +56,7 @@ describe("private durable price workspace", () => {
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: ""}});
     expect(screen.getByRole("button", {name: "Aperçu déjà enregistré"})).toBeDisabled();
     view.unmount();
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
     await screen.findByRole("option", {name: /Brouillon/});
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: `${h.stored().reference.document_id}/1`}});
     fireEvent.click(screen.getByRole("button", {name: "Ouvrir la version choisie"}));
@@ -82,7 +83,7 @@ describe("private durable price workspace", () => {
     const bytes = new TextEncoder().encode(content);
     const commercialSha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), value => value.toString(16).padStart(2, "0")).join("");
     h.api.readBuyerPriceCommercialReview.mockResolvedValue({case_id: "case-1", document_id: "price-review", version: 1, case_revision: 1, private_sha256: "a".repeat(64), commercial_sha256: commercialSha, content});
-    const view = render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
+    const view = render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
     await screen.findByRole("option", {name: /price-review/});
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "price-review/1"}});
     fireEvent.click(screen.getByRole("button", {name: "Ouvrir la version choisie"}));
@@ -98,7 +99,7 @@ describe("private durable price workspace", () => {
     if (lost) {
       await screen.findByRole("button", {name: "Réessayer le même acte du Patron"});
       view.unmount();
-      render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
+      render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
       await screen.findByRole("option", {name: /price-review/});
       fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "price-review/1"}});
       fireEvent.click(screen.getByRole("button", {name: "Ouvrir la version choisie"}));
@@ -129,7 +130,7 @@ describe("private durable price workspace", () => {
     let resolveOld!: (value: typeof empty) => void;
     h.api.listBuyerPriceReleases.mockImplementationOnce(() => new Promise(r => {resolveOld = r;})).mockResolvedValue({...empty, items: [{release_id: "release-1", private_sha256: "a".repeat(64), commercial_sha256: digest, justification: "Relecture du prix", created_at: "2026-11-21T12:00:00Z", dce_version_id: null, case_scope_fingerprint: "b".repeat(64)}]});
     h.api.recordBuyerPriceRelease.mockImplementation(async (_case, _doc, _version, input) => ({command_id: input.command_id, idempotency_key: input.idempotency_key, result_code: "BUYER_PRICE_RELEASE_RECORDED", aggregate_refs: [{aggregate_type: "BuyerPriceRelease", aggregate_id: input.command_id, aggregate_revision: 1}], event_ids: ["event-1"], replayed: false}));
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={null}/>);
     await screen.findByRole("option", {name: /price-review/});
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "price-review/1"}});
     fireEvent.click(screen.getByRole("button", {name: "Ouvrir la version choisie"}));
@@ -147,7 +148,7 @@ describe("private durable price workspace", () => {
   it("requires opening a catalog selection before another save can choose its destination", async () => {
     const h = harness();
     h.persist({expected_revision: 2, items: [{source_line_id: "sale-1", lot_reference: "1", buyer_label: "Prestation privée retrouvée", amount_is_ht: false, unit_price_ht_minor: null}], document_id: "existing-price", expected_document_version: 0, expected_preview_sha256: "a".repeat(64), command_id: "command-1", idempotency_key: "retry-1", correlation_id: "correlation-1"});
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await screen.findByRole("option", {name: /existing-price/});
     await prepare();
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "existing-price/1"}});
@@ -161,7 +162,7 @@ describe("private durable price workspace", () => {
     const h = harness();
     h.persist({expected_revision: 2, items: [{source_line_id: "sale-1", lot_reference: "1", buyer_label: "Document privé ouvert", amount_is_ht: false, unit_price_ht_minor: null}], document_id: "opened-price", expected_document_version: 0, expected_preview_sha256: "a".repeat(64), command_id: "command-1", idempotency_key: "retry-1", correlation_id: "correlation-1"});
     h.api.listBuyerPriceDrafts.mockResolvedValue({case_id: "case-1", coverage: "PARTIAL", items: [h.stored().reference, {...h.stored().reference, document_id: "unread-price"}]});
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await screen.findByRole("option", {name: /opened-price/});
     fireEvent.change(screen.getByLabelText("Version privée à relire"), {target: {value: "opened-price/1"}});
     fireEvent.click(screen.getByRole("button", {name: "Ouvrir la version choisie"}));
@@ -179,7 +180,7 @@ describe("private durable price workspace", () => {
   it("freezes command identities and payload after a lost save response", async () => {
     const h = harness();
     h.api.saveBuyerPriceDraft.mockImplementationOnce(async (_case, _report, input) => {h.persist(input); throw new TypeError("lost response");});
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await prepare(); save();
     const retry = await screen.findByRole("button", {name: "Réessayer le même enregistrement"});
     expect(screen.getByLabelText("Libellé acheteur — vente 1")).toBeDisabled();
@@ -191,7 +192,7 @@ describe("private durable price workspace", () => {
   it("uses only a GET to recover after the save receipt was received", async () => {
     const h = harness();
     h.api.getBuyerPriceDraftVersion.mockRejectedValueOnce({status: 503});
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await prepare(); save();
     fireEvent.click(await screen.findByRole("button", {name: "Relire la version enregistrée"}));
     await screen.findByRole("region", {name: "Version privée de prix ouverte"});
@@ -202,7 +203,7 @@ describe("private durable price workspace", () => {
   it("can recover an uncertain write by reading the expected version without resending", async () => {
     const h = harness();
     h.api.saveBuyerPriceDraft.mockImplementationOnce(async (_case, _report, input) => {h.persist(input); throw new TypeError("lost response");});
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await prepare(); save();
     fireEvent.click(await screen.findByRole("button", {name: "Retrouver la version attendue"}));
     await screen.findByRole("region", {name: "Version privée de prix ouverte"});
@@ -212,7 +213,7 @@ describe("private durable price workspace", () => {
   it("keeps a version conflict closed until an explicit reread", async () => {
     const h = harness();
     h.api.saveBuyerPriceDraft.mockRejectedValueOnce({status: 409, detail: "VERSION_CONFLICT"});
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await prepare(); save();
     expect(await screen.findByRole("alert")).toHaveTextContent("Version changée");
     expect(screen.getByRole("button", {name: "Enregistrer le brouillon privé"})).toBeDisabled();
@@ -223,10 +224,10 @@ describe("private durable price workspace", () => {
   it("ignores a late private save readback after switching identity and case", async () => {
     const h = harness(); let resolve!: (view: BuyerPriceDraftVersion) => void;
     h.api.getBuyerPriceDraftVersion.mockImplementationOnce(() => new Promise(r => {resolve = r;}));
-    const view = render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    const view = render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await prepare(); save();
     await waitFor(() => expect(h.api.getBuyerPriceDraftVersion).toHaveBeenCalledOnce());
-    view.rerender(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-2" ownerKey="owner-2" report={null}/>);
+    view.rerender(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-2" ownerKey="owner-2" report={null}/>);
     await act(async () => resolve(h.stored()));
     expect(screen.queryByRole("region", {name: "Version privée de prix ouverte"})).toBeNull();
     expect(screen.queryByText(/Prestation privée retrouvée/)).toBeNull();
@@ -240,7 +241,7 @@ describe("private durable price workspace", () => {
       else view.preview!.lines[0].missing = null as never;
       return view;
     });
-    render(<BuyerPriceDraftsPanel api={h.api} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
+    render(<BuyerPriceDraftsPanel api={h.api} nativeGenerationIntents={h.nativeIntents} releaseIntents={h.intents} caseId="case-1" ownerKey="owner-1" report={report}/>);
     await prepare(); save();
     expect(await screen.findByRole("alert")).toHaveTextContent("relecture à reprendre");
     expect(screen.queryByRole("region", {name: "Version privée de prix ouverte"})).toBeNull();

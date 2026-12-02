@@ -446,6 +446,11 @@ from app.modules.membership.infrastructure.financial_report_reader import (
 from app.modules.membership.infrastructure.financial_report_snapshot_reader import (
     SqlAlchemyFinancialReportSnapshotReader,
 )
+from app.modules.membership.infrastructure.native_buyer_price import (
+    GenerateNativeBuyerPriceHandler,
+    ReleaseNativeBuyerPriceHandler,
+    SqlAlchemyNativeBuyerPriceReader,
+)
 from app.modules.membership.infrastructure.patron_assignment_cockpit_reader import (
     SqlAlchemyPatronAssignmentCockpitReader,
 )
@@ -765,6 +770,16 @@ class AppRuntime:
                 RecordDceRequirementMaterializationRunHandler()
             ),
             "RecordDceRequirementConfirmation": RecordDceRequirementConfirmationHandler(),
+            "GenerateNativeBuyerPrice": GenerateNativeBuyerPriceHandler(
+                LocalQuarantineStorageAdapter(
+                    root=Path(
+                        os.getenv(
+                            "SMART_AO_DCE_QUARANTINE_ROOT", "/var/lib/smart_ao/dce-quarantine"
+                        )
+                    )
+                )
+            ),
+            "ReleaseNativeBuyerPrice": ReleaseNativeBuyerPriceHandler(),
             "ReleaseBuyerPrice": ReleaseBuyerPriceHandler(
                 SqlAlchemyFinancialReportReader(session_factory)
             ),
@@ -1615,6 +1630,16 @@ def create_app(
             policy=security_policy,
         )
         patron_buyer_price_draft_service = PatronBuyerPriceDraftService(
+            native_reader=SqlAlchemyNativeBuyerPriceReader(
+                runtime.session_factory,
+                LocalQuarantineStorageAdapter(
+                    root=Path(
+                        os.getenv(
+                            "SMART_AO_DCE_QUARANTINE_ROOT", "/var/lib/smart_ao/dce-quarantine"
+                        )
+                    )
+                ),
+            ),
             reader=SqlAlchemyBuyerPriceDraftReader(runtime.session_factory),
             dispatcher=runtime.dispatcher,
             policy=security_policy,

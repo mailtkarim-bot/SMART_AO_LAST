@@ -55,6 +55,7 @@ from app.modules.pricing.infrastructure.models import (
     contract_instrument_supersession,  # noqa: F401
     contract_instrument_version,  # noqa: F401
     financial,  # noqa: F401
+    native_buyer_price,  # noqa: F401
     partner_offer_line_comparison,  # noqa: F401
     partner_offer_price,  # noqa: F401
     partner_offer_scope_review,  # noqa: F401

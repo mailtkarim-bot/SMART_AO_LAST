@@ -10,6 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Response, status
 from fastapi import Path as ApiPath
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
 from app.interfaces.http.dependencies.auth import resolve_bearer_context as _resolve_context
@@ -38,6 +39,11 @@ from app.modules.membership.application.financial_report_draft import (
 from app.modules.membership.application.financial_report_publication import (
     PatronFinancialReportPublicationService,
 )
+from app.modules.membership.application.native_buyer_price import (
+    GenerateNativeBuyerPriceCommand,
+    NativePriceGenerationInput,
+    ReleaseNativeBuyerPriceCommand,
+)
 from app.modules.membership.public.buyer_price_contracts import (
     BuyerPriceDraftCatalogResponse,
     BuyerPriceDraftReceipt,
@@ -62,11 +68,16 @@ from app.modules.pricing.public.declared_margin import (
     BASE_MARGIN_CATEGORIES,
     calculate_declared_base_margin,
 )
+from app.platform.events.command_contracts import ApplicationCommand
 from app.platform.events.dispatcher import (
     CommandExecutionError,
     CommandInProgressError,
     IdempotencyKeyReusedError,
 )
+
+
+class GenerateNativePriceRequest(NativePriceGenerationInput, ApplicationCommand):
+    command_type = "GenerateNativeBuyerPrice"
 
 
 def _margin_calculation(report: FinancialReportProjection) -> FinancialMarginCalculationResponse:
@@ -697,6 +708,130 @@ def build_patron_financial_report_router(
             summary=PatronFinancialReportSummaryResponse(**report.summary),
             lines=[PatronFinancialReportLineResponse(**asdict(line)) for line in report.lines],
             margin_calculation=_margin_calculation(report),
+        )
+
+    def native_actor(authorization):
+        return _resolve_context(
+            authorization=authorization, context_resolver=security_runtime.context_resolver
+        )
+
+    @router.get("/cases/{case_id}/native-price-templates")
+    def native_templates(case_id: UUID, authorization: str | None = Header(default=None)):
+        try:
+            result = price_service().native_templates(
+                actor=native_actor(authorization), case_id=case_id, now=datetime.now(UTC)
+            )
+        except (PermissionError, CommandExecutionError, ValueError) as error:
+            raise price_error(error) from error
+        return JSONResponse(content=result, headers={"Cache-Control": "no-store"})
+
+    @router.get("/cases/{case_id}/native-price-templates/{document_id}")
+    def native_template(
+        case_id: UUID, document_id: UUID, authorization: str | None = Header(default=None)
+    ):
+        try:
+            result = price_service().inspect_native_template(
+                actor=native_actor(authorization),
+                case_id=case_id,
+                document_id=document_id,
+                now=datetime.now(UTC),
+            )
+        except (PermissionError, CommandExecutionError, ValueError, OSError) as error:
+            raise price_error(error) from error
+        return JSONResponse(content=result, headers={"Cache-Control": "no-store"})
+
+    @router.get("/cases/{case_id}/native-price-drafts")
+    def native_versions(case_id: UUID, authorization: str | None = Header(default=None)):
+        try:
+            result = price_service().native_versions(
+                actor=native_actor(authorization), case_id=case_id, now=datetime.now(UTC)
+            )
+        except (PermissionError, CommandExecutionError, ValueError) as error:
+            raise price_error(error) from error
+        return JSONResponse(content=jsonable_encoder(result), headers={"Cache-Control": "no-store"})
+
+    @router.post("/cases/{case_id}/native-price-drafts")
+    def native_generate(
+        case_id: UUID,
+        request: GenerateNativePriceRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        try:
+            result = price_service().execute_native(
+                actor=native_actor(authorization),
+                command=GenerateNativeBuyerPriceCommand(
+                    **{**request.model_dump(), "case_id": case_id}
+                ),
+                now=datetime.now(UTC),
+            )
+        except (PermissionError, CommandExecutionError, ValueError) as error:
+            raise price_error(error) from error
+        return JSONResponse(
+            status_code=200 if result.replayed else 201,
+            content=jsonable_encoder(result),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.get("/cases/{case_id}/native-price-drafts/{artifact_id}")
+    def native_read(
+        case_id: UUID, artifact_id: UUID, authorization: str | None = Header(default=None)
+    ):
+        try:
+            result = price_service().native_artifact(
+                actor=native_actor(authorization),
+                case_id=case_id,
+                artifact_id=artifact_id,
+                now=datetime.now(UTC),
+            )
+        except (PermissionError, CommandExecutionError, ValueError) as error:
+            raise price_error(error) from error
+        return JSONResponse(content=jsonable_encoder(result), headers={"Cache-Control": "no-store"})
+
+    @router.get("/cases/{case_id}/native-price-drafts/{artifact_id}/file")
+    def native_file(
+        case_id: UUID, artifact_id: UUID, authorization: str | None = Header(default=None)
+    ):
+        try:
+            content, sha = price_service().native_file(
+                actor=native_actor(authorization),
+                case_id=case_id,
+                artifact_id=artifact_id,
+                now=datetime.now(UTC),
+            )
+        except (PermissionError, CommandExecutionError, ValueError) as error:
+            raise price_error(error) from error
+        return Response(
+            content=content,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-SHA256": sha,
+                "X-Content-Type-Options": "nosniff",
+                "Content-Disposition": 'attachment; filename="buyer-price.xlsx"',
+            },
+        )
+
+    @router.post("/cases/{case_id}/native-price-drafts/{artifact_id}/releases")
+    def native_release(
+        case_id: UUID,
+        artifact_id: UUID,
+        request: ReleaseBuyerPriceRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        try:
+            result = price_service().execute_native(
+                actor=native_actor(authorization),
+                command=ReleaseNativeBuyerPriceCommand(
+                    **{**request.model_dump(), "case_id": case_id, "artifact_id": artifact_id}
+                ),
+                now=datetime.now(UTC),
+            )
+        except (PermissionError, CommandExecutionError, ValueError) as error:
+            raise price_error(error) from error
+        return JSONResponse(
+            status_code=200 if result.replayed else 201,
+            content=jsonable_encoder(result),
+            headers={"Cache-Control": "no-store"},
         )
 
     return router

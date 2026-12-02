@@ -1,24 +1,24 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 29 novembre 2026, après raccordement prix/ZIP/reconstruction qualifié et contrôle sourcé du format du prix ; cadre DPGF natif identifié comme prochain manque à coder.
+**Révisé le :** 2 décembre 2026, après livraison locale de la DPGF native versionnée, relecture/libération propre et intégration au ZIP ; recettes réelles et production restent distinctes.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-04 — produire et relire la pièce de prix dans le cadre DPGF acheteur natif, puis l’intégrer au pli exact sans accord hérité.
+**Prochaine étape unique :** R1-05 — qualifier la continuité du pli natif exact vers la passation au conducteur, puis l’exécution et la clôture, sans exposition financière privée ni accord hérité.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif de développement : R1-04, sur 6 étapes de R1.** R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif de développement : R1-05, sur 6 étapes de R1.** R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
 | R1-01 | VALIDÉ LOCAL — RÉDACTION NON LIBÉRABLE | Rédiger le CRT acheteur réel, avec références et manques compréhensibles | Cinq rubriques sauvegardées, fichier exact et texte retrouvés côté Patron, demande de relecture de rédaction enregistrée ; aucune source inconnue promue. La revue formelle C10 reste distincte |
 | R1-02 | EN ATTENTE DOSSIER — NON CLOS | Traiter la relecture humaine puis préparer la revue formelle et son snapshot exact | Observations et sources qualifiées sans accord hérité ; snapshot/transmission formels seulement après leurs prérequis, avec actes et reçus exacts |
 | R1-03 | QUALIFIÉ LOGICIEL — RECETTE RÉELLE OUVERTE | Relire et libérer le prix commercial versionné | Données de prix réelles fournies ou hypothèses déclarées, octets relus, acte humain distinct et retrouvé |
-| R1-04 | ▶ EN COURS — LOGICIEL | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
-| R1-05 | À SUIVRE | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
+| R1-04 | LIVRÉ LOCAL — NATIF ; RECETTE RÉELLE OUVERTE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
+| R1-05 | ▶ EN COURS — LOGICIEL | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
 | R1-06 | À SUIVRE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
 
 **Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
@@ -58,20 +58,37 @@ L’Owner demande de distinguer les blocages et de poursuivre le premier chantie
 
 **Risques :** double acte après réponse perdue, confirmation reprise sur autre version/tenant/session, perte des empreintes ou motif réinventé. **Insertion :** mémoire app de même type que les autres intentions, BuyerPriceDraftsPanel et BuyerPriceCommercialReview ; aucun changement API/schema/porte ni données réelles à fabriquer. **Plan minimal :** intention exacte mémorisée avant requête, reprise à la même portée seulement, retrait après reçu exact ou refus définitif ; pas de stockage navigateur persistant ou texte commercial conservé. **Preuves :** tests UI nominal/incertain/refus/portée, chaîne PostgreSQL/API existante complète, contrôle des manques/sources et revue indépendante du prix sans accord CRT. Une reprise d’intention n’est pas une nouvelle approbation. Aucun acte libérant un prix réel n’est autorisé par l’approbation du CRTv2.
 
-## R1-04 — prix exact raccordé, format natif restant à coder
+## R1-04 — preuve du29/11 avant livraison native
 
 **Résultat livré :** contrôle des consignes explicites « fichier de prix »/« prix commercial », ciblant uniquement RELEASED_BUYER_PRICE. Format JSON observé, demande XLSX en écart ; prix absent signalé, prix obsolète non promu. Ambiguïtés/consignes non confirmées/contradictions restent UNKNOWN. Ni DPGF ni BPU assimilés au JSON, aucun « Excel » complété en XLSX. Types frontend alignés sur XLSX/JSON et libellé prix ajouté au contrôle existant, sans modification des portes.
 
 - [x] Qualifier prix libéré → manifeste/ZIP exact, source remplacée refusée et nouveau paquet sans P5 hérité.
 - [x] Coder et tester le rapprochement de format du prix, avec source/ancre/SHA et refus d’inférence.
 - [x] Vérifier92tests backend,955frontend verts/4ignorés, types/lint/build/mypy ciblé/diffcheck ; Semgrep1.185/99règles/4fichiers/0finding/0erreur. Runtime local comparé au code ; aucun prix ni pli du pilote créé.
-- [ ] Produire la pièce de prix native du cadre acheteur et ses propres octets/relecture/libération, puis l’intégrer au pli exact. **Manque logiciel confirmé :** le producteur actuel n’exporte que buyer-price.json ; le pilote exige une DPGF Excel et dispose déjà du cadre lot06 (dix formules), sans modification de l’original. Ce n’est pas un justificatif entreprise à demander ni un report Owner.
+- [x] Produire la pièce de prix native : livré au02/12, voir résultat ci-dessous. **Constat antérieur du29/11, résolu :** le producteur actuel n’exporte que buyer-price.json ; le pilote exige une DPGF Excel et dispose déjà du cadre lot06 (dix formules), sans modification de l’original. Ce n’est pas un justificatif entreprise à demander ni un report Owner.
 
-**Curseur : R1-04 → R1-04.** La chaîne exacte à prix JSON est qualifiée dans les tests ; le livrable acheteur natif n’est pas livré et le prix réel reste absent. Ne pas passer à R1-05 en cachant ce manque de code dans les données du dossier. Preuves : `R1_04_PRIX_PLI_FORMATS_REPRISE_2026-11-29.md` et preuve privée r104-native-price-template-gap.json. Aucun acte réel, conformité ou GO présumé.
+**Curseur au29/11 : R1-04 → R1-04.** La chaîne JSON seule ne livrait pas le cadre acheteur ; cette preuve datée ne clôturait pas R1-04. Le résultat natif02/12 ci-dessous résout ce manque de code, sans fabriquer le prix réel. Preuves : `R1_04_PRIX_PLI_FORMATS_REPRISE_2026-11-29.md` et preuve privée r104-native-price-template-gap.json. Aucun acte réel, conformité ou GO présumé.
 
 **Cadrage avant correction — AS-IS :** prix libéré déjà lié au manifeste/ZIP exact ; anciens prix/exports refusés après remplacement, nouveau paquet sans P5 repris. Le contrôle de formats ne compare que mémoire/KBIS/conditionnement : le prix est présent dans les fichiers mais sa consigne explicite reste UNKNOWN. Le type frontend omet aussi XLSX déjà accepté par le backend.
 
 **Résultat visé :** sur le pli exact, comparer une consigne littérale sourcée du « fichier de prix »/« prix commercial » à ses seuls octets libérés ; montrer JSON/XLSX différent ou concordance observée, sans assimiler le JSON à une DPGF, compléter « Excel » en XLSX ou attribuer conformité/P5. **Risques :** ancien prix considéré courant, rapprochement d’un autre document financier, ambiguïté/contradiction arbitrée automatiquement, type frontend incomplet. **Insertion minimale :** comparateur de formats existant, contrat de sortie, types/label UI et tests ; aucune migration ou modification des portes. **Preuves :** tests rouges9backend/2UI, prix absent/obsolète, sources/lot non confirmés, ambiguïtés/contradictions/nom de fichier ; puis chaîne exacte manifeste/ZIP/reconstruction et suite pertinente. Sources d’entreprise et approbations CRT restent distinctes de P5.
+
+## R1-04 — réalisation du prix natif
+
+**AS-IS :** le prix JSON et le CRT ne constituent pas la DPGF. Le cadre réel a10formules locales de quantités MOE, dont2matricielles ; aucune ne dépend des cellules de prix entreprise. **Risques :** modifier un prix/formule source, copier une approbation JSON, exposer coûts privés ou exporter un prix périmé. **Insertion :** renderer numérique dédié avec garde de package existante opt-in strict, versions natives/actes séparés append-only, même publication financière source, UI Patron et résolveur de prix du pli. Le CRT conserve son refus de formules.
+
+**Plan minimal :** génération versionnée depuis chiffrage publié et liaisons explicites cellule/source/type de valeur ; cellules inconnues laissées vides avec manques ; formules locales conservées sans exécution, entrées dépendantes non modifiables ; relecture/téléchargement SHA du XLSX ; libération propre puis ZIP sous buyer-price.xlsx ; source remplacée => nouveau natif/acte/paquet. Aucun montant réel fabriqué. **Tests :** renderer rouge avant code, nominal/refus/limites/formules/precision ; PostgreSQL/version/rejeu/rôles/tenant/concurrence/migration/histoire ; UI sans libération automatique ; prix natif exact dans ZIP et nouvelle autorisation après remplacement. Aucune assomption de conformité ou d’exhaustivité des cellules du cadre.
+
+## Résultat livré au02/12 — DPGF native et prix exact
+
+- [x] Cadres XLSX courants listés/inspectés par le Patron, avec droits financiers et lecture DCE, sans choix automatique de lot ou de prix.
+- [x] Liaisons explicites cellules/ventes/valeurs, sous-totaux de groupes uniques, inconnus vides et manques visibles ; limites200lignes/601liaisons et EUR sans conversion.
+- [x] Version native immuable et relecture des octets/SHA ; prix absent ou source obsolète non libérables, accord JSON/CRT jamais copié.
+- [x] Acte natif propre, buyer-price.xlsx exact dans le ZIP ; nouveau natif/acte/P5 après remplacement, ancien historique conservé.
+- [x] Cadre réel lot06 accepté avec ses10formules et métadonnées passives ; formules et entrées protégées, source inchangée, aucune valeur fictive enregistrée.
+- [x] 102tests backend,86architecture,962frontend verts/4ignorés, types/lint/build/Ruff/mypy et scans ciblés sans finding/erreur ; migration154 locale appliquée après sauvegarde, sources/CRT/SHA et compteurs réels préservés. Inspection UI réelle Patron/MFA, génération bloquée sans sélection publiée.
+
+**Curseur de développement : R1-04 → R1-05.** La fonctionnalité native et sa chaîne sont livrées ; aucun prix réel n’est libéré et aucune conformité n’est présumée. Limites : cellules hors liaisons NOT_ASSESSED, formules conservées sans recalcul, arithmétique/sommes scalaires locales reconnues, précision15chiffres et EUR ; autres cadres/métadonnées/formules/devises refusés ou à qualifier. Reprise d’intention en mémoire app seulement. Pas de qualification visuelle complète de l’export mobile/Excel ni dépôt réel. Preuves : `R1_04_DPGF_NATIVE_2026-12-02.md` et guide UI actualisé. Le manque natif n’est plus renvoyé à Owner ; les montants réels restent un apport métier séparé, pas un préalable au chantier logiciel suivant.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 

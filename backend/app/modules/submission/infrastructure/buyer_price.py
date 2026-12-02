@@ -37,8 +37,16 @@ def read_released_price(*, session, tenant_id, case_id, release_id):
         .mappings()
         .one_or_none()
     )
-    if case is None or act is None:
+    if case is None:
         raise CommandExecutionError("BUYER_PRICE_RELEASE_UNKNOWN")
+    if act is None:
+        from app.modules.membership.infrastructure.native_buyer_price import (
+            read_native_released_price,
+        )
+
+        return read_native_released_price(
+            session=session, tenant_id=tenant_id, case_id=case_id, release_id=release_id
+        )
     root = session.scalar(
         sa.select(BuyerPriceDraftRecord)
         .where(

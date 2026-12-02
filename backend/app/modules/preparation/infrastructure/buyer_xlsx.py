@@ -80,7 +80,7 @@ def _validate_sheet(sheet):
             raise ValueError("XLSX_MERGE_LIMIT")
 
 
-def _package(content):
+def _package(content, *, allow_local_formulas=False):
     if len(content) > 5 * 1024 * 1024:
         raise ValueError("XLSX_SIZE_LIMIT")
     try:
@@ -118,7 +118,10 @@ def _package(content):
                     ]
                 ):
                     raise ValueError("XLSX_ACTIVE_CONTENT_REVIEW_REQUIRED")
-                if not _SUPPORTED_PART.fullmatch(entry.filename):
+                if not _SUPPORTED_PART.fullmatch(entry.filename) and not (
+                    allow_local_formulas
+                    and entry.filename in {"xl/metadata.xml", "xl/calcChain.xml"}
+                ):
                     raise ValueError("XLSX_UNSUPPORTED_PART_REVIEW_REQUIRED")
                 raw = archive.read(entry)
                 parts[entry.filename] = raw
@@ -144,7 +147,8 @@ def _package(content):
                             ):
                                 raise ValueError("XLSX_EXTERNAL_RELATIONSHIP_REVIEW_REQUIRED")
                     if name.startswith("xl/worksheets/") and node.xpath(
-                        ".//s:f | .//s:formula | .//s:formula1 | .//s:formula2 | "
+                        ("" if allow_local_formulas else ".//s:f | ")
+                        + ".//s:formula | .//s:formula1 | .//s:formula2 | "
                         './/s:row[@hidden="1" or @hidden="true"] | '
                         './/s:col[@hidden="1" or @hidden="true"]',
                         namespaces={"s": S},

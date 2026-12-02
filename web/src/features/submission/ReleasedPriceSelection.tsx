@@ -1,7 +1,7 @@
 import type {ApiClient} from "../../infrastructure/api";
 import {useOwnedState} from "../../shared/useOwnedState";
 
-type Choice = {release_id: string; document_id: string; version: number; sha256: string};
+type Choice = {release_id: string; document_id: string; version: number; sha256: string;media_type?:string;archive_path?:string};
 export function ReleasedPriceSelection({api, preparationId, selected, onSelect}: {
   api: Pick<ApiClient, "listSubmissionPriceReleases">;
   preparationId: string;
@@ -29,7 +29,7 @@ export function ReleasedPriceSelection({api, preparationId, selected, onSelect}:
     <label>Prix commercial à inclure
       <select value={selected} disabled={!state.loaded || state.busy} onChange={e => onSelect(e.target.value)}>
         <option value="">Aucun prix sélectionné</option>
-        {state.items.map(i => <option key={i.release_id} value={i.release_id}>Prix {i.document_id} · version {i.version} · acte {i.release_id} · SHA {i.sha256}</option>)}
+        {state.items.map(i => <option key={i.release_id} value={i.release_id}>Prix {i.document_id} · version {i.version} · acte {i.release_id} · {i.media_type==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'?'XLSX':i.media_type==='application/json'?'JSON':'format UNKNOWN'} · {i.archive_path??'nom UNKNOWN'} · SHA {i.sha256}</option>)}
       </select>
     </label>
   </section>;

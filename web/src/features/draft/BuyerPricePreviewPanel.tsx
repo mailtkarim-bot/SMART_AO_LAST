@@ -27,7 +27,7 @@ function minorAmount(value: string): number | null {
 export function isPrivateBuyerPricePreview(value: BuyerPricePreview): boolean {
   if (!value || value.schema_version !== 1 || value.state !== "PRIVATE_PREVIEW" || value.coverage !== "UNKNOWN" || value.gate_effect !== "NONE"
     || typeof value.case_id !== "string" || typeof value.report_id !== "string" || !Number.isSafeInteger(value.report_revision) || value.report_revision < 0
-    || !/^[A-Z]{3}$/.test(value.currency_code) || !/^[0-9a-f]{64}$/.test(value.content_sha256) || !Array.isArray(value.lines) || value.lines.length < 1 || value.lines.length > 50) return false;
+    || !/^[A-Z]{3}$/.test(value.currency_code) || !/^[0-9a-f]{64}$/.test(value.content_sha256) || !Array.isArray(value.lines) || value.lines.length < 1 || value.lines.length > 200) return false;
   return new Set(value.lines.map(line => line?.source_line_id)).size === value.lines.length && value.lines.every(line => line
     && typeof line.source_line_id === "string" && !!line.source_line_id && typeof line.buyer_label === "string" && line.buyer_label.length <= 160
     && typeof line.lot_reference === "string" && line.lot_reference.length <= 40 && typeof line.quantity_decimal === "string" && line.quantity_decimal.length <= 32
@@ -66,8 +66,9 @@ export function BuyerPricePreviewContent({preview}: {preview: BuyerPricePreview}
   </>;
 }
 
-export function BuyerPricePreviewPanel({api, report, ownerKey, onSave, saveLocked = false, savedPreviewSha}: {
+export function BuyerPricePreviewPanel({api, report, ownerKey, onSave, onNative, saveLocked = false, savedPreviewSha}: {
   api: Pick<ApiClient, "previewBuyerPrice">; report: PublishedFinancialReport; ownerKey: string;
+  onNative?: (input: BuyerPricePreviewInput, preview: BuyerPricePreview) => void;
   onSave?: (input: BuyerPricePreviewInput, preview: BuyerPricePreview) => Promise<void>;
   saveLocked?: boolean; savedPreviewSha?: string | null;
 }) {
@@ -124,6 +125,7 @@ export function BuyerPricePreviewPanel({api, report, ownerKey, onSave, saveLocke
     {state.error && <p role="alert">{state.error}</p>}
     {state.preview && <div aria-label="Aperçu privé calculé" role="region">
       <BuyerPricePreviewContent preview={state.preview}/>
+      {onNative && state.input && <button className="secondary-button" type="button" disabled={saveLocked} onClick={()=>onNative(structuredClone(state.input!),structuredClone(state.preview!))}>Préparer la DPGF native avec ces prix</button>}
       {onSave && state.input && <button className="primary-button" type="button" disabled={saveLocked || savedPreviewSha === state.preview.content_sha256} onClick={() => void onSave(state.input!, state.preview!)}>{savedPreviewSha === state.preview.content_sha256 ? "Aperçu déjà enregistré" : "Enregistrer le brouillon privé"}</button>}
       <p>Le calcul seul ne sauvegarde pas cet aperçu. Aucun téléchargement ni inclusion au pli n’est ouvert par ce calcul ou par l’enregistrement privé.</p>
     </div>}

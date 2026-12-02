@@ -107,11 +107,13 @@ def services(session_factory: sessionmaker[Session], tmp_path):
     return preparation, submission
 
 
-def _prepare_generated_document(services, session_factory):
+def _prepare_generated_document(services, session_factory, template_setup=None):
     preparation, _ = services
     actor, assignment_id, case_id, requirement_id = _seed(session_factory)
     actor = _enable_preparation_scope(session_factory, actor, assignment_id)
     dce_version_id = _dce_version_id(session_factory, actor.tenant_id)
+    if template_setup is not None:
+        template_setup(actor, case_id, dce_version_id)
     package_id = uuid4()
     preparation.execute(
         actor=actor,

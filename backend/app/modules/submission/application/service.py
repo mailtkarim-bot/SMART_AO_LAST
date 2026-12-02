@@ -719,16 +719,25 @@ class SubmissionPackageService:
             )
             if preparation is None:
                 raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
-            ids = session.scalars(
-                sa.select(buyer_price_release_acts.c.id)
-                .where(
+            from app.modules.pricing.infrastructure.models.native_buyer_price import (
+                native_price_releases,
+            )
+
+            candidates = sa.union_all(
+                sa.select(
+                    buyer_price_release_acts.c.id, buyer_price_release_acts.c.created_at
+                ).where(
                     buyer_price_release_acts.c.tenant_id == actor.tenant_id,
                     buyer_price_release_acts.c.case_id == preparation.case_id,
-                )
-                .order_by(
-                    buyer_price_release_acts.c.created_at.desc(),
-                    buyer_price_release_acts.c.id.desc(),
-                )
+                ),
+                sa.select(native_price_releases.c.id, native_price_releases.c.created_at).where(
+                    native_price_releases.c.tenant_id == actor.tenant_id,
+                    native_price_releases.c.case_id == preparation.case_id,
+                ),
+            ).subquery()
+            ids = session.scalars(
+                sa.select(candidates.c.id)
+                .order_by(candidates.c.created_at.desc(), candidates.c.id.desc())
                 .limit(50)
             ).all()
             items = []

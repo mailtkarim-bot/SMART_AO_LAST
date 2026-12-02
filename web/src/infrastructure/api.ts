@@ -1,3 +1,4 @@
+import type {NativeTemplateCatalog,NativeTemplateInspection,NativePriceCatalog,NativePriceView,NativePriceInput,NativePriceReceipt} from "../features/draft/nativePriceTypes";
 import type {WorkingBuyerReading,WorkingBuyerWriteInput} from "../shared/types";
 import type {BuyerPriceCommercialReviewContext} from "../features/draft/buyerPriceTypes";
 import type {BuyerPriceReleaseInput, BuyerPriceReleaseReceipt, BuyerPriceReleaseActs} from "../features/draft/buyerPriceTypes";
@@ -1136,7 +1137,7 @@ export function createApiClient(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/submission-preparations`,
       ),
     listSubmissionPriceReleases: (preparationPackageId: string) =>
-      request<{preparation_package_id: string; items: {release_id: string; document_id: string; version: number; sha256: string}[]}>(
+      request<{preparation_package_id: string; items: {release_id: string; document_id: string; version: number; sha256: string;media_type?:string;archive_path?:string}[]}>(
         `/api/v1/patron/preparation/${encodeURIComponent(preparationPackageId)}/buyer-price-releases`,
       ),
     prepareSubmissionPackage: (
@@ -1552,6 +1553,13 @@ export function createApiClient(
       request<PublishedFinancialReport>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/financial-reports/${encodeURIComponent(reportId)}`,
       ),
+    listNativePriceTemplates:(caseId:string)=>request<NativeTemplateCatalog>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/native-price-templates`),
+    inspectNativePriceTemplate:(caseId:string,id:string)=>request<NativeTemplateInspection>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/native-price-templates/${encodeURIComponent(id)}`),
+    listNativePrices:(caseId:string)=>request<NativePriceCatalog>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/native-price-drafts`),
+    getNativePrice:(caseId:string,id:string)=>request<NativePriceView>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/native-price-drafts/${encodeURIComponent(id)}`),
+    downloadNativePrice:(caseId:string,id:string)=>requestBlob(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/native-price-drafts/${encodeURIComponent(id)}/file`),
+    generateNativePrice:(caseId:string,input:NativePriceInput)=>request<NativePriceReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/native-price-drafts`,{method:'POST',body:JSON.stringify(input)}),
+    releaseNativePrice:(caseId:string,id:string,input:BuyerPriceReleaseInput)=>request<NativePriceReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/native-price-drafts/${encodeURIComponent(id)}/releases`,{method:'POST',body:JSON.stringify(input)}),
     recordBuyerPriceRelease: (caseId: string, documentId: string, version: number, input: BuyerPriceReleaseInput) =>
       request<BuyerPriceReleaseReceipt>(`/api/v1/patron/cases/${encodeURIComponent(caseId)}/buyer-price-drafts/${encodeURIComponent(documentId)}/versions/${version}/releases`, {method: "POST", body: JSON.stringify(input)}),
     listBuyerPriceReleases: (caseId: string, documentId: string, version: number) =>

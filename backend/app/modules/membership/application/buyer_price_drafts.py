@@ -11,6 +11,11 @@ from app.modules.membership.application.buyer_price_draft_commands import (
     SaveBuyerPriceDraftCommand,
 )
 from app.modules.membership.application.buyer_price_preview import project_commercial_price
+from app.modules.membership.application.native_buyer_price import (
+    GenerateNativeBuyerPriceCommand,
+    NativeBuyerPriceReader,
+    ReleaseNativeBuyerPriceCommand,
+)
 from app.platform.events.dispatcher import CommandContext, CommandDispatcher, DispatchResult
 from app.platform.security.authorization import (
     AuthorizationPolicyPort,
@@ -67,10 +72,12 @@ class PatronBuyerPriceDraftService:
         reader: BuyerPriceDraftReader,
         dispatcher: CommandDispatcher,
         policy: AuthorizationPolicyPort,
+        native_reader: NativeBuyerPriceReader | None = None,
     ):
         self._reader = reader
         self._dispatcher = dispatcher
         self._policy = policy
+        self._native_reader = native_reader
 
     def _authorize(
         self, actor: ActorContext, case_id: UUID, now: datetime, *, write=False, release=False
@@ -229,3 +236,86 @@ class PatronBuyerPriceDraftService:
             "commercial_sha256": hashlib.sha256(content).hexdigest(),
             "content": content.decode("utf-8"),
         }
+
+    def _authorize_native_source(self, actor: ActorContext, case_id: UUID, now: datetime):
+        decision = self._policy.authorize(
+            context=actor,
+            request=AuthorizationRequest(
+                action=Capability.CASE_DCE_READ,
+                resource=AuthorizationResource(
+                    resource_type="CASE_DCE_READING",
+                    resource_id=case_id,
+                    tenant_id=actor.tenant_id,
+                    classification=DataClassification.INTERNAL_OPERATIONAL,
+                    case_id=case_id,
+                ),
+                evaluated_at=now,
+            ),
+        )
+        if not decision.allowed:
+            raise PermissionError("FORBIDDEN")
+
+    def _native(self) -> NativeBuyerPriceReader:
+        if self._native_reader is None:
+            raise ValueError("NATIVE_PRICE_UNAVAILABLE")
+        return self._native_reader
+
+    def native_templates(self, *, actor: ActorContext, case_id: UUID, now: datetime):
+        self._authorize(actor, case_id, now)
+        self._authorize_native_source(actor, case_id, now)
+        return self._native().templates(actor=actor, case_id=case_id)
+
+    def inspect_native_template(
+        self, *, actor: ActorContext, case_id: UUID, document_id: UUID, now: datetime
+    ):
+        self._authorize(actor, case_id, now)
+        self._authorize_native_source(actor, case_id, now)
+        return self._native().inspect(actor=actor, case_id=case_id, document_id=document_id)
+
+    def native_versions(self, *, actor: ActorContext, case_id: UUID, now: datetime):
+        self._authorize(actor, case_id, now)
+        self._authorize_native_source(actor, case_id, now)
+        return self._native().list_versions(actor=actor, case_id=case_id)
+
+    def native_artifact(
+        self, *, actor: ActorContext, case_id: UUID, artifact_id: UUID, now: datetime
+    ):
+        self._authorize(actor, case_id, now)
+        self._authorize_native_source(actor, case_id, now)
+        return self._native().get(actor=actor, case_id=case_id, artifact_id=artifact_id)
+
+    def native_file(self, *, actor: ActorContext, case_id: UUID, artifact_id: UUID, now: datetime):
+        self._authorize(actor, case_id, now)
+        self._authorize_native_source(actor, case_id, now)
+        return self._native().file(actor=actor, case_id=case_id, artifact_id=artifact_id)
+
+    def execute_native(
+        self,
+        *,
+        actor: ActorContext,
+        command: GenerateNativeBuyerPriceCommand | ReleaseNativeBuyerPriceCommand,
+        now: datetime,
+    ):
+        self._authorize(
+            actor,
+            command.case_id,
+            now,
+            write=isinstance(command, GenerateNativeBuyerPriceCommand),
+            release=isinstance(command, ReleaseNativeBuyerPriceCommand),
+        )
+        self._authorize_native_source(actor, command.case_id, now)
+        self._native()
+        return self._dispatcher.dispatch(
+            command=command,
+            context=CommandContext(
+                tenant_id=actor.tenant_id,
+                actor_id=actor.actor_id,
+                actor_kind=actor.actor_kind.value,
+                received_at=now,
+                identity_id=actor.identity_id,
+                membership_id=actor.membership_id,
+                session_id=actor.session_id,
+                case_id=command.case_id,
+                correlation_id=actor.correlation_id,
+            ),
+        )

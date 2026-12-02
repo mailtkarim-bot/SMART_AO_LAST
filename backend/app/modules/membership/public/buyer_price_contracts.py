@@ -16,7 +16,7 @@ class BuyerPriceItemRequest(BuyerPriceItemInput):
 class BuyerPricePreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_revision: int = Field(ge=0, strict=True)
-    items: list[BuyerPriceItemRequest] = Field(min_length=1, max_length=50)
+    items: list[BuyerPriceItemRequest] = Field(min_length=1, max_length=200)
 
 
 class BuyerPriceLineResponse(BaseModel):

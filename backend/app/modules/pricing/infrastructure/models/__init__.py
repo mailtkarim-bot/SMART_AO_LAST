@@ -35,6 +35,10 @@ from app.modules.pricing.infrastructure.models.financial import (
     PricingScenarioRecord,
     PricingScenarioTransitionRecord,
 )
+from app.modules.pricing.infrastructure.models.native_buyer_price import (
+    native_price_artifacts,
+    native_price_releases,
+)
 from app.modules.pricing.infrastructure.models.partner_offer_line_comparison import (
     PartnerOfferLineComparisonRecord,
     PartnerOfferLineGroupRecord,
@@ -53,6 +57,8 @@ from app.modules.pricing.infrastructure.models.position_review import (
 )
 
 __all__ = [
+    "native_price_artifacts",
+    "native_price_releases",
     "buyer_price_release_acts",
     "BuyerPriceDraftRecord",
     "BuyerPriceDraftVersionRecord",

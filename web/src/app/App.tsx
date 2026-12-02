@@ -1,3 +1,4 @@
+import type {NativeGenerationIntents} from "../features/draft/nativePriceTypes";
 import { PreparationOpeningPanel } from "../features/wizard/PreparationOpeningPanel";
 import { useOwnedState } from "../shared/useOwnedState";
 import { TeamAccessPanel } from "../features/auth/TeamAccessPanel";
@@ -204,6 +205,7 @@ function App() {
   const[capacityPendingStore]=useState(()=>new CapacityPendingStore());
   const[handoverPendingStore]=useState(()=>new HandoverIntentStore());
   const[buyerDocxPendingStore]=useState(()=>new BuyerDocxIntentStore());
+  const[nativePriceGenerationIntents]=useState<NativeGenerationIntents>(()=>new Map());
   const[buyerPriceReleaseIntents]=useState<BuyerPriceReleaseIntents>(()=>new Map());
   const[changePendingStore]=useState(()=>new ChangeIntentStore());
   const[cashPendingStore]=useState<CashPendingStore>(()=>new Map());
@@ -1513,7 +1515,7 @@ function App() {
         )}
 
         {businessReady && currentActor?.actor_kind === "PATRON_ADMIN" && selectedCaseId && (
-          <BuyerPriceDraftsPanel api={api} releaseIntents={buyerPriceReleaseIntents} caseId={selectedCaseId} report={financialDraft.publishedReport?.case_id === selectedCaseId ? financialDraft.publishedReport : null} ownerKey={analysisIntentOwnerKey}/>
+          <BuyerPriceDraftsPanel api={api} nativeGenerationIntents={nativePriceGenerationIntents} releaseIntents={buyerPriceReleaseIntents} caseId={selectedCaseId} report={financialDraft.publishedReport?.case_id === selectedCaseId ? financialDraft.publishedReport : null} ownerKey={analysisIntentOwnerKey}/>
         )}
 
         {businessReady && (currentActor?.actor_kind === "PATRON_ADMIN" || currentActor?.actor_kind === "COLLABORATEUR") && selectedCaseId && (
