@@ -36,3 +36,7 @@ up:
 
 down:
 	docker compose down --remove-orphans
+
+.PHONY: recette-sauvegarde
+recette-sauvegarde:
+	python3 scripts/local_recovery.py backup

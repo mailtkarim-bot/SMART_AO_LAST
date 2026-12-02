@@ -6,6 +6,8 @@
 
 **Remise en ordre du21/11 :** le [plan unique](00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) commence désormais par les faits métier L01–L11 et le code réellement livré, puis les trois résultats R1 à terminer : offre, chantier/clôture et version locale reproductible. Le cahier technique conserve ses exigences et reçoit une clarification de lecture ; ses campagnes datées ne sont pas une autre file de travail.
 
+- [R1-06 — sauvegarde, restauration isolée et installation distincte,02/12](05_Qualification_locale/R1_06_LIVRAISON_LOCALE_2026-12-02.md) — reprise technique vérifiée, recette navigateur arrêtée au MFA utilisateur ; R1 reste ouvert, aucune acceptation réelle.
+
 - [R1-05 — continuité du pli natif,02/12](05_Qualification_locale/R1_05_CONTINUITE_PLI_NATIF_2026-12-02.md) — correction de la revalidation du prix remplacé, passation/exécution/clôture intégrées sans cash privé ni accord hérité ; preuve navigateur complète réservée à R1-06.
 
 - [R1-04 — DPGF native livrée localement,02/12](05_Qualification_locale/R1_04_DPGF_NATIVE_2026-12-02.md) — version, relecture/libération propre et XLSX dans le pli exact, source réelle inspectée et manques préservés. Le plan fixe R1-05 comme chantier logiciel ; aucune offre réelle ou conformité acquise.

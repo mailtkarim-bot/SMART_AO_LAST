@@ -6,7 +6,7 @@ services:
   postgres:
     labels: *recipe-labels
     ports: !override
-      - "127.0.0.1:55448:5432"
+      - "127.0.0.1:${SMART_AO_RECIPE_DB_PORT:-55448}:5432"
   migrate:
     image: ${SMART_AO_RECIPE_PROJECT:?}-backend
     labels: *recipe-labels
@@ -53,7 +53,7 @@ services:
       context: .
       dockerfile: ops/docker/frontend.Dockerfile
     ports:
-      - "127.0.0.1:5174:8080"
+      - "127.0.0.1:${SMART_AO_RECIPE_HTTP_PORT:-5174}:8080"
     depends_on:
       backend:
         condition: service_healthy

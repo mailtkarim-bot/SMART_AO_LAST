@@ -184,12 +184,14 @@ def prepare_profile(directory: Path) -> dict[str, str]:
     return read_profile(path)
 
 
-def write_credentials(directory: Path, profile: dict[str, str], tenant_id: str) -> Path:
+def write_credentials(
+    directory: Path, profile: dict[str, str], tenant_id: str, *, url: str = URL
+) -> Path:
     path = directory / "credentials.json"
     write_private(
         path,
         {
-            "url": URL,
+            "url": url,
             "tenant_id": tenant_id,
             "email": profile["email"],
             "password": profile["password"],
@@ -337,10 +339,61 @@ def require_owned_resources(docker: list[str], project: str, recipe_id: str, env
                 raise ValueError("FOREIGN_RECIPE_RESOURCES")
 
 
+def installation_options(instance, http_port, postgres_port):
+    base = ROOT / ".local-proofs/recette-r1"
+    if instance is None:
+        if http_port is not None or postgres_port is not None:
+            raise ValueError("NAMED_INSTALLATION_REQUIRED")
+        return base, 5174, 55448
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", instance):
+        raise ValueError("INVALID_INSTALLATION_NAME")
+    private_directory(base)
+    private_directory(base / "instances")
+    directory = base / "instances" / instance
+    private_directory(directory)
+    lock_fd = os.open(directory / "startup.lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(lock_fd, "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        settings = directory / "installation.json"
+        previous = None
+        if settings.exists() or settings.is_symlink():
+            if settings.is_symlink() or settings.stat().st_mode & 0o077:
+                raise ValueError("PRIVATE_FILE_REQUIRED")
+            previous = json.loads(settings.read_text())
+            if previous.get("kind") != "LOCAL_R1_INSTALLATION_V1":
+                raise ValueError("INVALID_INSTALLATION_PROFILE")
+        http = http_port if http_port is not None else previous["http_port"] if previous else 5175
+        pg = (
+            postgres_port
+            if postgres_port is not None
+            else previous["postgres_port"]
+            if previous
+            else 55450
+        )
+        reserved = {5174, 5432, 8000, 55448, 55449}
+        if (
+            any(
+                type(port) is not int or not 1024 <= port <= 65535 or port in reserved
+                for port in (http, pg)
+            )
+            or http == pg
+        ):
+            raise ValueError("INVALID_INSTALLATION_PORT")
+        current = {"kind": "LOCAL_R1_INSTALLATION_V1", "http_port": http, "postgres_port": pg}
+        if previous is not None and previous != current:
+            raise ValueError("INSTALLATION_PORTS_CHANGED")
+        if previous is None:
+            write_private(settings, json.dumps(current))
+        return directory, http, pg
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Recette R1 locale synthétique, sans réinitialisation"
     )
+    parser.add_argument("--instance", help="Recette locale distincte, nom simple")
+    parser.add_argument("--http-port", type=int)
+    parser.add_argument("--postgres-port", type=int)
     parser.add_argument("--bootstrap-only", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.bootstrap_only:
@@ -367,7 +420,10 @@ def main() -> int:
         return 0
     if os.getenv("SMART_AO_ENV", "development") != "development":
         raise ValueError("LOCAL_SYNTHETIC_PROFILE_REQUIRED")
-    directory = ROOT / ".local-proofs/recette-r1"
+    directory, http_port, postgres_port = installation_options(
+        args.instance, args.http_port, args.postgres_port
+    )
+    url = URL if args.instance is None else f"http://127.0.0.1:{http_port}"
     private_directory(directory)
     lock_fd = os.open(directory / "startup.lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     with os.fdopen(lock_fd, "a") as lock:
@@ -385,6 +441,8 @@ def main() -> int:
         project = "smartao-r1-" + profile["recipe_id"][:12]
         require_owned_resources(docker, project, profile["recipe_id"], env)
         values = {
+            "SMART_AO_RECIPE_HTTP_PORT": str(http_port),
+            "SMART_AO_RECIPE_DB_PORT": str(postgres_port),
             "SMART_AO_RECIPE_ID": profile["recipe_id"],
             "SMART_AO_RECIPE_STATE_DIR": str(directory),
             "SMART_AO_RECIPE_UID": str(os.getuid()),
@@ -437,9 +495,9 @@ def main() -> int:
         if not isinstance(encoded, str) or len(encoded) > 12_000_000:
             raise ValueError("CORPUS_TOO_LARGE")
         corpus_path = write_corpus(directory, base64.b64decode(encoded, validate=True))
-        receipt = write_credentials(directory, profile, payload["tenant_id"])
+        receipt = write_credentials(directory, profile, payload["tenant_id"], url=url)
         print(
-            f"Recette synthétique : {URL}\nIdentifiants privés : {receipt}\n"
+            f"Recette synthétique : {url}\nIdentifiants privés : {receipt}\n"
             f"Pièces synthétiques V1/V2 : {corpus_path}"
         )
     return 0

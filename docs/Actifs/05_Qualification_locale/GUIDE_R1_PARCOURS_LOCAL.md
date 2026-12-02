@@ -93,3 +93,31 @@ Limites natives actuelles : EUR sans conversion, cellules vides explicites, arit
 3. Chaque changement référence la passation exacte ; applicabilité, impacts et actions sont des déclarations humaines distinctes. Sans source courante, arrêter la nouvelle action et reprendre les sources.
 4. Dans le dossier de clôture, relire actions, réception, réserves et paiement déclaré avec leurs preuves ; UNKNOWN ne vaut ni réception acquise ni encaissement certain.
 5. Après remplacement du prix natif, l'ancien pli est à revoir : nouvelle DPGF, libération, P5 et passation avec relecture propre. Les anciens reçus/actions restent historiques ou à revoir ; ils ne sont pas transférés. La recette intégrée services/HTTP du02/12 est qualifiée ; la démonstration complète à l'écran appartient à R1-06.
+
+## Sauvegarde et exercice de restauration locale — opérateur technique
+
+Ces commandes ne sont pas des gestes métier et ne modifient aucune porte. Fermer les formulaires en cours avant la sauvegarde : le backend et ses workers sont brièvement arrêtés, puis les seuls conteneurs précédemment en marche redémarrent. La base et les volumes ne sont ni supprimés ni réinitialisés.
+
+```bash
+make recette-sauvegarde
+python3 scripts/local_recovery.py verify CHEMIN_PRIVE_DU_PAQUET
+python3 scripts/local_recovery.py restore-check CHEMIN_PRIVE_DU_PAQUET
+```
+
+Remplacer le chemin par celui affiché par la sauvegarde, sous `.local-proofs/recette-r1/backups/`. `verify` contrôle seulement les fichiers et leurs empreintes. `restore-check` restaure dans un PostgreSQL temporaire sans port ni réseau externe, compare les données et sources, puis supprime cette seule cible. Il ne remplace jamais l'installation courante et ne prétend pas tester l'interface. Aucune restauration en place n'est proposée.
+
+Conserver le paquet privé et les images Docker indiquées dans son manifeste : l'exercice refuse de télécharger une image manquante. Le paquet contient le profil chiffrant et les données privées ;0600/0700, hors Git et partage, sans chiffrement de paquet ajouté. Ne pas supprimer le profil courant ni les volumes pour reprendre. Après redémarrage, retrouver le contexte, la même Affaire et l'historique ; réauthentification et nouvelle MFA peuvent être nécessaires.
+
+## Installation de recette distincte
+
+Pour vérifier un démarrage neuf sans réinitialiser l'installation conservée :
+
+```bash
+python3 scripts/local_acceptance.py --instance r106 --http-port 5175 --postgres-port 55450
+```
+
+Le profil et les secrets sont créés sous `.local-proofs/recette-r1/instances/r106/`, avec une base et des volumes propres. L'application est sur `http://127.0.0.1:5175`. Reprendre ensuite avec `python3 scripts/local_acceptance.py --instance r106` : les ports enregistrés sont réutilisés ; leur changement est refusé. Les ports de l'installation conservée et de la base de tests sont réservés. Ne pas mélanger les profils navigateur des installations : les cookies peuvent être partagés entre ports d'un même hôte.
+
+Pour sauvegarder cette installation nommée, utiliser `python3 scripts/local_recovery.py --instance r106 backup`. Aucun dossier, accord, second facteur ou affectation n'est prérempli. Consulter ses propres identifiants privés, se connecter, puis enrôler personnellement TOTP dans l'interface. Les codes et URI MFA restent hors du chat et des fichiers de preuve. La recette des invitations et des trois rôles suit les gestes du guide, sans SQL métier.
+
+Sur la machine qualifiée le02/12, deux scanners ClamAV ne sont pas maintenus simultanément en raison de la mémoire disponible. Le démarrage neuf a été vérifié avec son scanner réel, puis le scanner de l'installation d'origine a été rétabli. Le scanner de `r106` est arrêté : l'accès de connexion reste disponible, mais aucune admission de document n'est qualifiée dans cet état. Avant une recette DCE sur cette instance, l'opérateur doit organiser à nouveau l'alternance des scanners. Ne pas interpréter la disponibilité de la page de connexion comme une admission DCE prête.

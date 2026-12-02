@@ -170,3 +170,56 @@ def test_corpus_bundle_does_not_follow_a_destination_symlink(tmp_path):
     with pytest.raises(ValueError, match="PRIVATE_FILE_REQUIRED"):
         module.write_corpus(directory, data)
     assert target.read_bytes() == b"preserve"
+
+
+def test_named_installation_has_private_state_and_stable_independent_ports(tmp_path, monkeypatch):
+    m = recipe()
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    first = m.installation_options("r106", 5175, 55450)
+    assert first == (tmp_path / ".local-proofs/recette-r1/instances/r106", 5175, 55450)
+    assert m.installation_options("r106", None, None) == first
+    with pytest.raises(ValueError, match="INSTALLATION_PORTS_CHANGED"):
+        m.installation_options("r106", 5176, 55450)
+    assert m.installation_options(None, None, None) == (
+        tmp_path / ".local-proofs/recette-r1",
+        5174,
+        55448,
+    )
+
+
+@pytest.mark.parametrize(
+    "name,http,pg",
+    [
+        ("../foreign", 5175, 55450),
+        ("r106", 5174, 55450),
+        ("r106", 5175, 55448),
+        ("r106", 5175, 55449),
+        ("r106", 80, 55450),
+        ("r106", 5175, 70000),
+        (None, 5175, 55450),
+    ],
+)
+def test_installation_refuses_foreign_paths_and_reserved_ports(
+    tmp_path, monkeypatch, name, http, pg
+):
+    m = recipe()
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    with pytest.raises(ValueError):
+        m.installation_options(name, http, pg)
+
+
+def test_named_installation_refuses_configuration_during_an_active_start(tmp_path, monkeypatch):
+    import fcntl
+
+    m = recipe()
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    base = tmp_path / ".local-proofs/recette-r1"
+    m.private_directory(base)
+    m.private_directory(base / "instances")
+    directory = base / "instances/r106"
+    m.private_directory(directory)
+    with (directory / "startup.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(BlockingIOError):
+            m.installation_options("r106", 5175, 55450)
+    assert not (directory / "installation.json").exists()

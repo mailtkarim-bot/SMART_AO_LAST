@@ -4,7 +4,7 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
-**Prochaine étape unique :** R1-06 — livrer une version locale reproductible et sa recette complète avec trois rôles, reprises et limites explicites, sans dépôt externe ni GO public.
+**Prochaine étape unique :** R1-06 — achever l’enrôlement MFA utilisateur de la recette distincte, puis vérifier les trois rôles et le parcours complet avec reprises et limites explicites, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -99,6 +99,16 @@ L’Owner demande de distinguer les blocages et de poursuivre le premier chantie
 - [ ] Démonstration navigateur complète et installation/restauration reproductibles des trois rôles : R1-06, pas acquises par ces tests.
 
 **Curseur R1-05 → R1-06, résultat logiciel seulement.** Aucun changement de porte, de schéma ou de permissions ; aucun prix, attribution ou accord créé dans le pilote réel. Les sources entreprise/prix et les actes réels ne sont pas réputés fournis. Relevé : [continuité du pli natif](../05_Qualification_locale/R1_05_CONTINUITE_PLI_NATIF_2026-12-02.md). Code restant : corriger les blocages observés de la recette locale R1-06. Preuve manquante : parcours complet à l'écran, installation/restauration et reprise. Actes Owner en attente : ceux du dossier réel uniquement, aucun consentement transféré.
+
+## R1-06 — reprise technique et installation distincte,02/12
+
+- [x] Sauvegarde locale cohérente : base, volume privé et profil chiffrant, manifeste/SHA et redémarrage des seuls écrivains existants, y compris sur erreur.
+- [x] Exercice de restauration isolé :186tables/5401lignes identiques,58fichiers,52sources vérifiées ; cible jetable seule supprimée, installation d'origine saine.
+- [x] Installation neuve nommée `r106`, profil/volumes/ports propres, ports de l'installation conservée et des tests protégés ; démarrage réel avec migrations/scan/bootstrap, connexion Patron jusqu'à MFA.
+- [ ] Enrôlement MFA effectué par l'utilisateur, invitations/affectations et parcours des trois rôles à l'écran : pas acquis par les tests précédents.
+- [ ] Recette intégrale et présentation des limites/acceptation locale : R1 reste ouvert.
+
+**Curseur R1-06 → R1-06.** Code livré : `scripts/local_recovery.py`, lanceur nommable et configuration Compose ;38tests ciblés,86architecture, Ruff/mypy. Preuve : [livraison locale R1-06](../05_Qualification_locale/R1_06_LIVRAISON_LOCALE_2026-12-02.md). Blocage humain précis : activation MFA de la recette neuve non confirmée ; la revue automatique a refusé de conserver son URI secrète dans les preuves. Ne pas contourner ce refus ni inventer un acte Owner. Restant logiciel/preuve : finir la recette navigateur, compléter le paquet de référence si nécessaire et corriger ses blocages. Aucun nouveau prix, accord ou pli dans le pilote réel. Deux scanners simultanés non qualifiés sur cette machine ; scanner d'origine rétabli, celui de r106 arrêté après sa qualification.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
@@ -266,7 +276,7 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 
 - [ ] Fournir un jeu synthétique de référence et une variante à manques, avec données/hypothèses et étapes d’import explicites.
 - [ ] Rejouer les parcours, changements de rôle/Affaire, rectificatif, prix remplacé et interruption/reprise ; corriger les défauts utilisateur observés ensemble.
-- [ ] Vérifier l’installation et la restauration sans effacer l’histoire ; qualifier les limites de reprise encore ouvertes.
+- [x] Vérifier installation distincte et restauration technique sans effacer l’histoire ; limites de ressources et reprise humaine MFA explicites. La recette à l’écran reste ouverte.
 - [ ] Faire une passe d’intégration : backend approprié, frontend, types/lint/build, migrations et sécurité. Les tests PostgreSQL partagent une base jetable séquentiellement ; frontend à un worker sur cette machine, sans constructions lourdes simultanées.
 - [ ] Consolider Git/CI et figer la version de recette, en distinguant commit local, branche publiée et intégration main réellement validée.
 - [ ] Présenter l’acceptation R1 avec liste des limites. **R1 ne se ferme qu’ici.**
@@ -276,7 +286,7 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 | Jalon | Résultat attendu | État / précondition |
 |---|---|---|
 | R0 — socle | Socle Git/CI traçable et reproductible | Clos historiquement sur `r0-recette-20261112`, PR1 ; ne qualifie pas les corrections R1 actuelles |
-| R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | En cours, livraison1 active |
+| R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | En cours, livraison3 active ; recette réelle et parcours navigateur non clos |
 | R2 — pilote représentatif | Corpus autorisé, formats/volumes représentatifs, robustesse, restauration, budget et limites métier mesurés | Non commencé ; autorisation et corpus à préparer |
 | R3 — exploitation encadrée | Sécurité, supervision, support, sauvegardes/restauration, déploiement et décision d’ouverture sur preuves | Non commencé ; pas de GO public |
 
