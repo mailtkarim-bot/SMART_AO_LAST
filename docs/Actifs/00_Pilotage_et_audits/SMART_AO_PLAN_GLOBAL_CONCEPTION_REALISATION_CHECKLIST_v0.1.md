@@ -1,16 +1,16 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 2 décembre 2026, après livraison locale de la DPGF native versionnée, relecture/libération propre et intégration au ZIP ; recettes réelles et production restent distinctes.
+**Révisé le :** 2 décembre 2026, après qualification du pli natif vers passation/exécution/clôture et correction du contrôle de prix remplacé ; recette UI complète, dossier réel et production restent distincts.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
-**Seule livraison active :** 1 — Produire une offre acheteur utilisable, du DCE au pli exact.
-**Prochaine étape unique :** R1-05 — qualifier la continuité du pli natif exact vers la passation au conducteur, puis l’exécution et la clôture, sans exposition financière privée ni accord hérité.
+**Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
+**Prochaine étape unique :** R1-06 — livrer une version locale reproductible et sa recette complète avec trois rôles, reprises et limites explicites, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif de développement : R1-05, sur 6 étapes de R1.** R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif de développement : R1-06, sur 6 étapes de R1.** R1-05 est qualifié côté logiciel par une chaîne native complète services/HTTP/PostgreSQL et composants ; la recette navigateur des trois rôles reste à démontrer dans R1-06. R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
@@ -18,8 +18,8 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 | R1-02 | EN ATTENTE DOSSIER — NON CLOS | Traiter la relecture humaine puis préparer la revue formelle et son snapshot exact | Observations et sources qualifiées sans accord hérité ; snapshot/transmission formels seulement après leurs prérequis, avec actes et reçus exacts |
 | R1-03 | QUALIFIÉ LOGICIEL — RECETTE RÉELLE OUVERTE | Relire et libérer le prix commercial versionné | Données de prix réelles fournies ou hypothèses déclarées, octets relus, acte humain distinct et retrouvé |
 | R1-04 | LIVRÉ LOCAL — NATIF ; RECETTE RÉELLE OUVERTE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
-| R1-05 | ▶ EN COURS — LOGICIEL | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
-| R1-06 | À SUIVRE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
+| R1-05 | QUALIFIÉ LOGICIEL — RECETTE UI OUVERTE | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
+| R1-06 | ▶ EN COURS — LIVRAISON LOCALE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
 
 **Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
 
@@ -89,6 +89,16 @@ L’Owner demande de distinguer les blocages et de poursuivre le premier chantie
 - [x] 102tests backend,86architecture,962frontend verts/4ignorés, types/lint/build/Ruff/mypy et scans ciblés sans finding/erreur ; migration154 locale appliquée après sauvegarde, sources/CRT/SHA et compteurs réels préservés. Inspection UI réelle Patron/MFA, génération bloquée sans sélection publiée.
 
 **Curseur de développement : R1-04 → R1-05.** La fonctionnalité native et sa chaîne sont livrées ; aucun prix réel n’est libéré et aucune conformité n’est présumée. Limites : cellules hors liaisons NOT_ASSESSED, formules conservées sans recalcul, arithmétique/sommes scalaires locales reconnues, précision15chiffres et EUR ; autres cadres/métadonnées/formules/devises refusés ou à qualifier. Reprise d’intention en mémoire app seulement. Pas de qualification visuelle complète de l’export mobile/Excel ni dépôt réel. Preuves : `R1_04_DPGF_NATIVE_2026-12-02.md` et guide UI actualisé. Le manque natif n’est plus renvoyé à Owner ; les montants réels restent un apport métier séparé, pas un préalable au chantier logiciel suivant.
+
+## R1-05 — continuité native qualifiée au02/12
+
+- [x] Ancien pli natif revalidé avant création de passation ; prix remplacé ou altéré refusé sans détail financier exposé.
+- [x] Lecture courante : motif fermé OFFER_PACKAGE_REVIEW_REQUIRED et empreinte modifiée ; contextes d'exécution liés deviennent à revoir.
+- [x] Même Affaire de test : deux plis XLSX exacts avec nouveaux actes/P5, passations et reçus distincts, changements/actions puis réception/réserves/paiement déclaré et requalification ; cash privé absent des projections conducteur.
+- [x] Régression rouge puis verte ;33 scénarios de persistance/passation/clôture et1 recette native complète,37 applicatifs/API,35 frontend ciblés et86 architecture réussis. Ruff/mypy et Semgrep2fichiers sans finding.
+- [ ] Démonstration navigateur complète et installation/restauration reproductibles des trois rôles : R1-06, pas acquises par ces tests.
+
+**Curseur R1-05 → R1-06, résultat logiciel seulement.** Aucun changement de porte, de schéma ou de permissions ; aucun prix, attribution ou accord créé dans le pilote réel. Les sources entreprise/prix et les actes réels ne sont pas réputés fournis. Relevé : [continuité du pli natif](../05_Qualification_locale/R1_05_CONTINUITE_PLI_NATIF_2026-12-02.md). Code restant : corriger les blocages observés de la recette locale R1-06. Preuve manquante : parcours complet à l'écran, installation/restauration et reprise. Actes Owner en attente : ceux du dossier réel uniquement, aucun consentement transféré.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
@@ -221,7 +231,7 @@ Ces ajouts sont du code de production, avec leurs tests. Ils complètent L06/L08
 
 ## 4. File de livraison : trois résultats, dans cet ordre
 
-### Livraison 1 — Produire une offre acheteur utilisable — ACTIVE
+### Livraison 1 — Produire une offre acheteur utilisable — RECETTE OUVERTE
 
 **Démonstration attendue :** depuis le DCE synthétique, le Préparateur rédige une réponse sourcée, le Patron relit ses pièces et le prix proposé, puis retrouve un ZIP exact après les actes autorisés. Un rectificatif ou un prix remplacé impose une nouvelle version et de nouvelles revues ; l’ancien paquet reste historique.
 
@@ -233,7 +243,7 @@ Ces ajouts sont du code de production, avec leurs tests. Ils complètent L06/L08
 - [ ] Reprendre après rectificatif/prix remplacé et retrouver le nouveau pli sans accord hérité.
 - [ ] Décider la clôture locale de cette livraison sur le résultat visible et une liste courte de limites.
 
-**Prochain code précis.** Partir du chemin `useCollaboratorWizard.ts` → `preparation/application/review.py` → couverture / `BuyerDocxForm.tsx` → `PreparationReviewPanel.tsx` → snapshot transmis. Vérifier d’abord pourquoi la réponse reste non admissible, distinguer ce qui relève du contrat et du logiciel, puis corriger le minimum jusqu’au document rédigé et transmis. Ne pas refaire la sauvegarde de prix, les catalogues ou le moteur DOCX clos localement.
+**Piste historique de la livraison1, pas une prochaine tâche concurrente.** Partir du chemin `useCollaboratorWizard.ts` → `preparation/application/review.py` → couverture / `BuyerDocxForm.tsx` → `PreparationReviewPanel.tsx` → snapshot transmis. Vérifier d’abord pourquoi la réponse reste non admissible, distinguer ce qui relève du contrat et du logiciel, puis corriger le minimum jusqu’au document rédigé et transmis. Ne pas refaire la sauvegarde de prix, les catalogues ou le moteur DOCX clos localement.
 
 **Données de recette, pas liste de bugs.** L’Affaire conservée contient29 exigences, une proposition liée et28 rattachements absents. Cela ne démontre ni28 bugs ni28 justificatifs obligatoires de même nature. Examiner la portée exacte de chaque exigence et la couverture de réponse ; ne pas affecter la note de méthode génériquement ni supprimer des exigences pour obtenir un statut vert. Le prix fictif courant reste UNKNOWN sur HT/prix unitaire tant qu’une hypothèse n’est pas explicitement déclarée.
 
@@ -243,14 +253,14 @@ Ces ajouts sont du code de production, avec leurs tests. Ils complètent L06/L08
 
 **Démonstration attendue :** le Conducteur ouvre la passation du pli exact, retrouve les engagements, déclare un changement et ses actions, puis la réception, les réserves et le paiement déclaré. Une source remplacée retire les validations courantes sans effacer l’historique.
 
-- [ ] Raccorder et exercer la même Affaire issue de la livraison1, depuis `CaseHandoverPanel.tsx` jusqu’à `CaseContractChangePanel.tsx` et `CaseClosurePanel.tsx`.
+- [x] Continuité même Affaire native exercée par services/HTTP/PostgreSQL ;35 tests composants des panneaux de passation/changements/clôture. Preuve navigateur intégrale reportée explicitement en R1-06.
 - [ ] Résoudre les raccordements réellement manquants, notamment la continuité couplée A1/C3, sans contourner le refus quand la source manque.
-- [ ] Vérifier les nouvelles sources/actes après invalidation et l’absence de coûts, marges ou cash privés dans l’espace Conducteur.
+- [x] Vérifier les nouvelles sources/actes après invalidation et l’absence de coûts, marges ou cash privés dans l’espace Conducteur, dans la recette intégrée de test.
 - [ ] Décider la clôture locale avec réserves et reports explicités ; aucune réception ou règlement certain déduit.
 
 Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L11 depuis zéro et ne pas annoncer leur intégration à partir de tests isolés.
 
-### Livraison 3 — Fournir une version locale installable et une recette reproductible
+### Livraison 3 — Fournir une version locale installable et une recette reproductible — ACTIVE
 
 **Démonstration attendue :** une personne suit le guide depuis un démarrage propre avec les trois rôles, sans console/SQL métier ni UUID à rechercher, retrouve ses données après interruption et obtient les résultats1+2.
 

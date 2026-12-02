@@ -112,6 +112,12 @@ class CaseHandoverHandler(CommandHandler):
         )
         if authorization is None:
             raise CommandExecutionError("HANDOVER_OFFER_NOT_P5_AUTHORIZED")
+        from app.modules.submission.infrastructure.buyer_price import manifest_price_files
+
+        try:
+            manifest_price_files(session=session, package=package)
+        except CommandExecutionError as error:
+            raise CommandExecutionError("HANDOVER_OFFER_PACKAGE_REVIEW_REQUIRED") from error
         manifest_scope = package.manifest_json.get("scope")
         lot_numbers = (
             manifest_scope.get("lot_numbers", []) if isinstance(manifest_scope, dict) else []

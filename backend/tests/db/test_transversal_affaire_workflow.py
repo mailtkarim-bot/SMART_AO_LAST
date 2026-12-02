@@ -1312,6 +1312,11 @@ def test_shared_native_http_preserves_case_sources_and_denies_financial_access(
                 "manifest.json",
                 f"technical-response.{frame_extension}" if buyer_docx else "technical-response.md",
                 *(item["archive_path"] for item in frozen),
+                *(
+                    item["archive_path"]
+                    for item in packed["entries"]
+                    if item["kind"] == "RELEASED_BUYER_PRICE"
+                ),
             }
             from app.bootstrap.application import _build_preparation_storage
             from app.modules.enterprise.infrastructure.models import EnterpriseDocumentUploadRecord

@@ -321,7 +321,12 @@ def test_revised_prices_rebuild_a_sourced_response_packet_with_new_human_acts(
         parsed = json.loads(manifest)
         price = next(e for e in parsed["entries"] if e["kind"] == "OFFICIAL_PRICING_VERSION")
         assert price["snapshot_id"] == report
-        assert "financial_amounts" in parsed["exclusions"]
+        released = [e for e in parsed["entries"] if e["kind"] == "RELEASED_BUYER_PRICE"]
+        assert ("private_financial_data" if released else "financial_amounts") in parsed[
+            "exclusions"
+        ]
+        for item in released:
+            assert sha256(bundle.read(item["archive_path"])).hexdigest() == item["sha256"]
         assert not any("prix-revises" in name for name in bundle.namelist())
     final = get(fresh_url + "/final-control")
     assert final["p5_authorization_id"] == authorization != before["p5_authorization_id"]

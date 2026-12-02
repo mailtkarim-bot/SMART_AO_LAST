@@ -85,3 +85,11 @@ Le Préparateur retrouve la réponse de travail v3 dans sa préparation courante
 6. En cas de réponse perdue, reprendre la génération ou l’acte conservé, sans nouvelle saisie d’accord ; retrouver la pièce attendue ou l’historique. Cette mémoire dure pendant la navigation app, pas après rechargement complet : relire l’historique serveur après redémarrage. Aucun export n’est un dépôt externe.
 
 Limites natives actuelles : EUR sans conversion, cellules vides explicites, arithmétique locale/sommes scalaires et métadonnées passives reconnues, formules source conservées sans recalcul, précision Excel bornée. Un autre cadre/devise/formule doit rester refusé ou à qualifier. Les montants absents du pilote réel ne sont pas fabriqués pour poursuivre le développement.
+
+## Du pli exact à la clôture
+
+1. Après le P5 propre au pli courant et une attribution réellement sourcée, le Patron sélectionne ce pli dans la passation, rapproche explicitement ses engagements techniques et le contrat, puis publie la revue opérationnelle. P7 ne vaut pas ordre de service.
+2. Le Responsable affecté relit le document technique exact et les manques, puis accuse réception de cette seule version. Le ZIP et les données financières restent privés.
+3. Chaque changement référence la passation exacte ; applicabilité, impacts et actions sont des déclarations humaines distinctes. Sans source courante, arrêter la nouvelle action et reprendre les sources.
+4. Dans le dossier de clôture, relire actions, réception, réserves et paiement déclaré avec leurs preuves ; UNKNOWN ne vaut ni réception acquise ni encaissement certain.
+5. Après remplacement du prix natif, l'ancien pli est à revoir : nouvelle DPGF, libération, P5 et passation avec relecture propre. Les anciens reçus/actions restent historiques ou à revoir ; ils ne sont pas transférés. La recette intégrée services/HTTP du02/12 est qualifiée ; la démonstration complète à l'écran appartient à R1-06.

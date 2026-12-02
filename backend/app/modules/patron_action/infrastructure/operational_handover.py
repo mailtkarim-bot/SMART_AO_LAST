@@ -259,6 +259,14 @@ def current_handover_view(session, record, *, storage=None):
             SubmissionPackageRecord.id == record.submission_package_id,
         )
     )
+    from app.modules.submission.infrastructure.buyer_price import manifest_price_files
+
+    if package is not None:
+        try:
+            manifest_price_files(session=session, package=package)
+        except CommandExecutionError:
+            # Conducteur sees only a closed operational reason, never private source details.
+            reasons.append("OFFER_PACKAGE_REVIEW_REQUIRED")
     document = (
         session.scalar(
             sa.select(GeneratedTechnicalDocumentRecord).where(

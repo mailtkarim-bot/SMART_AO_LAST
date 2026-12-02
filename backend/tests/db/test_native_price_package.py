@@ -44,7 +44,7 @@ from tests.db.test_native_buyer_price import Storage
 def test_native_workbook_reaches_exact_zip_and_rebuild_requires_fresh_release_and_p5(
     services, session_factory
 ):
-    _, submission = services
+    preparation_service, submission = services
     raw = template()
     sha = sha256(raw).hexdigest()
     storage = Storage(raw)
@@ -97,6 +97,12 @@ def test_native_workbook_reaches_exact_zip_and_rebuild_requires_fresh_release_an
     actor, preparation, case = _prepare_generated_document(
         services, session_factory, template_setup=attach
     )
+    from app.modules.case.infrastructure.models.case import CaseRecord
+
+    with session_factory.begin() as s:
+        case_record = s.get(CaseRecord, case)
+        case_record.scope_kind = "MULTI_LOT"
+        case_record.scope_json = {"lot_numbers": ["1"]}
     report_id, line_id = uuid4(), uuid4()
     with session_factory.begin() as s:
         member = s.get(TenantMembershipRecord, actor.membership_id)
@@ -251,6 +257,71 @@ def test_native_workbook_reaches_exact_zip_and_rebuild_requires_fresh_release_an
         actor=actor, preparation_package_id=preparation, now=NOW
     )
     assert str(r1) in [r["release_id"] for r in options["items"]]
+    # P7 binds the exact authorized native packet, never its financial content.
+    from app.modules.patron_action.application.case_handover import (
+        CaseHandoverService,
+        case_handover_handlers,
+    )
+    from app.modules.patron_action.application.handover_commands import (
+        RecordCaseHandoverSnapshotCommand,
+    )
+    from app.modules.patron_action.application.outcome import (
+        CaseOutcomeService,
+        case_outcome_handlers,
+    )
+    from app.modules.patron_action.application.outcome_commands import RecordCaseOutcomeCommand
+    from app.modules.patron_action.infrastructure.handover_reader import (
+        SqlAlchemyCaseHandoverReader,
+    )
+
+    handover_dispatcher = CommandDispatcher(
+        session_factory=session_factory,
+        handlers={
+            **case_outcome_handlers(),
+            **case_handover_handlers(storage=preparation_service._storage),
+        },
+    )
+    handover = CaseHandoverService(
+        dispatcher=handover_dispatcher,
+        reader=SqlAlchemyCaseHandoverReader(session_factory, storage=preparation_service._storage),
+        policy=AuthorizationPolicy(),
+        storage=preparation_service._storage,
+    )
+    outcome_id = uuid4()
+    CaseOutcomeService(
+        dispatcher=handover_dispatcher,
+        session_factory=session_factory,
+        policy=AuthorizationPolicy(),
+    ).execute(
+        actor=actor,
+        now=NOW,
+        command=RecordCaseOutcomeCommand(
+            command_id=uuid4(),
+            idempotency_key=uuid4(),
+            outcome_id=outcome_id,
+            case_id=case,
+            lot_reference=m1["manifest"]["scope"]["lot_numbers"][0],
+            outcome="WON",
+            source_locator="fixture://native/award",
+        ),
+    )
+
+    def publish(identifier):
+        command = RecordCaseHandoverSnapshotCommand(
+            command_id=uuid4(),
+            idempotency_key=uuid4(),
+            snapshot_id=uuid4(),
+            case_id=case,
+            outcome_id=outcome_id,
+            submission_package_id=identifier,
+        )
+        handover.record(actor=actor, now=NOW, command=command)
+        return handover.read(actor=actor, case_id=case, now=NOW)[0]
+
+    h1 = publish(p1)
+    assert "OFFER_PACKAGE_REVIEW_REQUIRED" not in h1.source_reasons
+    assert str(r1) not in str(h1.snapshot_json) and str(report_id) not in str(h1.snapshot_json)
+
     r2, v2, b2 = native(2, "G3")
     assert (
         b2 != b1
@@ -261,6 +332,23 @@ def test_native_workbook_reaches_exact_zip_and_rebuild_requires_fresh_release_an
     )
     with pytest.raises(CommandExecutionError):
         submission.export(actor=actor, submission_package_id=p1, now=NOW)
+    stale_handover = handover.read(actor=actor, case_id=case, now=NOW)[0]
+    assert "OFFER_PACKAGE_REVIEW_REQUIRED" in stale_handover.source_reasons
+    assert stale_handover.view_sha256 != h1.view_sha256
+    from app.modules.pricing.infrastructure.operational_change_sources import context_state
+
+    with session_factory() as session:
+        state, reasons = context_state(
+            session,
+            tenant_id=actor.tenant_id,
+            case_id=case,
+            context={"handover_snapshot_id": str(h1.id), "expected_view_sha256": h1.view_sha256},
+            storage=preparation_service._storage,
+        )
+    assert state == "REVIEW_REQUIRED" and "OFFER_PACKAGE_REVIEW_REQUIRED" in reasons
+    assert str(r1) not in str(reasons) and str(report_id) not in str(reasons)
+    with pytest.raises(CommandExecutionError, match="HANDOVER_OFFER_PACKAGE_REVIEW_REQUIRED"):
+        publish(p1)
     p2, m2 = package(r2)
     assert (
         m2["manifest_sha256"] != m1["manifest_sha256"]
@@ -275,3 +363,9 @@ def test_native_workbook_reaches_exact_zip_and_rebuild_requires_fresh_release_an
     price = next(f for f in control.files if f.archive_path == "buyer-price.xlsx")
     assert price.presence == "VERIFIED_SOURCE" and "spreadsheetml" in price.media_type
     assert control.conformity == "UNKNOWN" and control.external_submission == "NOT_PERFORMED"
+
+    h2 = publish(p2)
+    assert h2.id != h1.id and h2.manifest_sha256 == m2["manifest_sha256"]
+    assert h2.receipts == ()
+    assert "OFFER_PACKAGE_REVIEW_REQUIRED" not in h2.source_reasons
+    assert str(r2) not in str(h2.snapshot_json) and str(report_id) not in str(h2.snapshot_json)

@@ -97,7 +97,10 @@ def packet_with_private_cash(session_factory, tmp_path, monkeypatch, handover_qu
                     assert secret.encode() not in content, (secret, name)
                 assert b"314159265" not in content, name
             manifest = json.loads(bundle.read("manifest.json"))
-            assert "financial_amounts" in manifest["exclusions"]
+            released = any(e["kind"] == "RELEASED_BUYER_PRICE" for e in manifest["entries"])
+            assert ("private_financial_data" if released else "financial_amounts") in manifest[
+                "exclusions"
+            ]
             assert all(e["kind"] != "CASH_SCHEDULE" for e in manifest["entries"])
 
     def first_or_last(factory, http, packet, control, phase, w):
