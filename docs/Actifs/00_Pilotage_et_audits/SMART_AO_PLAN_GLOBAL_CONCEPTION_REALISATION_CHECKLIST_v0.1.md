@@ -4,7 +4,7 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
-**Prochaine étape unique :** R1-06 — vérifier les trois rôles et le parcours complet sur la recette distincte, avec reprises et limites explicites, sans dépôt externe ni GO public.
+**Prochaine étape unique :** R1-06 — résoudre la reprise MFA de la recette sur autorisation explicite, puis vérifier les trois rôles et le parcours complet, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -110,6 +110,16 @@ L’Owner demande de distinguer les blocages et de poursuivre le premier chantie
 - [ ] Recette intégrale et présentation des limites/acceptation locale : R1 reste ouvert.
 
 **Curseur R1-06 → R1-06.** Code livré : `scripts/local_recovery.py`, lanceur nommable et configuration Compose ;38tests ciblés,86architecture, Ruff/mypy. Preuve : [livraison locale R1-06](../05_Qualification_locale/R1_06_LIVRAISON_LOCALE_2026-12-02.md). Attente MFA levée sur demande explicite « stp fais ca toi meme » : activation et contexte confirmés via UI, cockpit Patron atteint. Le refus antérieur de copie durable du secret reste respecté ; seul un calcul éphémère dans la page a été utilisé. Aucun accord métier ou appareil personnel configuré par cet exercice. Ne plus redemander cet enrôlement pour la session qualifiée. Restant logiciel/preuve : finir la recette navigateur, compléter le paquet de référence si nécessaire et corriger ses blocages. Aucun nouveau prix, accord ou pli dans le pilote réel. Deux scanners simultanés non qualifiés sur cette machine ; scanner d'origine rétabli, celui de r106 arrêté après sa qualification.
+
+## R1-06 — invitation et renouvellement MFA,02/12
+
+- [x] Défaut utilisateur corrigé :403/STEP_UP_REQUIRED de l'invitation n'est plus présenté comme résultat inconnu ; reprise par step-up et relecture réussie, sans réémission automatique. Réseau incertain reste UNKNOWN ; relecture refusée ne débloque rien.
+- [x] Régression rouge puis verte,964tests frontend verts/4ignorés et16ciblés auth/invitations/MFA ; types/lint/build, Semgrep et Impeccable ciblés verts. Image frontend r1066566b86e4630 et message natif vérifiés, bundle exact.
+- [x] Rechargement → contexte confirmé → cockpit Patron retrouvé. Refus de l'invitation puis de la relecture sans nouveau step-up constatés ;0invitation,1compte,0Affaire/pli dans r106.
+- [ ] Autorisation de la source de code MFA technique de r106 ou authentificateur personnel sur nouvelle recette : demande explicite en attente. La revue automatique a refusé la lecture/déchiffrement depuis facteur chiffré + clé serveur, jugée non explicitement autorisée ; commande non exécutée, aucun contournement.
+- [ ] Invitations, affectations et parcours complet des trois rôles à reprendre après résolution de ce point ; aucun succès induit par le correctif UI.
+
+**Curseur R1-06 → R1-06.** Le MFA reste activé, mais sa récence est expirée pour les nouveaux actes sensibles. Ne pas désactiver le MFA, réécrire une session ou présumer une autorisation de credentials. Code modifié : panneau d'équipe et tests seulement ; aucune porte, finance privée, migration ou candidat activé. Preuves et limites dans le relevé R1-06. Les tests et l'installation indépendante autorisés sont achevés ; les actions dépendantes attendent la réponse à la demande précise, pas une nouvelle approbation métier.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 

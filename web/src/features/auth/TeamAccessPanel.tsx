@@ -34,6 +34,7 @@ export function TeamAccessPanel({ api, caseId, caseRevision }: Props) {
   const [email, setEmail] = useState(""), [profile, setProfile] = useState<"" | "RESPONSABLE" | "EXPERT">("");
   const [secret, setSecret] = useState<InvitationReceipt | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const [invitationUnknown, setInvitationUnknown] = useState(false), [refused, setRefused] = useState(false);
+  const [invitationMfaRefused, setInvitationMfaRefused] = useState(false);
   const [selected, setSelected] = useState(""), [starts, setStarts] = useState(""), [ends, setEnds] = useState("");
   const [scope, setScope] = useState<TeamScopeAction[]>([]), [confirmed, setConfirmed] = useState(false), [intent, setIntent] = useState<WriteIntent | null>(null);
   const member = members.find(item => item.membership_id === selected);
@@ -44,7 +45,7 @@ export function TeamAccessPanel({ api, caseId, caseRevision }: Props) {
     const result = await api.listTeamMembers(caseId);
     if (!active.current) return;
     if ((result.case_id ?? null) !== (caseId ?? null)) throw Error("Relecture d’équipe discordante ; aucun droit proposé.");
-    setMembers(result.items); setTenant(result.tenant_id); setInvitationUnknown(false);
+    setMembers(result.items); setTenant(result.tenant_id); setInvitationUnknown(false); setInvitationMfaRefused(false);
     if (resetSelection) { setSelected(""); setScope([]); setConfirmed(false); }
     return result;
   }
@@ -62,8 +63,15 @@ export function TeamAccessPanel({ api, caseId, caseRevision }: Props) {
   }
   function issue(reissueId?: string) {
     void run(async () => {
-      setSecret(null); setInvitationUnknown(true);
-      const result = reissueId ? await api.reissueInvitation(reissueId) : await api.issueInvitation(email.trim(), profile as "RESPONSABLE" | "EXPERT");
+      setSecret(null); setInvitationUnknown(true); setInvitationMfaRefused(false);
+      let result: InvitationReceipt;
+      try {
+        result = reissueId ? await api.reissueInvitation(reissueId) : await api.issueInvitation(email.trim(), profile as "RESPONSABLE" | "EXPERT");
+      } catch (error) {
+        const failure = error as Error & { status?: number; detail?: string };
+        if (active.current && error instanceof Error && failure.status === 403 && failure.detail === "STEP_UP_REQUIRED") setInvitationMfaRefused(true);
+        throw error;
+      }
       if (!active.current) return;
       setSecret(result); setInvitationUnknown(false);
       setMessage("Invitation nominative émise. Aucun courriel envoyé par ce poste. Copiez personnellement le secret ; il ne sera pas relu depuis le serveur.");
@@ -118,7 +126,9 @@ export function TeamAccessPanel({ api, caseId, caseRevision }: Props) {
         <button className="primary-button" type="submit">Inviter cette personne</button>
       </fieldset>
     </form>
-    {invitationUnknown && <p role="status">Résultat de l’invitation inconnu. Relisez les membres avant de créer une autre invitation ; si nécessaire, réémettez le secret de l’invitation relue.</p>}
+    {invitationUnknown && <p role="status">{invitationMfaRefused
+      ? "Invitation refusée : vérification MFA récente requise. Validez le step-up, puis relisez les membres avant un nouvel acte. Aucun nouveau secret retourné."
+      : "Résultat de l’invitation inconnu. Relisez les membres avant de créer une autre invitation ; si nécessaire, réémettez le secret de l’invitation relue."}</p>}
     {secret && <div className="detail-panel"><p>Expiration : {secret.expires_at}. Une réémission invalide le secret précédent.</p><label><span>Secret d’invitation à copier</span><input type="password" autoComplete="off" readOnly value={secret.token} onFocus={event => event.target.select()} /></label><button className="secondary-button" type="button" onClick={() => setSecret(null)}>Masquer le secret</button></div>}
     <ul>{members.map(item => <li key={item.membership_id}><strong>{item.email}</strong> · {item.operational_profile ?? "Profil UNKNOWN"} · {item.membership_state}{item.membership_state === "INVITED" && <span> · expiration du secret : {item.invitation_expires_at ?? "UNKNOWN"}</span>}{item.membership_state === "INVITED" && item.invitation_id && <button className="secondary-button" type="button" disabled={busy || !!intent} onClick={() => issue(item.invitation_id!)}>Réémettre pour {item.email}</button>}</li>)}</ul>
     {caseId && <form className="create-case-form" onSubmit={assign}>

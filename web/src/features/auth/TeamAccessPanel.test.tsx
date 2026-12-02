@@ -78,3 +78,42 @@ it.each(["VERSION_CONFLICT","COMMAND_IN_PROGRESS"])("only permits a new source r
   fireEvent.click(screen.getByRole("button",{name:"Relire après refus certain"}));await waitFor(()=>expect(screen.queryByRole("button",{name:"Reprendre l’affectation exacte"})).toBeNull());expect(s.api.amendTeamAssignment).toHaveBeenCalledOnce();
  }else expect(screen.queryByRole("button",{name:"Relire après refus certain"})).toBeNull();
 });
+
+it("shows a certain MFA refusal without allowing a new invitation before rereading", async () => {
+ const s=setup();s.api.issueInvitation.mockRejectedValueOnce(Object.assign(new Error("STEP_UP_REQUIRED"),{status:403,detail:"STEP_UP_REQUIRED"}));render(s.element);
+ fireEvent.change(screen.getByLabelText("Email du collaborateur invité"),{target:{value:"preparateur@synthetic.invalid"}});
+ fireEvent.change(screen.getByLabelText("Profil opérationnel demandé"),{target:{value:"RESPONSABLE"}});
+ fireEvent.click(screen.getByRole("button",{name:"Inviter cette personne"}));
+ await screen.findByText(/Invitation refusée.*MFA/);
+ expect(screen.queryByText(/Résultat de l’invitation inconnu/)).toBeNull();
+ expect(screen.getByRole("button",{name:"Inviter cette personne"})).toBeDisabled();
+ expect(screen.queryByLabelText("Secret d’invitation à copier")).toBeNull();
+ expect(s.api.issueInvitation).toHaveBeenCalledOnce();
+ fireEvent.click(screen.getByRole("button",{name:"Relire les membres et invitations"}));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Inviter cette personne"})).toBeEnabled());
+ expect(screen.queryByText(/Invitation refusée.*MFA/)).toBeNull();
+ expect(s.api.issueInvitation).toHaveBeenCalledOnce();
+});
+
+it("keeps an invitation with a lost response unknown and never retries on its own",async()=>{
+ const s=setup();s.api.issueInvitation.mockRejectedValueOnce(new TypeError("network response lost"));render(s.element);
+ fireEvent.change(screen.getByLabelText("Email du collaborateur invité"),{target:{value:"preparateur@synthetic.invalid"}});
+ fireEvent.change(screen.getByLabelText("Profil opérationnel demandé"),{target:{value:"RESPONSABLE"}});
+ fireEvent.click(screen.getByRole("button",{name:"Inviter cette personne"}));
+ await screen.findByText(/Résultat de l’invitation inconnu/);
+ expect(screen.queryByText(/Invitation refusée.*MFA/)).toBeNull();
+ expect(screen.getByRole("button",{name:"Inviter cette personne"})).toBeDisabled();
+ expect(s.api.issueInvitation).toHaveBeenCalledOnce();
+});
+
+it("does not unlock invitations when the source reread is itself refused",async()=>{
+ const s=setup();const refusal=Object.assign(new Error("STEP_UP_REQUIRED"),{status:403,detail:"STEP_UP_REQUIRED"});
+ s.api.issueInvitation.mockRejectedValueOnce(refusal);s.api.listTeamMembers.mockRejectedValueOnce(refusal);render(s.element);
+ fireEvent.change(screen.getByLabelText("Email du collaborateur invité"),{target:{value:"preparateur@synthetic.invalid"}});
+ fireEvent.change(screen.getByLabelText("Profil opérationnel demandé"),{target:{value:"RESPONSABLE"}});
+ fireEvent.click(screen.getByRole("button",{name:"Inviter cette personne"}));await screen.findByText(/Invitation refusée.*MFA/);
+ fireEvent.click(screen.getByRole("button",{name:"Relire les membres et invitations"}));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Relire les membres et invitations"})).toBeEnabled());
+ expect(screen.getByRole("button",{name:"Inviter cette personne"})).toBeDisabled();expect(screen.getByText(/Invitation refusée.*MFA/)).toBeInTheDocument();
+ expect(screen.queryByLabelText("Secret d’invitation à copier")).toBeNull();expect(s.api.issueInvitation).toHaveBeenCalledOnce();
+});
