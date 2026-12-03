@@ -1,6 +1,6 @@
 # Guide du parcours local synthétique R1
 
-Guide actualisé le21 novembre2026. Le [plan global](../00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) porte seul le statut ; ce guide n’annonce pas une clôture R1. Les preuves et défauts sont dans le [relevé unique](RECETTE_UTILISATEUR_R1_2026-11-13.md).
+Guide actualisé le3 décembre2026. Le [plan global](../00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) porte seul le statut ; ce guide n’annonce pas une clôture R1. Les preuves et défauts sont dans le [relevé unique](RECETTE_UTILISATEUR_R1_2026-11-13.md).
 
 ## Préparation technique par l’ingénieur
 
@@ -18,7 +18,11 @@ La sortie indique trois chemins, sans afficher de mot de passe :
 - le fichier privé `.local-proofs/recette-r1/credentials.json`, à consulter localement pour la première connexion Patron ;
 - le paquet privé `.local-proofs/recette-r1/corpus-synthetique-r1-<empreinte>.zip`.
 
-Ce paquet est construit depuis les textes de développement versionnés. Il contient deux dossiers de huit DOCX DCE, `v1` et `v2`, une note distincte `entreprise/methode.docx`, un manifeste d’empreintes et une consigne. La note entreprise ne doit pas être importée dans le DCE acheteur. Il ne contient ni secret ni donnée réelle. Il est reproductible dans l’environnement de dépendances figé ; l’identité des octets entre versions différentes de python-docx n’est pas démontrée. Un paquet déjà présent et modifié est refusé, pas écrasé. Ne pas supprimer le profil ni les volumes pour recommencer une recette.
+Le paquet courant contient33 fichiers sources manifestés : les17 anciens DOCX sont conservés, deux jeux distincts `reference-v1/` et `reference-v2/` contiennent chacun RC, CCAP, CCTP, inventaire, CRT.xlsx et DPGF.xlsx ; `entreprise/` contient aussi deux sources de prix déclarés et une proposition de méthode. `reference-sources.json` expose les hypothèses de développement. Aucun de ces fichiers n’est une pièce réelle. Décompresser le paquet : ne jamais importer le ZIP global ni les pièces entreprise dans le DCE.
+
+Pour la recette native courante, importer les six fichiers de `reference-v1`, puis les six de `reference-v2` comme rectificatif explicite. V1 conserve volontairement un intitulé RC insuffisant ; V2 le clarifie, sans reclasser V1 ni transférer ses confirmations. Le scénario V2 comporte des consignes XLSX explicites et une échéance2099 purement synthétique. Les confirmations humaines restent nécessaires. Les cellules CRT B5:B7 et DPGF F7:H7/H9 restent vides jusqu’à la rédaction/liaison explicite. Les fichiers `entreprise/reference-prix-vN.xlsx` sont des sources C08, jamais des cadres acheteur. Aucun accord ou montant réel n’est prérempli.
+
+Une installation distincte est disponible par `python3 scripts/local_acceptance.py --instance r106 --http-port 5175 --postgres-port 55450`. Elle conserve son propre profil privé sous `.local-proofs/recette-r1/instances/r106/`. Ne pas supprimer le profil ou les volumes pour reprendre. La reproductibilité des octets est testée avec les dépendances installées ; elle n’est pas revendiquée entre versions de bibliothèques. Un paquet existant altéré est refusé, jamais écrasé.
 
 ## Parcours utilisateur — navigateur et gestionnaire de fichiers
 
@@ -51,7 +55,7 @@ Si le nouvel essai est refusé par l’accès/MFA alors que le premier résultat
 
 Dans le contrôle final, relire les sources et la rubrique « Formats demandés et pli exact ». Une consigne RC explicite visant le fichier de prix est comparée uniquement au prix libéré du manifeste : format différent, fichier absent ou source obsolète restent visibles. JSON peut concorder avec une demande JSON explicite, mais cela ne donne ni conformité ni P5. « Excel », les formulations ambiguës et les autres cadres financiers ne sont pas convertis ou assimilés automatiquement.
 
-Le fichier buyer-price.json ne remplace pas un cadre DPGF acheteur natif. Sur le pilote réel, cette production native reste à coder ; ne pas présenter le ZIP actuel comme une offre conforme. La présence d’un écart ou d’un UNKNOWN ne doit pas être masquée par une ancienne autorisation : après remplacement, relire les sources et reconstruire selon les actes exigés.
+Le fichier buyer-price.json ne remplace pas un cadre DPGF acheteur natif. La production DPGF native est codée et testée depuis le02/12 ; sa recette navigateur complète et les montants du pilote réel restent distincts. Aucun ZIP ne vaut offre conforme. La présence d’un écart ou d’un UNKNOWN ne doit pas être masquée par une ancienne autorisation : après remplacement, relire les sources et reconstruire selon les actes exigés.
 
 ## Frontière de la démonstration actuelle
 

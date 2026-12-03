@@ -1,0 +1,96 @@
+{
+  "purpose": "DEVELOPMENT_SYNTHETIC_ONLY",
+  "warning": "RECETTE LOGICIELLE : aucune consultation, entreprise, attribution, réception ou somme réelle. Aucune conformité, assurance, capacité ou validité acquise. Ne jamais réutiliser ces données dans le pilote réel.",
+  "versions": [
+    {
+      "version": 1,
+      "quantity": 2,
+      "unit_price_ht_minor": 10000,
+      "currency_code": "EUR",
+      "documents": {
+        "rc": [
+          "RÈGLEMENT — RECETTE LOGICIELLE DE RÉFÉRENCE V1",
+          "Ces pièces servent exclusivement à tester SMART AO. Elles ne constituent pas une consultation réelle.",
+          "Lot 1 : le cadre de réponse technique CRT.xlsx complété est obligatoire. Le mémoire de recette décrit la proposition de méthode, son ordonnancement et les contrôles.",
+          "Lot 1 : la DPGF.xlsx renseignée est obligatoire. Les deux cadres doivent être remis au format XLSX.",
+          "Les DC1, DC2, visites et attestations ne sont pas demandés dans ce scénario logiciel ; cela ne préjuge d’aucune obligation réelle.",
+          "Date limite purement synthétique : le 30 novembre 2099 à 12h00 UTC. Le mode de remise demandé est un paquet ZIP remis localement dans la recette, sans portail ni dépôt externe.",
+          "Le prix HT et les quantités restent des déclarations de test, pas des prix certains. Aucun fait entreprise réel ne doit être inventé."
+        ],
+        "ccap": [
+          "CCAP — RECETTE LOGICIELLE V1",
+          "Périmètre déclaré : lot 1 uniquement. Aucun effet juridique réel n’est établi.",
+          "Les délais, paiements et pénalités réels restent UNKNOWN. Les informations de cette recette ne permettent aucun calcul juridique.",
+          "Une modification des pièces impose une nouvelle relecture et des actes exacts ; aucun accord ou prix n’est transféré implicitement."
+        ],
+        "cctp-lot-1": [
+          "CCTP — LOT 1 — RECETTE LOGICIELLE V1",
+          "Prestation de recette REF-1 : quantité indicative acheteur 2 unités. La quantité entreprise est à déclarer dans la DPGF.",
+          "La méthode proposée décrit les étapes de repérage, préparation, intervention et contrôle. Le responsable et la preuve de contrôle restent à renseigner humainement.",
+          "Les moyens, dates et capacités réels restent UNKNOWN. Aucune mise en œuvre ni conformité réelle n’est constatée."
+        ],
+        "inventaire": [
+          "ANNEXE — INVENTAIRE DE RECETTE V1",
+          "Cette version comprend six pièces : rc.docx, ccap.docx, cctp-lot-1.docx, inventaire.docx, CRT.xlsx et DPGF.xlsx.",
+          "Les pièces de méthode et les données de prix déclarées du dossier entreprise ne sont pas des pièces DCE acheteur.",
+          "Les sources non lues ou inconnues restent visibles ; aucun document ne vaut un accord humain."
+        ]
+      }
+    },
+    {
+      "version": 2,
+      "quantity": 3,
+      "unit_price_ht_minor": 12000,
+      "currency_code": "EUR",
+      "documents": {
+        "rc": [
+          "RÈGLEMENT DE LA CONSULTATION — RECETTE LOGICIELLE DE RÉFÉRENCE V2",
+          "Ces pièces servent exclusivement à tester SMART AO. Elles ne constituent pas une consultation réelle.",
+          "Lot 1 : le mémoire technique est obligatoire. Il décrit une proposition de méthode, son ordonnancement et les contrôles, sans attester de moyens réels.",
+          "Pour le lot 1, le mémoire technique doit être rédigé dans le cadre CRT.xlsx livré. Le format de fichier XLSX est obligatoire pour la réponse technique.",
+          "Lot 1 : la décomposition du prix global et forfaitaire est obligatoire. La pièce de prix doit être rédigée dans le cadre DPGF.xlsx livré. Le format de fichier XLSX est obligatoire pour la pièce de prix.",
+          "Lot 1 : la date limite de remise des offres est le 30 novembre 2099 à 12h00 UTC. Cette date est purement synthétique. Le format de remise du paquet est ZIP, dans l’espace de recette local, sans portail ni dépôt externe.",
+          "Les prix HT et les quantités sont des déclarations de test. Les informations réelles d’entreprise, de validité et de conformité restent UNKNOWN."
+        ],
+        "ccap": [
+          "CCAP — RECETTE LOGICIELLE V2",
+          "Périmètre déclaré : lot 1 uniquement. Aucun effet juridique réel n’est établi.",
+          "Lot 1 : les délais, paiements et pénalités réels restent UNKNOWN. Les informations de cette recette ne permettent aucun calcul juridique.",
+          "Une modification des pièces impose une nouvelle relecture et des actes exacts ; aucun accord ou prix n’est transféré implicitement."
+        ],
+        "cctp-lot-1": [
+          "CCTP — LOT 1 — RECETTE LOGICIELLE V2",
+          "Prestation de recette REF-1 : quantité indicative acheteur 3 unités. La quantité entreprise est à déclarer dans la DPGF.",
+          "La méthode proposée décrit les étapes de repérage, préparation, intervention et contrôle. Le responsable et la preuve de contrôle restent à renseigner humainement.",
+          "Les moyens, dates et capacités réels restent UNKNOWN. Aucune mise en œuvre ni conformité réelle n’est constatée."
+        ],
+        "inventaire": [
+          "ANNEXE — INVENTAIRE DE RECETTE V2",
+          "Cette version comprend six pièces de référence. Les noms exacts et les empreintes sont ceux du manifeste séparé de recette et de l’inventaire natif relu après admission.",
+          "Les sources de méthode et les données de prix déclarées du dossier entreprise restent séparées des pièces reçues de l’acheteur.",
+          "Les sources non lues ou inconnues restent visibles ; aucune pièce ni aucun accord n’est ajouté implicitement."
+        ]
+      },
+      "crt_title": "ANNEXE — CADRE DE RÉPONSE TECHNIQUE — RECETTE LOGICIELLE V2"
+    }
+  ],
+  "method": [
+    "NOTE INTERNE — RECETTE LOGICIELLE, SANS VALEUR OFFICIELLE",
+    "Cette note décrit uniquement une proposition de méthode pour tester le logiciel. Aucun moyen, qualification, assurance, disponibilité ou identité légale réelle n’est attesté.",
+    "La méthode proposée comporte un repérage, une préparation, une intervention déclarée et une relecture des contrôles. Les engagements réels restent UNKNOWN.",
+    "Chaque source et chaque version est relue ; une modification exige un nouvel acte. Aucun accord antérieur n’est transféré."
+  ],
+  "company_fixture": {
+    "purpose": "DONNEES_DE_TEST_NON_LEGALES",
+    "legal_identity_state": "UNKNOWN",
+    "legal_name": "ENTREPRISE DE RECETTE — AUCUNE EXISTENCE LEGALE ATTESTEE",
+    "trade_name": "R106 RECETTE",
+    "siren": "000000000",
+    "siret": "00000000000000",
+    "vat_number": "FR00000000000",
+    "address": "Adresse de recette sans valeur légale",
+    "postal_code": "00000",
+    "city": "RECETTE",
+    "country_code": "FR"
+  }
+}

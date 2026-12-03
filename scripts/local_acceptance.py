@@ -37,10 +37,10 @@ def build_corpus(sources: Path, method_source: Path) -> bytes:
         "pgc": "Annexe — Prévention synthétique V2",
     }
 
-    def archive(entries: dict[str, bytes]) -> bytes:
+    def archive(entries: dict[str, bytes], *, preserve_order=False) -> bytes:
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w") as result:
-            for name, data in sorted(entries.items()):
+            for name, data in entries.items() if preserve_order else sorted(entries.items()):
                 info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
                 result.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
         return output.getvalue()
@@ -48,7 +48,9 @@ def build_corpus(sources: Path, method_source: Path) -> bytes:
     files = {}
     manifest = []
 
-    def add_document(path: str, source: bytes, paragraphs: list[str], change: str) -> None:
+    def add_document(
+        path: str, source: bytes, paragraphs: list[str], change: str, *, office_order=False
+    ) -> None:
         document = Document()
         document.core_properties.comments = "DEVELOPMENT_SYNTHETIC_ONLY"
         for paragraph in paragraphs:
@@ -56,7 +58,11 @@ def build_corpus(sources: Path, method_source: Path) -> bytes:
         raw = io.BytesIO()
         document.save(raw)
         with zipfile.ZipFile(raw) as package:
-            data = archive({entry: package.read(entry) for entry in package.namelist()})
+            # libmagic relies on normal Office member order, not only XML content.
+            data = archive(
+                {entry: package.read(entry) for entry in package.namelist()},
+                preserve_order=office_order,
+            )
         files[path] = data
         manifest.append(
             {
@@ -90,6 +96,178 @@ def build_corpus(sources: Path, method_source: Path) -> bytes:
         method_text.decode("utf-8").splitlines(),
         "Declared synthetic internal method; no external certification",
     )
+    # Keep the historical incomplete corpus; add a distinct native reference exercise.
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    reference_raw = method_source.with_name("r106_reference.json").read_bytes()
+    reference = json.loads(reference_raw)
+    if reference.get("purpose") != "DEVELOPMENT_SYNTHETIC_ONLY" or sorted(
+        item["version"] for item in reference["versions"]
+    ) != [1, 2]:
+        raise ValueError("INVALID_REFERENCE_CORPUS")
+
+    def add_reference_file(path, data):
+        files[path] = data
+        manifest.append(
+            {
+                "path": path,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "text_source_sha256": hashlib.sha256(reference_raw).hexdigest(),
+                "change": "Explicit development reference; no real business facts",
+            }
+        )
+
+    def add_workbook(path, sheet_name, rows, header_row, editable=()):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = sheet_name
+        workbook.properties.creator = "SMART AO — DEVELOPMENT_SYNTHETIC_ONLY"
+        workbook.properties.description = (
+            "Source: r106_reference.json. No real price or compliance."
+        )
+        for row in rows:
+            sheet.append(row)
+        for row in sheet:
+            for cell in row:
+                cell.font = Font(name="Arial", size=10, color="000000")
+                cell.alignment = Alignment(vertical="top", wrap_text=True)
+                if cell.row == header_row:
+                    cell.font = Font(name="Arial", size=10, bold=True, color="000000")
+                    cell.fill = PatternFill("solid", fgColor="E7E6E6")
+        for col in range(1, sheet.max_column + 1):
+            sheet.column_dimensions[chr(64 + col)].width = 30 if sheet_name != "CRT" else 65
+        for coordinate in editable:
+            sheet[coordinate].fill = PatternFill("solid", fgColor="EDF5FF")
+            sheet[coordinate].font = Font(name="Arial", size=10, color="000000")
+            if sheet_name == "DPGF":
+                sheet[coordinate].number_format = "#,##0.00"
+        buffer = io.BytesIO()
+        workbook.save(buffer)
+        with zipfile.ZipFile(buffer) as z:
+            parts = {name: z.read(name) for name in z.namelist()}
+        core, dates = re.subn(
+            r"(<dcterms:(?:created|modified)\b[^>]*>)[^<]*(</dcterms:(?:created|modified)>)",
+            r"\g<1>2000-01-01T00:00:00Z\g<2>",
+            parts["docProps/core.xml"].decode("utf-8"),
+        )
+        if dates != 2:
+            raise ValueError("INVALID_REFERENCE_CORE")
+        parts["docProps/core.xml"] = core.encode("utf-8")
+        add_reference_file(path, archive(parts, preserve_order=True))
+
+    for item in reference["versions"]:
+        version = item["version"]
+        if set(item["documents"]) != {"rc", "ccap", "cctp-lot-1", "inventaire"}:
+            raise ValueError("INVALID_REFERENCE_CORPUS")
+        quantity, unit_price = item["quantity"], item["unit_price_ht_minor"]
+        if (
+            type(quantity) is not int
+            or not 0 < quantity <= 1000
+            or type(unit_price) is not int
+            or not 0 < unit_price <= 100000000
+        ):
+            raise ValueError("INVALID_REFERENCE_PRICES")
+        for name, paragraphs in item["documents"].items():
+            add_document(
+                f"reference-v{version}/{name}.docx",
+                reference_raw,
+                paragraphs,
+                "Explicit development reference; no real consultation",
+                office_order=True,
+            )
+        add_workbook(
+            f"reference-v{version}/CRT.xlsx",
+            "CRT",
+            [
+                [
+                    item.get(
+                        "crt_title", f"CADRE DE RÉPONSE TECHNIQUE — RECETTE LOGICIELLE V{version}"
+                    )
+                ],
+                ["Renseigner B5:B7. Proposition de recette, sans fait entreprise réel attesté."],
+                [],
+                ["Question acheteur", "Réponse proposée — à relire"],
+                ["Méthode proposée", None],
+                ["Ordonnancement proposé", None],
+                ["Contrôles proposés et limites", None],
+                ["Les moyens, capacités, assurances et validités réels restent UNKNOWN."],
+                ["Exemple hors réponse : Proposition à relire depuis les sources exactes."],
+            ],
+            4,
+            ("B5", "B6", "B7"),
+        )
+        add_workbook(
+            f"reference-v{version}/DPGF.xlsx",
+            "DPGF",
+            [
+                [f"DPGF — RECETTE LOGICIELLE V{version}"],
+                ["Renseigner F7:H7 et H9, cellules bleues. Inconnu reste vide, jamais zéro."],
+                [
+                    "EUR, valeurs HT déclarées de test. Source : r106_reference.json ; "
+                    "aucun prix réel."
+                ],
+                [],
+                [],
+                [
+                    "Code",
+                    "Désignation",
+                    "Lot",
+                    "Unité",
+                    "Quantité acheteur",
+                    "Quantité entreprise",
+                    "PU HT entreprise",
+                    "Montant HT entreprise",
+                ],
+                [
+                    "REF-1",
+                    "Prestation synthétique de recette",
+                    "1",
+                    "u",
+                    quantity,
+                    None,
+                    None,
+                    None,
+                ],
+                [],
+                [
+                    "Total HT déclaré des seules lignes choisies",
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                ],
+            ],
+            6,
+            ("F7", "G7", "H7", "H9"),
+        )
+        add_workbook(
+            f"entreprise/reference-prix-v{version}.xlsx",
+            "Prix déclarés",
+            [
+                ["Code", "Désignation", "Unité", "Quantité", "Prix unitaire"],
+                [
+                    "REF-1",
+                    f"Vente de recette déclarée V{version}, pas un prix réel",
+                    "u",
+                    quantity,
+                    unit_price / 100,
+                ],
+            ],
+            1,
+        )
+    add_document(
+        "entreprise/reference-methode.docx",
+        reference_raw,
+        reference["method"],
+        "Declared development proposal; no certification or real undertaking",
+        office_order=True,
+    )
+    add_reference_file("reference-sources.json", reference_raw)
+
     files["manifest.json"] = json.dumps(
         {"purpose": "DEVELOPMENT_SYNTHETIC_ONLY", "files": manifest},
         ensure_ascii=False,
@@ -98,13 +276,26 @@ def build_corpus(sources: Path, method_source: Path) -> bytes:
     ).encode()
     files["LIRE_AVANT_IMPORT.txt"] = (
         "Recette locale synthétique uniquement. Décompresser ce paquet.\n"
-        "Admettre les huit DOCX de v1 dans une première version, puis les huit de v2 "
-        "dans un rectificatif explicite. Ne pas admettre ce ZIP regroupant deux versions.\n"
+        "Le parcours natif courant utilise les six pièces de reference-v1, puis les six "
+        "de reference-v2 dans un rectificatif explicite. Ne pas admettre ce ZIP global.\n"
+        "Les huit DOCX de v1/v2 historiques sont conservés pour comparaison ; "
+        "ils ne constituent pas le jeu positif courant.\n"
         "Le dossier entreprise contient une note de méthode distincte pour la bibliothèque ; "
         "ne pas l’ajouter au DCE acheteur.\n"
         "Aucun fichier ne confirme une exigence, une conformité ou un accord humain.\n"
         "V1 conserve ses ambiguïtés. V2 porte de nouveaux titres explicites ; "
         "l’inventaire devient une annexe, sans prétendre être une pièce de prix.\n"
+    ).encode()
+    files["LIRE_AVANT_IMPORT.txt"] += (
+        "\nRéférence native complète, distincte du scénario à manques : admettre les six pièces "
+        "de reference-v1 seulement, puis les six de reference-v2 pour le rectificatif. "
+        "Ne pas mélanger ces dossiers avec v1/v2 historiques. V1 expose un intitulé RC "
+        "insuffisant ; V2 le clarifie explicitement, sans reclasser V1 ni transférer d'accord.\n"
+        "Les classeurs entreprise/reference-prix-vN.xlsx sont des sources de prix déclarées "
+        "à importer dans C08, jamais des cadres acheteur. Les cadres CRT/DPGF acheteur "
+        "restent vides jusqu'aux liaisons et relectures humaines.\n"
+        "reference-sources.json contient toutes les hypothèses de test ; ses identifiants "
+        "entreprise ne prouvent aucune existence légale. Aucun secret ni accord n'est prérempli.\n"
     ).encode()
     return archive(files)
 

@@ -1064,7 +1064,7 @@ function App() {
           </div>
         </section>
 
-        {isPatron && <TeamAccessPanel key={JSON.stringify([caseReadOwnerKey,selectedCase?.case_id,selectedCase?.aggregate_revision])} api={api} caseId={selectedCase?.case_id} caseRevision={selectedCase?.aggregate_revision} />}
+        {isPatron && <TeamAccessPanel key={JSON.stringify(["team-access",caseReadOwnerKey,selectedCase?.case_id,selectedCase?.aggregate_revision])} api={api} caseId={selectedCase?.case_id} caseRevision={selectedCase?.aggregate_revision} />}
         {isPatron && <CreateCasePanel onCreate={createCase} disabled={!businessReady} />}
 
         {isPatron && <div id="library-section">

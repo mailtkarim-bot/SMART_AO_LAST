@@ -1207,4 +1207,19 @@ describe("App error visibility", () => {
       reference_role: "ADOPTED_METHOD",
     });
   });
+
+  it("keeps the team panel unique and readable before a case has a consultation", async () => {
+    const member = { membership_id: "prep-member", email: "preparateur@synthetic.invalid", operational_profile: "RESPONSABLE", membership_state: "ACTIVE", invitation_id: null, invitation_expires_at: null, assignment: null };
+    const listTeamMembers = vi.fn().mockResolvedValue({ tenant_id: "tenant-1", case_id: CASE.case_id, coverage: "PARTIAL", items: [member] });
+    overridesRef.current = { ...baseOverrides(), listTeamMembers };
+    const view = await renderApp();
+    await act(async () => { view.rerender(<App />); });
+    expect(screen.getAllByRole("region", { name: "Équipe et invitations" })).toHaveLength(1);
+    const team = screen.getByRole("region", { name: "Équipe et invitations" });
+    fireEvent.click(within(team).getByRole("button", { name: "Relire les membres et invitations" }));
+    await within(team).findByText(member.email);
+    expect(listTeamMembers).toHaveBeenCalledWith(CASE.case_id);
+    expect(screen.getAllByRole("region", { name: "Équipe et invitations" })).toHaveLength(1);
+    expect(within(team).getByLabelText("Membre à affecter à l’Affaire")).toHaveTextContent(member.email);
+  });
 });

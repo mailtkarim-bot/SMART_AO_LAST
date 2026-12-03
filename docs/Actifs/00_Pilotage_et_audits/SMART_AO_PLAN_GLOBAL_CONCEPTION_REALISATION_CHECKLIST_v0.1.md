@@ -4,7 +4,7 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
-**Prochaine étape unique :** R1-06 — résoudre la reprise MFA de la recette sur autorisation explicite, puis vérifier les trois rôles et le parcours complet, sans dépôt externe ni GO public.
+**Prochaine étape unique :** R1-06 — qualifier les affectations des trois rôles et le parcours complet sur la recette distincte, avec reprises et limites explicites, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -116,10 +116,29 @@ L’Owner demande de distinguer les blocages et de poursuivre le premier chantie
 - [x] Défaut utilisateur corrigé :403/STEP_UP_REQUIRED de l'invitation n'est plus présenté comme résultat inconnu ; reprise par step-up et relecture réussie, sans réémission automatique. Réseau incertain reste UNKNOWN ; relecture refusée ne débloque rien.
 - [x] Régression rouge puis verte,964tests frontend verts/4ignorés et16ciblés auth/invitations/MFA ; types/lint/build, Semgrep et Impeccable ciblés verts. Image frontend r1066566b86e4630 et message natif vérifiés, bundle exact.
 - [x] Rechargement → contexte confirmé → cockpit Patron retrouvé. Refus de l'invitation puis de la relecture sans nouveau step-up constatés ;0invitation,1compte,0Affaire/pli dans r106.
-- [ ] Autorisation de la source de code MFA technique de r106 ou authentificateur personnel sur nouvelle recette : demande explicite en attente. La revue automatique a refusé la lecture/déchiffrement depuis facteur chiffré + clé serveur, jugée non explicitement autorisée ; commande non exécutée, aucun contournement.
-- [ ] Invitations, affectations et parcours complet des trois rôles à reprendre après résolution de ce point ; aucun succès induit par le correctif UI.
+- [x] Autorisation explicite reçue le03/12 : calcul en mémoire des codes depuis facteur chiffré + clé serveur, pour r106 uniquement, sans affichage ni conservation du secret. Reconnexion complète du Patron après expiration réussie ; aucune permission ou porte modifiée. Les refus automatiques antérieurs restent historiques, ne plus redemander cette autorisation dans ce périmètre.
+- [x] Deux invitations nominatives acceptées par le parcours natif, connexions et MFA séparés du Préparateur et du Conducteur ; aucune affectation implicite, formulaires financiers absents de leurs écrans.
+- [ ] Affectations et parcours complet : en cours sur une Affaire de recette déclarée, pas de succès induit par l’accès initial.
 
 **Curseur R1-06 → R1-06.** Le MFA reste activé, mais sa récence est expirée pour les nouveaux actes sensibles. Ne pas désactiver le MFA, réécrire une session ou présumer une autorisation de credentials. Code modifié : panneau d'équipe et tests seulement ; aucune porte, finance privée, migration ou candidat activé. Preuves et limites dans le relevé R1-06. Les tests et l'installation indépendante autorisés sont achevés ; les actions dépendantes attendent la réponse à la demande précise, pas une nouvelle approbation métier.
+
+## Reprise R1-06 du03/12 — autorisation et défaut de rendu reproduit
+
+Autorisation Owner précise reçue pour la seule source MFA des comptes techniques de r106. Calcul réalisé en mémoire dans l'instance locale, code saisi par le formulaire natif ; ni secret affiché/exporté ni fichier de secret créé. La session ancienne avait expiré : connexion, nouveau MFA et confirmation du contexte réussis. Les trois sessions sont distinctes ; les deux collaborateurs ont le profil serveur RESPONSABLE, leurs rôles Préparateur/Conducteur seront différenciés par affectations explicites. Les profils privés de connexion restent hors Git. Une Affaire de recette déclarée a été créée dans r106 ; le pilote réel est préservé.
+
+Blocage de code reproduit : les panneaux Équipe et Ouverture de consultation avaient des clés React identiques avant rattachement d'une consultation ; le navigateur accumulait des panneaux et ne présentait pas les membres pourtant lus avec HTTP200. Régression d'intégration rouge (4panneaux au lieu de1), puis correction minimale par préfixe de clé de l'équipe ; test vert avec membres lisibles. Vérifications élargies et preuve native après installation en cours ; ne pas déclarer les affectations ou la recette intégrale qualifiées sur ce seul test. Cursor R1-06 inchangé.
+
+## R1-06 — état intégré du03/12
+
+- [x] Défaut de clés React Équipe/consultation corrigé : régression rouge puis verte ;966tests frontend réussis/4ignorés, types/lint/build. Frontend installé sur r106, panneau unique et membres lisibles.
+- [x] Affectations explicites de deux collaborateurs sur la même Affaire de recette :13actions Préparateur,6Conducteur, INTERNAL_OPERATIONAL seulement. Réouverture des contextes et absence des formulaires financiers vérifiées ; aucune affectation héritée de l’invitation.
+- [x] Corpus natif reproductible complété :33sources manifestées, cadres CRT/DPGF et sources C08 V1/V2. Refus MIME réel reproduit puis correction de l’ordre ZIP Office du producteur uniquement ; contrôle MIME inchangé,17sources historiques inchangées.
+- [x] Six pièces du rectificatif courant admises, lues et classifiées ; sept signaux exacts confirmés dans l’interface de recette, préparation READY révision1. Aucun GO, conformité ou exhaustivité déduit. Anciennes versions conservées.
+- [x] Vérification fraîche :115tests ops/architecture réussis ; Ruff/mypy du producteur, Semgrep1fichier/79règles sans finding. Ces contrôles ne prouvent pas le parcours complet.
+- [x] Plan SOURCES_CURRENT, document technique et brouillon formel v1 enregistrés ; sept manques UNKNOWN, relecture exacte Patron et revue REQUESTED révision1. Aucun ACCEPTED ou snapshot déduit.
+- [ ] Cadre CRT exact et revue propre, prix/pli puis continuité Conducteur à parcourir sur cette recette ; absence d’accord réel inchangée.
+
+**Curseur R1-06 → R1-06.** Code restant : corriger les blocages effectivement observés du parcours, pas ajouter de nouvelles micro-tranches. Preuve manquante : chaîne navigateur intégrale et reprise après remplacement. Aucun acte Owner réel attendu pour continuer la qualification logicielle isolée. L’autorisation MFA du03/12 couvre r106 uniquement et ne doit plus être redemandée. Les états anciens « attente autorisation MFA » sont historiques. DCE réel préservé ; les données de référence servent uniquement au test logiciel. Lecture technique d’ouverture encore différente de la lecture effective READY_FOR_ANALYSIS : ne pas y déduire une analyse exhaustive.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 

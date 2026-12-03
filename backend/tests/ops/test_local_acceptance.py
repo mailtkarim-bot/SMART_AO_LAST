@@ -118,10 +118,22 @@ def test_corpus_bundle_is_reproducible_and_preserves_both_source_versions(tmp_pa
     with ZipFile(BytesIO(first)) as bundle:
         manifest = json.loads(bundle.read("manifest.json"))
         assert manifest["purpose"] == "DEVELOPMENT_SYNTHETIC_ONLY"
-        assert len(manifest["files"]) == 17
+        assert len(manifest["files"]) == 33
+        legacy = [
+            row
+            for row in manifest["files"]
+            if row["path"].startswith(("v1/", "v2/")) or row["path"] == "entreprise/methode.docx"
+        ]
+        assert len(legacy) == 17
+        assert {row["path"] for row in manifest["files"]} == set(bundle.namelist()) - {
+            "manifest.json",
+            "LIRE_AVANT_IMPORT.txt",
+        }
         for row in manifest["files"]:
             data = bundle.read(row["path"])
             assert hashlib.sha256(data).hexdigest() == row["sha256"]
+            if row not in legacy:
+                continue
             document = Document(BytesIO(data))
             if row["path"].startswith("v1/"):
                 original = (sources / (Path(row["path"]).stem + ".txt")).read_text().splitlines()
@@ -223,3 +235,195 @@ def test_named_installation_refuses_configuration_during_an_active_start(tmp_pat
         with pytest.raises(BlockingIOError):
             m.installation_options("r106", 5175, 55450)
     assert not (directory / "installation.json").exists()
+
+
+def test_reference_corpus_contains_native_buyer_frames_and_declared_price_sources():
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from docx import Document
+    from openpyxl import load_workbook
+
+    m = recipe()
+    fixtures = Path(__file__).parents[1] / "fixtures"
+    raw = m.build_corpus(fixtures / "dce_l04_multilot", fixtures / "r1_enterprise/methode.txt")
+    with ZipFile(BytesIO(raw)) as z:
+        required = {
+            "reference-v1/CRT.xlsx",
+            "reference-v2/CRT.xlsx",
+            "reference-v1/DPGF.xlsx",
+            "reference-v2/DPGF.xlsx",
+            "reference-v1/rc.docx",
+            "reference-v2/rc.docx",
+            "entreprise/reference-prix-v1.xlsx",
+            "entreprise/reference-prix-v2.xlsx",
+        }
+        assert required <= set(z.namelist())
+        from app.modules.membership.infrastructure.native_price_xlsx import inspect_native_price
+        from app.modules.preparation.infrastructure.buyer_xlsx import inspect_template
+
+        reference = json.loads(z.read("reference-sources.json"))
+        for entry in reference["versions"]:
+            for name, paragraphs in entry["documents"].items():
+                document = Document(BytesIO(z.read(f"reference-v{entry['version']}/{name}.docx")))
+                assert [p.text for p in document.paragraphs] == paragraphs
+        for version in (1, 2):
+            rc = "\n".join(
+                p.text
+                for p in Document(BytesIO(z.read(f"reference-v{version}/rc.docx"))).paragraphs
+            )
+            assert "RECETTE LOGICIELLE" in rc and "XLSX" in rc
+            crt = load_workbook(BytesIO(z.read(f"reference-v{version}/CRT.xlsx")))
+            assert crt["CRT"]["B5"].value is None and crt["CRT"]["A5"].value
+            price = load_workbook(BytesIO(z.read(f"reference-v{version}/DPGF.xlsx")))
+            assert all(price["DPGF"][cell].value is None for cell in ("F7", "G7", "H7"))
+            regions = inspect_native_price(z.read(f"reference-v{version}/DPGF.xlsx"))["regions"]
+            assert all(
+                any(r["locator"] == "DPGF!" + cell and r["writable"] for r in regions)
+                for cell in ("F7", "G7", "H7")
+            )
+            crt_regions = inspect_template(z.read(f"reference-v{version}/CRT.xlsx"))
+            assert any(r.locator == "CRT!B5" for r in crt_regions)
+            declared = load_workbook(BytesIO(z.read(f"entreprise/reference-prix-v{version}.xlsx")))
+            assert declared.active["D2"].value > 0 and declared.active["E2"].value > 0
+        assert z.read("reference-v1/DPGF.xlsx") != z.read("reference-v2/DPGF.xlsx")
+
+
+def test_native_reference_office_files_are_recognized_by_the_real_mime_detector():
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    import magic
+
+    fixtures = Path(__file__).parents[1] / "fixtures"
+    raw = recipe().build_corpus(
+        fixtures / "dce_l04_multilot", fixtures / "r1_enterprise/methode.txt"
+    )
+    with ZipFile(BytesIO(raw)) as z:
+        paths = [
+            name
+            for name in z.namelist()
+            if name.startswith("reference-v") or name.startswith("entreprise/reference-")
+        ]
+        for name in paths:
+            expected = (
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                if name.endswith(".docx")
+                else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
+            assert magic.from_buffer(z.read(name), mime=True) == expected, name
+
+
+def test_rectified_reference_contains_an_unambiguous_rc_for_native_processing():
+    import hashlib
+    from io import BytesIO
+    from uuid import uuid4
+    from zipfile import ZipFile
+
+    from app.modules.dce.application.classification import (
+        ClassificationDocument,
+        ClassificationFragment,
+        _classify_document,
+    )
+    from docx import Document
+
+    fixtures = Path(__file__).parents[1] / "fixtures"
+    raw = recipe().build_corpus(
+        fixtures / "dce_l04_multilot", fixtures / "r1_enterprise/methode.txt"
+    )
+    with ZipFile(BytesIO(raw)) as z:
+        results = []
+        for version in (1, 2):
+            document = Document(BytesIO(z.read(f"reference-v{version}/rc.docx")))
+            fragments = tuple(
+                ClassificationFragment(
+                    uuid4(), uuid4(), i, p.text, hashlib.sha256(p.text.encode()).hexdigest()
+                )
+                for i, p in enumerate(document.paragraphs)
+            )
+            results.append(_classify_document(document=ClassificationDocument(uuid4(), fragments)))
+        assert results[0].classification != "RC"
+        assert results[1].status == "CLASSIFIED" and results[1].classification == "RC"
+
+
+def test_rectified_reference_is_fully_classifiable_after_native_extraction():
+    import hashlib
+    from io import BytesIO
+    from uuid import uuid4
+    from zipfile import ZipFile
+
+    import magic
+    from app.modules.dce.application.classification import (
+        ClassificationDocument,
+        ClassificationFragment,
+        _classify_document,
+    )
+    from app.modules.dce.application.extraction import _extract_fragments
+
+    fixtures = Path(__file__).parents[1] / "fixtures"
+    raw = recipe().build_corpus(
+        fixtures / "dce_l04_multilot", fixtures / "r1_enterprise/methode.txt"
+    )
+    expected = {
+        "rc.docx": "RC",
+        "ccap.docx": "CCAP",
+        "cctp-lot-1.docx": "CCTP",
+        "inventaire.docx": "ANNEX",
+        "CRT.xlsx": "ANNEX",
+        "DPGF.xlsx": "DPGF",
+    }
+    with ZipFile(BytesIO(raw)) as z:
+        for name, kind in expected.items():
+            data = z.read("reference-v2/" + name)
+            extracted = tuple(
+                _extract_fragments(media_type=magic.from_buffer(data, mime=True), source_bytes=data)
+            )
+            assert extracted
+            fragments = tuple(
+                ClassificationFragment(
+                    uuid4(), uuid4(), i, p.text, hashlib.sha256(p.text.encode()).hexdigest()
+                )
+                for i, p in enumerate(extracted)
+            )
+            result = _classify_document(document=ClassificationDocument(uuid4(), fragments))
+            assert result.status == "CLASSIFIED" and result.classification == kind, name
+
+
+def test_rectified_reference_yields_the_declared_offer_deadline_and_file_signals():
+    import hashlib
+    from io import BytesIO
+    from uuid import uuid4
+    from zipfile import ZipFile
+
+    from app.modules.dce.application.analysis import (
+        RcAnalysisSourceFragment,
+        _project_rc_requirements,
+    )
+    from docx import Document
+
+    fixtures = Path(__file__).parents[1] / "fixtures"
+    raw = recipe().build_corpus(
+        fixtures / "dce_l04_multilot", fixtures / "r1_enterprise/methode.txt"
+    )
+    with ZipFile(BytesIO(raw)) as z:
+        doc = Document(BytesIO(z.read("reference-v2/rc.docx")))
+        identity, extraction, classification = uuid4(), uuid4(), uuid4()
+        sources = tuple(
+            RcAnalysisSourceFragment(
+                identity,
+                extraction,
+                uuid4(),
+                i,
+                p.text,
+                hashlib.sha256(p.text.encode()).hexdigest(),
+                "RC",
+                "docx_paragraph",
+                classification,
+            )
+            for i, p in enumerate(doc.paragraphs)
+        )
+        analysis = _project_rc_requirements(sources=sources, analysis_version="12")
+        assert analysis.status == "COMPLETED"
+        assert {"RC_CONTENT_OFFER", "RC_SUBMISSION_DEADLINE", "RC_FILE_CONSTRAINT"} <= {
+            x.requirement_kind for x in analysis.observations
+        }
