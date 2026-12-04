@@ -679,6 +679,67 @@ class SubmissionPackageService:
                 ],
             }
 
+    def list_packages(self, *, actor, case_id, now):
+        from app.modules.membership.infrastructure.buyer_price_drafts import _require_owner
+
+        if actor.actor_kind is not ActorKind.PATRON_ADMIN:
+            raise PermissionError("FORBIDDEN")
+        decision = self._policy.authorize(
+            context=actor,
+            request=AuthorizationRequest(
+                action=Capability.SUBMISSION_AUTHORIZE,
+                resource=AuthorizationResource(
+                    resource_type="CASE",
+                    resource_id=case_id,
+                    tenant_id=actor.tenant_id,
+                    classification=DataClassification.FINANCIAL_PRIVATE,
+                ),
+                evaluated_at=now,
+                mfa_required=True,
+            ),
+        )
+        if not decision.allowed:
+            raise PermissionError("FORBIDDEN")
+        with self._session_factory.begin() as session:
+            _require_owner(
+                session,
+                tenant_id=actor.tenant_id,
+                membership_id=actor.membership_id,
+                identity_id=actor.identity_id,
+                actor_kind=actor.actor_kind.value,
+            )
+            case = session.scalar(
+                sa.select(CaseRecord).where(
+                    CaseRecord.tenant_id == actor.tenant_id, CaseRecord.id == case_id
+                )
+            )
+            if case is None:
+                raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+            packages = session.scalars(
+                sa.select(SubmissionPackageRecord)
+                .where(
+                    SubmissionPackageRecord.tenant_id == actor.tenant_id,
+                    SubmissionPackageRecord.case_id == case_id,
+                )
+                .order_by(
+                    SubmissionPackageRecord.created_at.desc(), SubmissionPackageRecord.id.desc()
+                )
+                .limit(20)
+            ).all()
+            return {
+                "case_id": str(case_id),
+                "coverage": "PARTIAL",
+                "items": [
+                    {
+                        "package_id": str(p.id),
+                        "package_version": p.version,
+                        "manifest_sha256": p.manifest_sha256,
+                        "created_at": p.created_at.isoformat(),
+                    }
+                    for p in packages
+                ],
+            }
+
     def list_price_releases(self, *, actor, preparation_package_id, now):
         from app.modules.membership.infrastructure.buyer_price_drafts import _require_owner
         from app.modules.pricing.infrastructure.models.buyer_price_release import (

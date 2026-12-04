@@ -977,6 +977,53 @@ describe("useSubmissionActions", () => {
 });
 
 
-afterEach(() => {
-  vi.restoreAllMocks();
+describe("package read ownership", () => {
+  it("discards an abandoned manifest read after A to B to A", async () => {
+    let resolve!:(v:SubmissionPackageManifestProjection)=>void;
+    const api={prepareSubmissionPackage:vi.fn(),authorizeSubmissionPackage:vi.fn(),getSubmissionPackageManifest:vi.fn().mockImplementation(()=>new Promise(r=>{resolve=r;})),getSubmissionEvidence:vi.fn(),downloadSubmissionPackage:vi.fn(),recordSubmissionEvidence:vi.fn()} satisfies SubmissionApi;
+    const {result}=renderSubmissionHook(api,vi.fn());
+    act(()=>result.current.setSubmissionPackageId("submission-package-1"));
+    let read!:Promise<void>;act(()=>{read=result.current.loadSubmissionPackageManifest();});
+    act(()=>result.current.setSubmissionPackageId("submission-package-2"));
+    act(()=>result.current.setSubmissionPackageId("submission-package-1"));
+    await act(async()=>{resolve(manifestProjection("AUTHORIZED"));await read;});
+    expect(result.current.submissionManifest).toBeNull();expect(result.current.submissionAuthorized).toBe(false);
+  });
+  it.each([false,true])("does not attach a late evidence read after switching packages (return=%s)", async (returnToFirst) => {
+    let resolve!: (value: SubmissionEvidenceProjection[]) => void;
+    const api = {prepareSubmissionPackage:vi.fn(),authorizeSubmissionPackage:vi.fn(),getSubmissionPackageManifest:vi.fn(),getSubmissionEvidence:vi.fn().mockImplementation(()=>new Promise(r=>{resolve=r;})),downloadSubmissionPackage:vi.fn(),recordSubmissionEvidence:vi.fn()} satisfies SubmissionApi;
+    const {result}=renderSubmissionHook(api,vi.fn());
+    act(()=>result.current.setSubmissionPackageId("submission-package-1"));
+    let read!: Promise<void>;act(()=>{read=result.current.loadSubmissionEvidence();});
+    act(()=>result.current.setSubmissionPackageId("submission-package-2"));
+    if(returnToFirst)act(()=>result.current.setSubmissionPackageId("submission-package-1"));
+    await act(async()=>{resolve(evidenceProjection());await read;});
+    expect(result.current.submissionEvidence).toEqual([]);
+  });
+
+  it.each([false,true])("discards a late export after switching packages (return=%s)", async (returnToFirst) => {
+    let resolve!: (value: Blob) => void;
+    const createObjectURL=vi.fn().mockReturnValue("blob:test");
+    vi.stubGlobal("URL",{...URL,createObjectURL,revokeObjectURL:vi.fn()});
+    const createElement=document.createElement.bind(document);
+    vi.spyOn(document,"createElement").mockImplementation((tag,options)=>tag==="a"?{href:"",download:"",click:vi.fn()} as unknown as HTMLAnchorElement:createElement(tag,options));
+    const api={prepareSubmissionPackage:vi.fn(),authorizeSubmissionPackage:vi.fn(),getSubmissionPackageManifest:vi.fn(),getSubmissionEvidence:vi.fn().mockResolvedValue(evidenceProjection()),downloadSubmissionPackage:vi.fn().mockResolvedValueOnce(new Blob(["first"])).mockImplementationOnce(()=>new Promise(r=>{resolve=r;})),recordSubmissionEvidence:vi.fn()} satisfies SubmissionApi;
+    const {result}=renderSubmissionHook(api,vi.fn());
+    act(()=>result.current.setSubmissionPackageId("submission-package-1"));
+    await act(async()=>{await result.current.exportSubmissionPackage();await result.current.loadSubmissionEvidence();});
+    expect(result.current.submissionExported).toBe(true);
+    let read!:Promise<void>;act(()=>{read=result.current.exportSubmissionPackage();});
+    act(()=>result.current.setSubmissionPackageId("submission-package-2"));
+    expect(result.current.submissionExported).toBe(false);
+    expect(result.current.submissionExportState).toBe("IDLE");
+    expect(result.current.submissionEvidence).toEqual([]);
+    createObjectURL.mockClear();
+    if(returnToFirst)act(()=>result.current.setSubmissionPackageId("submission-package-1"));
+    await act(async()=>{resolve(new Blob(["late first package"]));await read;});
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(result.current.submissionExported).toBe(false);
+  });
+
 });
+
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });

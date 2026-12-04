@@ -5,6 +5,46 @@ import {useOwnedState} from "../../shared/useOwnedState";
 export type SubmissionSnapshotSource = {snapshot_id: string; snapshot_version: number; manifest_sha256: string};
 type PreparationChoice = {package_id: string; revision: number; state: string; dce_version_id: string; dce_current: boolean};
 
+type PackageChoice = {package_id: string; package_version: number; manifest_sha256: string; created_at: string};
+
+export function SubmissionPackagePicker({api, caseId, locked, onChoose}: {
+  api: Pick<ApiClient, "listSubmissionPackages">; caseId: string; locked: boolean;
+  onChoose: (id: string, version: number) => void;
+}) {
+  const [state, setState, owns] = useOwnedState(caseId, {busy: false, loaded: false, error: false, selected: "", items: [] as PackageChoice[]});
+  async function load() {
+    if (!caseId || state.busy || locked) return;
+    setState({busy: true, loaded: false, error: false, selected: "", items: []});
+    try {
+      const result = await api.listSubmissionPackages(caseId);
+      if (!owns()) return;
+      if (result.case_id !== caseId || result.coverage !== "PARTIAL" || !Array.isArray(result.items) || result.items.length > 20
+        || new Set(result.items.map(i => i.package_id)).size !== result.items.length
+        || result.items.some(i => typeof i.package_id !== "string" || !i.package_id || !Number.isSafeInteger(i.package_version) || i.package_version < 1
+          || typeof i.manifest_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(i.manifest_sha256)
+          || typeof i.created_at !== "string" || !Number.isFinite(Date.parse(i.created_at)))) throw Error("PACKAGE_CONTEXT_UNKNOWN");
+      setState({busy: false, loaded: true, error: false, selected: "", items: result.items});
+    } catch {setState({busy: false, loaded: false, error: true, selected: "", items: []});}
+  }
+  return <section aria-label="Plis de l’Affaire" aria-busy={state.busy}>
+    <button className="secondary-button" type="button" disabled={!caseId || state.busy || locked} onClick={() => void load()}>Retrouver les plis de l’Affaire</button>
+    <p>Les 20 plis les plus récents. Choisissez une version puis relisez son manifeste et ses manques. Aucun nouvel accord ou export n’est créé par ce choix.</p>
+    {state.busy && <p role="status">Lecture des plis…</p>}
+    {state.error && <p role="alert">Lecture des plis indisponible. Vérifiez votre session, vos droits et votre validation MFA, puis relancez la lecture.</p>}
+    {state.loaded && state.items.length === 0 && <p>Aucun pli enregistré pour cette Affaire.</p>}
+    <label>Pli existant à reprendre
+      <select value={state.selected} disabled={!state.loaded || state.busy || locked} onChange={e => {
+        const item = state.items.find(i => i.package_id === e.target.value);
+        setState(current => ({...current, selected: item?.package_id ?? ""}));
+        if (item) onChoose(item.package_id, item.package_version);
+      }}>
+        <option value="">Choisir un pli relu</option>
+        {state.items.map(i => <option key={i.package_id} value={i.package_id}>Pli v{i.package_version} · {new Date(i.created_at).toLocaleString("fr-FR")} · empreinte {i.manifest_sha256.slice(0,12)}</option>)}
+      </select>
+    </label>
+  </section>;
+}
+
 export function PreparationPicker({api, caseId, onChoose}: {
   api: Pick<ApiClient, "listSubmissionPreparations">; caseId: string;
   onChoose: (id: string, revision: number) => void;

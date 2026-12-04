@@ -1,4 +1,4 @@
-import {PreparationPicker, SubmissionSnapshotSelection} from "./SubmissionSources";
+import {PreparationPicker, SubmissionPackagePicker, SubmissionSnapshotSelection} from "./SubmissionSources";
 import {ReleasedPriceSelection} from "./ReleasedPriceSelection";
 import type {ReactNode} from "react";
 import { SubmissionFinalControl } from "./SubmissionFinalControl";
@@ -20,6 +20,8 @@ export function SubmissionWorkspace({ api, setMessage, caseId = "" }: {
   return <SubmissionPanel
     {...actions}
     sourceSelection={<>
+      <SubmissionPackagePicker api={api} caseId={caseId} locked={actions.selectionLocked}
+        onChoose={(id, version) => {actions.setSubmissionPackageId(id); actions.setSubmissionPackageVersion(String(version));}} />
       <PreparationPicker api={api} caseId={caseId} onChoose={(id, revision) => {actions.setPreparationPackageId(id); actions.setPreparationRevision(String(revision));}} />
       <SubmissionSnapshotSelection key={actions.preparationPackageId.trim()} api={api} preparationId={actions.preparationPackageId.trim()} selected={actions.snapshotSource?.snapshot_id ?? ""} onSelect={actions.setSnapshotSource} />
     </>}

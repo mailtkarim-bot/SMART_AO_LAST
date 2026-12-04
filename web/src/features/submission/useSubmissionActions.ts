@@ -25,6 +25,7 @@ type SignatureIntent = {
 };
 
 type SubmissionActions = {
+  selectionLocked: boolean;
   snapshotSource: SubmissionSnapshotSource | null;
   setSnapshotSource: (source: SubmissionSnapshotSource | null) => void;
   buyerPriceReleaseId: string;
@@ -122,9 +123,13 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
   const [preparationRevision, setPreparationRevision] = useState("1");
   const [submissionPackageId, setSubmissionPackageIdState] = useState("");
   const submissionPackageIdRef = useRef("");
+  const packageReadGeneration = useRef(0);
   const setSubmissionPackageId: Dispatch<SetStateAction<string>> = (action) => {
     const next = typeof action === "function" ? action(submissionPackageIdRef.current) : action;
     if (next.trim() !== submissionPackageIdRef.current.trim()) {
+      packageReadGeneration.current += 1;
+      manifestReadGenerationRef.current += 1;
+      setSubmissionEvidence([]); setSubmissionExported(false); setSubmissionExportState("IDLE");
       controlReadGeneration.current += 1; signatureReadGeneration.current += 1;
       finalControlRef.current = null; setFinalControl(null); setSignatureConfirmed(false);
       setSignatureStatus(null); setSignatureId(""); setSignatureProvider(""); setSignatureRevision(null);
@@ -209,11 +214,7 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
       const packageId = receipt.aggregate_refs[0]?.aggregate_id;
       if (packageId) {
         if (packageId !== submissionPackageId.trim()) {
-          setSubmissionAuthorized(false);
-          setSubmissionManifest(null);
-          setSubmissionEvidence([]);
-          setSubmissionExported(false);
-          setSubmissionExportState("IDLE");
+          setSubmissionAuthorized(false); setSubmissionManifest(null);
         }
         setSubmissionPackageId(packageId);
       }
@@ -366,12 +367,15 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
       setMessage({ tone: "error", text: "Préparez ou renseignez un paquet avant de relire ses preuves." });
       return;
     }
+    const requestedPackageId = submissionPackageId.trim();
+    const generation = packageReadGeneration.current;
     try {
-      const projection = await api.getSubmissionEvidence(submissionPackageId.trim());
-      if (!activeScopeRef.current) return;
+      const projection = await api.getSubmissionEvidence(requestedPackageId);
+      if (!activeScopeRef.current || generation !== packageReadGeneration.current) return;
       setSubmissionEvidence(projection);
       setMessage({ tone: "success", text: "Preuves de réception rechargées. Le rapprochement reste explicitement partiel." });
     } catch (error) {
+      if (!activeScopeRef.current || generation !== packageReadGeneration.current) return;
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Impossible de lire les preuves." });
     }
   }
@@ -381,19 +385,22 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
       setMessage({ tone: "error", text: "Préparez ou renseignez un paquet avant de l’exporter." });
       return;
     }
+    const requestedPackageId = submissionPackageId.trim();
+    const generation = packageReadGeneration.current;
     try {
-      const archive = await api.downloadSubmissionPackage(submissionPackageId.trim());
-      if (!activeScopeRef.current) return;
+      const archive = await api.downloadSubmissionPackage(requestedPackageId);
+      if (!activeScopeRef.current || generation !== packageReadGeneration.current) return;
       const url = URL.createObjectURL(archive);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `submission-${submissionPackageId.trim()}.zip`;
+      anchor.download = `submission-${requestedPackageId}.zip`;
       anchor.click();
       URL.revokeObjectURL(url);
       setSubmissionExported(true);
       setSubmissionExportState("EXPORTED");
       setMessage({ tone: "success", text: "Dossier exporté. L’audit et la notification de téléchargement ont été enregistrés." });
     } catch (error) {
+      if (!activeScopeRef.current || generation !== packageReadGeneration.current) return;
       const status = error instanceof Error ? (error as Error & { status?: number }).status : undefined;
       if (typeof status !== "number") {
         setSubmissionExportState("UNKNOWN");
@@ -541,6 +548,7 @@ export function useSubmissionActions(api: ApiClient, publishMessage: SetMessage)
   const visibleManifest = submissionManifest?.submission_package_id === submissionPackageId.trim()
     ? submissionManifest : null;
   return {
+    selectionLocked: Boolean(authorizationIntent || signatureIntent),
     snapshotSource, setSnapshotSource, buyerPriceReleaseId, setBuyerPriceReleaseId,
     finalControl, loadFinalControl, signatureConfirmed, setSignatureConfirmed,
     signatureRationale, setSignatureRationale, signatureBusy, signatureIntent,

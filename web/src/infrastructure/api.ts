@@ -1138,6 +1138,10 @@ export function createApiClient(
           }),
         },
       ),
+    listSubmissionPackages: (caseId: string) =>
+      request<{case_id: string; coverage: "PARTIAL"; items: {package_id: string; package_version: number; manifest_sha256: string; created_at: string}[]}>(
+        `/api/v1/patron/cases/${encodeURIComponent(caseId)}/submission-packages`,
+      ),
     listSubmissionPreparations: (caseId: string) =>
       request<{case_id: string; items: {package_id: string; revision: number; state: string; dce_version_id: string; dce_current: boolean}[]}>(
         `/api/v1/patron/cases/${encodeURIComponent(caseId)}/submission-preparations`,

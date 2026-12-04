@@ -1353,6 +1353,26 @@ def test_selected_released_price_is_frozen_exported_and_rechecked(services, sess
         actor=actor, submission_package_id=second_id, now=NOW
     )
     assert second_manifest["authorization_status"] == "NOT_AUTHORIZED"
+    listed = submission.list_packages(actor=actor, case_id=case_id, now=NOW)
+    assert listed["case_id"] == str(case_id) and listed["coverage"] == "PARTIAL"
+    assert {row["package_id"] for row in listed["items"]} == {str(package_id), str(second_id)}
+    assert {row["package_version"] for row in listed["items"]} == {1, 2}
+    assert all(
+        set(row) == {"package_id", "package_version", "manifest_sha256", "created_at"}
+        for row in listed["items"]
+    )
+    assert submission.list_packages(actor=actor, case_id=case_id, now=NOW) == listed
+    _, _, foreign_case_id, _ = _seed(session_factory)
+    with pytest.raises(PermissionError, match="NOT_FOUND_OR_FORBIDDEN"):
+        submission.list_packages(actor=actor, case_id=foreign_case_id, now=NOW)
+    for forbidden in [
+        replace(actor, actor_kind=ActorKind.COLLABORATEUR),
+        replace(actor, mfa_verified_at=None),
+    ]:
+        with pytest.raises(PermissionError):
+            submission.list_packages(actor=forbidden, case_id=case_id, now=NOW)
+    with pytest.raises(PermissionError, match="NOT_FOUND_OR_FORBIDDEN"):
+        submission.list_packages(actor=actor, case_id=uuid4(), now=NOW)
     archive = submission.export(actor=actor, submission_package_id=package_id, now=NOW)
     with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
         assert bundle.read("buyer-price.json") == commercial
@@ -1432,6 +1452,40 @@ def test_selected_released_price_is_frozen_exported_and_rechecked(services, sess
         io.BytesIO(submission.export(actor=actor, submission_package_id=rebuilt_id, now=NOW))
     ) as bundle:
         assert bundle.read("buyer-price.json") == fresh_content
+
+
+@pytest.mark.db
+def test_package_catalogue_is_limited_and_ordered_without_returning_prices(
+    services, session_factory
+):
+    _, submission = services
+    actor, preparation_id, case_id = _prepare_generated_document(services, session_factory)
+    snapshot_id = _publish_snapshot(session_factory, tenant_id=actor.tenant_id, case_id=case_id)
+    release_id, _ = _seed_released_price(
+        session_factory, actor=actor, case_id=case_id, snapshot_id=snapshot_id
+    )
+    assert submission.list_packages(actor=actor, case_id=case_id, now=NOW)["items"] == []
+    for index in range(23):
+        submission.prepare(
+            actor=actor,
+            now=NOW + timedelta(seconds=index),
+            command=PrepareSubmissionPackageCommand(
+                command_id=uuid4(),
+                idempotency_key=uuid4(),
+                preparation_package_id=preparation_id,
+                expected_preparation_revision=3,
+                buyer_price_release_id=release_id,
+            ),
+        )
+    bounded = submission.list_packages(
+        actor=actor, case_id=case_id, now=NOW + timedelta(seconds=23)
+    )
+    assert len(bounded["items"]) == 20
+    assert [row["package_version"] for row in bounded["items"]] == list(range(23, 3, -1))
+    assert all(
+        set(row) == {"package_id", "package_version", "manifest_sha256", "created_at"}
+        for row in bounded["items"]
+    )
 
 
 @pytest.mark.db

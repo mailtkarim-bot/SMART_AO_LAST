@@ -4,7 +4,7 @@
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
-**Prochaine étape unique :** R1-06 — livrer la reprise du pli exact depuis l’Affaire, puis qualifier sa reconstruction et la chaîne Conducteur jusqu’à la clôture, sans dépôt externe ni GO public.
+**Prochaine étape unique :** R1-06 — qualifier la reconstruction du pli après remplacement du chiffrage publié, puis la chaîne Conducteur jusqu’à la clôture, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -149,10 +149,21 @@ Blocage de code reproduit : les panneaux Équipe et Ouverture de consultation av
 - [x] Blocage de reprise MFA reproduit :401→refresh200→403CSRF_REJECTED. Deux régressions rouges puis53API et968frontend réussis/4ignorés ; correctif clientJSON relisant le cookie au retry, corps et limite de retry inchangés. Types/lint/build et Semgrep ciblé verts ; image r106 installée, empreinte du bundle identique au build testé.
 - [x] Contrôle final corrigé : trois régressions HTTP rouges puis neuf scénarios de distinction verts ; quatre chaînes DOCX/XLSX avec/sans annexes vérifiées. Deux assertions de tête de migration obsolètes ont été corrigées, puis les deux cas XLSX relancés verts.93tests couverture/architecture, Ruff/mypy et Semgrep ciblés verts. Backend r106 installé : sources CURRENT,4réponses manquantes/3avec manques, signatures/pouvoirs UNKNOWN. Aucun justificatif entreprise inventé.
 - [x] P5 de recette propre au manifeste puis ZIP exporté via UI : manifeste et deux XLSX vérifiés, SHA exacts, prix3u×120EUR HT=360EUR HT. Aucun dépôt/signature externe, ni conformité réelle.
-- [ ] Reprise du pli après reload : sélecteur de plis existants absent ; l’UUID doit encore être conservé depuis l’écran précédent. Manque de code à résorber, pas attente de données Owner.
+- [x] Reprise du pli après reload livrée : catalogue protégé des20plis récents de l’Affaire, sélection native au clavier sans UUID saisi, puis manifeste/contrôle exacts relus. La sélection ne crée aucun accord, export ou effet externe ; réponses tardives et états d’un autre pli écartés.
 - [ ] Reconstruction après remplacement et chaîne Conducteur/exécution/clôture restent à qualifier intégralement.
 
-**Curseur R1-06 → R1-06.** Les actes de test sont datés et séparés du dossier réel. Ils ne qualifient pas une signature ou une offre réelle ; les inconnus restent opposables. Code restant : retrouver les plis de l’Affaire dans l’interface après reload, sans UUID externe à la navigation. Preuve manquante : reconstruction après remplacement et chaîne aval complète. Le contrôle et l’export du pli v1 sont désormais observés, avec leurs manques. Aucun nouvel acte Owner réel attendu pour ces tests isolés.
+**Curseur R1-06 → R1-06.** Les actes de test sont datés et séparés du dossier réel. Ils ne qualifient pas une signature ou une offre réelle ; les inconnus restent opposables. Code restant : aucun pour cette reprise désormais livrée ; corriger les blocages réellement observés lors de la reconstruction et de la chaîne aval, sans présumer leur absence. Preuve manquante : reconstruction après remplacement et chaîne aval complète. Le contrôle et l’export du pli v1 sont désormais observés, avec leurs manques. Aucun nouvel acte Owner réel attendu pour ces tests isolés.
+
+## R1-06 — reprise du pli depuis l’Affaire livrée,04/12
+
+- [x] Route de lecture seulement : PatronAdmin propriétaire actif, MFA récente, tenant/Affaire exacts ;20métadonnées maximales (identifiant/version/hash/date), aucun montant ni nouvel acte.
+- [x] Reprise UI fraîche : connexion/MFA/contexte, liste de l’Affaire et choix au clavier du pli v1. Identifiant renseigné automatiquement ; P5/export non présumés avant relecture. Trois GET200 (liste/manifeste/contrôle), zéro écriture métier dans cette séquence.
+- [x] États de preuves/export remis à zéro au changement de pli ; réponses tardives ignorées, y compris A→B→A. Manifeste connu du même pli conservé pour le retry P5 exact ; lecture abandonnée invalidée. Revue cibléeP2 corrigée par régression rouge puis verte.
+- [x] 984frontend réussis/4ignorés,55ciblés inclus ;40scénarios PostgreSQL et130API/architecture verts. Types/lint/build, Ruff/mypy, diff et Semgrep6fichiers/99règles sans finding/erreur. Impeccable detect vide ; OpenDesign Local Codex consulté, styles existants conservés, aucun nouveau thème/dépendance/migration.
+- [x] Interface et services r106 installés sur les mêmes images backend/workers ; bundle installé identique au build testé. Contrôle visuel ciblé aux largeurs1232 et393px, sélecteur contenu dans la page. Le pli relu garde4réponses absentes/3avec manques, signatures et conformité UNKNOWN.
+- [ ] Reconstruction après remplacement du publié, puis passation/exécution/clôture : preuves intégrales restantes, pas clôture de R1 acquise.
+
+**Curseur R1-06 → R1-06.** Le manque d’interface identifié est résorbé. Les données et accords du pilote réel restent distincts. Pendant la recette r106, son scanner est actif et celui d’origine est temporairement arrêté pour éviter deux scanners simultanés ; rétablir le scanner d’origine avant de quitter cette séquence. Aucun reset/clean/stash, effet externe ou GO public.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 

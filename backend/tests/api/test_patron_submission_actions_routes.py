@@ -595,3 +595,29 @@ def test_price_release_selection_is_passed_to_command_and_list_is_private():
         client.post(path + "/submission-packages", headers=headers, json=payload).status_code == 201
     )
     assert seen[0].buyer_price_release_id == release_id
+
+
+def test_existing_submission_packages_are_read_only_scoped_metadata():
+    case_id, package_id = uuid4(), uuid4()
+    payload = {
+        "case_id": str(case_id),
+        "coverage": "PARTIAL",
+        "items": [
+            {
+                "package_id": str(package_id),
+                "package_version": 2,
+                "manifest_sha256": "a" * 64,
+                "created_at": NOW.isoformat(),
+            }
+        ],
+    }
+    service = SimpleNamespace(
+        list_packages=lambda **kw: payload if kw["case_id"] == case_id else None
+    )
+    client = _client(submission=service)
+    path = f"/api/v1/patron/cases/{case_id}/submission-packages"
+    assert client.get(path).status_code == 401
+    response = client.get(path, headers={"Authorization": "Bearer test-token"})
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == payload

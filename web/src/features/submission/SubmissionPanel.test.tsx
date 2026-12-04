@@ -2,7 +2,8 @@ import type { ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { SubmissionPanel } from "./SubmissionPanel";
+import type { ApiClient } from "../../infrastructure/api";
+import { SubmissionPanel, SubmissionWorkspace } from "./SubmissionPanel";
 
 type PanelProps = ComponentProps<typeof SubmissionPanel>;
 
@@ -291,4 +292,19 @@ it('shows final-control gaps independently of a recorded signature and P5', () =
   expect(screen.getByText(/Réponse manquante/)).toBeInTheDocument();
   expect(screen.getByText(/Validité cryptographique : UNKNOWN/)).toBeInTheDocument();
   expect(screen.getByText(/Référence sans fichier exporté : OFFICIAL_PRICING_VERSION/)).toBeInTheDocument();
+});
+
+it("retrieves an existing exact package from its case after a fresh mount", async () => {
+  const listSubmissionPackages = vi.fn().mockResolvedValue({case_id:"case-1",coverage:"PARTIAL",items:[{package_id:"packet-1",package_version:2,manifest_sha256:"a".repeat(64),created_at:"2026-12-04T00:00:00Z"}]});
+  const getSubmissionPackageManifest = vi.fn().mockResolvedValue({submission_package_id:"packet-1",package_version:2,manifest_sha256:"a".repeat(64),authorization_status:"NOT_AUTHORIZED",manifest:{entries:[],exclusions:[]}});
+  const api={listSubmissionPackages,getSubmissionPackageManifest} as unknown as ApiClient;
+  render(<SubmissionWorkspace api={api} caseId="case-1" setMessage={vi.fn()}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Retrouver les plis de l’Affaire"}));
+  await screen.findByRole("option",{name:/Pli v2/});
+  fireEvent.change(screen.getByLabelText("Pli existant à reprendre"),{target:{value:"packet-1"}});
+  fireEvent.click(screen.getByRole("button",{name:/Prévisualiser le manifeste/}));
+  await screen.findByText("Manifeste exact · v2");
+  expect(listSubmissionPackages).toHaveBeenCalledWith("case-1");
+  expect(getSubmissionPackageManifest).toHaveBeenCalledWith("packet-1");
+  expect(screen.queryByRole("button",{name:/Exporter le dossier ZIP/})).not.toBeInTheDocument();
 });
