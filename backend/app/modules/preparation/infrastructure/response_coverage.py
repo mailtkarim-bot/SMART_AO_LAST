@@ -155,6 +155,8 @@ def read_response_coverage(session, *, tenant_id, package_id, selection, storage
             identity = source["buyer"]["requirement_id"], source["section_code"]
             if identity not in selected_items:
                 continue
+            if source.get("source_kind") == "DCE_REQUIREMENT":
+                continue
             for proof in source["enterprise"]["proofs"]:
                 cited_annexes.append(
                     ResponseCitedAnnex(

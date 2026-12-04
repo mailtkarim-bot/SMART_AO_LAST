@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 2 décembre 2026, après qualification du pli natif vers passation/exécution/clôture et correction du contrôle de prix remplacé ; recette UI complète, dossier réel et production restent distincts.
+**Révisé le :** 4 décembre 2026, reprise des trois rôles, CRT/DPGF natifs et corrections des contrôles de reprise ; recette UI complète, dossier réel et production restent distincts.
 **État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
-**Prochaine étape unique :** R1-06 — qualifier les affectations des trois rôles et le parcours complet sur la recette distincte, avec reprises et limites explicites, sans dépôt externe ni GO public.
+**Prochaine étape unique :** R1-06 — livrer la reprise du pli exact depuis l’Affaire, puis qualifier sa reconstruction et la chaîne Conducteur jusqu’à la clôture, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -139,6 +139,20 @@ Blocage de code reproduit : les panneaux Équipe et Ouverture de consultation av
 - [ ] Cadre CRT exact et revue propre, prix/pli puis continuité Conducteur à parcourir sur cette recette ; absence d’accord réel inchangée.
 
 **Curseur R1-06 → R1-06.** Code restant : corriger les blocages effectivement observés du parcours, pas ajouter de nouvelles micro-tranches. Preuve manquante : chaîne navigateur intégrale et reprise après remplacement. Aucun acte Owner réel attendu pour continuer la qualification logicielle isolée. L’autorisation MFA du03/12 couvre r106 uniquement et ne doit plus être redemandée. Les états anciens « attente autorisation MFA » sont historiques. DCE réel préservé ; les données de référence servent uniquement au test logiciel. Lecture technique d’ouverture encore différente de la lecture effective READY_FOR_ANALYSIS : ne pas y déduire une analyse exhaustive.
+
+## R1-06 — chaîne native et reprise d’authentification,03/12
+
+- [x] Reconnexion Conducteur, MFA et contexte explicites ; Affaire affectée retrouvée, absence des formulaires financiers, passation inexistante montrée UNKNOWN. Les trois rôles sont accessibles avec leurs affectations distinctes.
+- [x] Brouillon Markdown exact puis CRT XLSX exact relus et acceptés par des **actes de recette R106**, chacun avec sa propre revue. Trois cellules CRT choisies ; octets téléchargés/empreinte vérifiée. Snapshot exact créé après conflit de révision et relecture, puis transmis et retrouvé côté Patron ; aucun dépôt externe.
+- [x] Source C08 XLSX synthétique importée après refus antivirus indisponible et rétablissement du scanner. Une ligne3u×120EUR HT déclarés ; rapport publié révision2, coûts/marge/trésorerie UNKNOWN. DPGF reçue inspectée, quatre liaisons explicites, téléchargement vérifié et acte natif propre ; aucune valeur réelle.
+- [x] Sept traitements sourcés puis préparation/revue des douze axes conservant UNKNOWN. Décision GO enregistrée **pour le scénario logiciel R106 uniquement**, inconnus conservés ; aucun GO public ni accord sur le pilote réel.
+- [x] Blocage de reprise MFA reproduit :401→refresh200→403CSRF_REJECTED. Deux régressions rouges puis53API et968frontend réussis/4ignorés ; correctif clientJSON relisant le cookie au retry, corps et limite de retry inchangés. Types/lint/build et Semgrep ciblé verts ; image r106 installée, empreinte du bundle identique au build testé.
+- [x] Contrôle final corrigé : trois régressions HTTP rouges puis neuf scénarios de distinction verts ; quatre chaînes DOCX/XLSX avec/sans annexes vérifiées. Deux assertions de tête de migration obsolètes ont été corrigées, puis les deux cas XLSX relancés verts.93tests couverture/architecture, Ruff/mypy et Semgrep ciblés verts. Backend r106 installé : sources CURRENT,4réponses manquantes/3avec manques, signatures/pouvoirs UNKNOWN. Aucun justificatif entreprise inventé.
+- [x] P5 de recette propre au manifeste puis ZIP exporté via UI : manifeste et deux XLSX vérifiés, SHA exacts, prix3u×120EUR HT=360EUR HT. Aucun dépôt/signature externe, ni conformité réelle.
+- [ ] Reprise du pli après reload : sélecteur de plis existants absent ; l’UUID doit encore être conservé depuis l’écran précédent. Manque de code à résorber, pas attente de données Owner.
+- [ ] Reconstruction après remplacement et chaîne Conducteur/exécution/clôture restent à qualifier intégralement.
+
+**Curseur R1-06 → R1-06.** Les actes de test sont datés et séparés du dossier réel. Ils ne qualifient pas une signature ou une offre réelle ; les inconnus restent opposables. Code restant : retrouver les plis de l’Affaire dans l’interface après reload, sans UUID externe à la navigation. Preuve manquante : reconstruction après remplacement et chaîne aval complète. Le contrôle et l’export du pli v1 sont désormais observés, avec leurs manques. Aucun nouvel acte Owner réel attendu pour ces tests isolés.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 

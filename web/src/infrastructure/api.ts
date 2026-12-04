@@ -337,6 +337,12 @@ export function createApiClient(
     hasRetried = false,
   ): Promise<T> {
     const headers = new Headers(init.headers);
+    if (hasRetried && headers.has("X-CSRF-Token")) {
+      // Refresh rotates the cookie; the original request header is now stale.
+      const csrfToken = readCookie("smart_ao_csrf");
+      headers.delete("X-CSRF-Token");
+      if (csrfToken) headers.set("X-CSRF-Token", csrfToken);
+    }
     headers.set("Accept", "application/json");
     if (typeof init.body === "string") {
       headers.set("Content-Type", "application/json");

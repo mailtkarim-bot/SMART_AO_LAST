@@ -98,6 +98,22 @@ def test_buyer_clause_draft_keeps_company_unknown_and_enters_exact_review(
     assert not saved.get("working_only", False)
     assert saved["content"] is not None
     assert "Consigne acheteur" in saved["content"] and "UNKNOWN" in saved["content"]
+    coverage = w.client.post(
+        f"/api/v1/collaborator/preparation/{w.package_id}/response-coverage",
+        headers=w.headers,
+        json={
+            "draft_id": draft_id,
+            "version": saved["version"],
+            "content_sha256": saved["content_sha256"],
+        },
+    )
+    assert coverage.status_code == 200, coverage.text
+    view = coverage.json()
+    assert view["cited_annexes"] == []
+    assert view["coverage"] == view["signature"] == "UNKNOWN"
+    assert len(view["requirements"]) == 1
+    assert view["requirements"][0]["response_state"] == "TEXT_WITH_GAPS"
+
     review = w.client.post(
         f"/api/v1/preparation/{w.package_id}/reviews",
         headers=w.headers,

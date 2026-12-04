@@ -89,6 +89,7 @@ def test_buyer_docx_from_selected_sources_to_exact_authorized_zip(
         config = Config(str(ALEMBIC_INI))
         config.set_main_option("sqlalchemy.url", DATABASE_URL)
         with session_factory() as session:
+            head_before = session.scalar(sa.text("SELECT version_num FROM alembic_version"))
             before = session.scalar(
                 sa.text(
                     "SELECT count(*) FROM technical_response_drafts WHERE content_format='XLSX'"
@@ -97,10 +98,7 @@ def test_buyer_docx_from_selected_sources_to_exact_authorized_zip(
         with pytest.raises(RuntimeError, match="XLSX_HISTORY_LOSS_REFUSED"):
             command.downgrade(config, "20261122_0151")
         with session_factory() as session:
-            assert (
-                session.scalar(sa.text("SELECT version_num FROM alembic_version"))
-                == "20261126_0153"
-            )
+            assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == head_before
             assert (
                 session.scalar(
                     sa.text(

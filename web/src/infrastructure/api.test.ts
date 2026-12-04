@@ -951,6 +951,32 @@ describe("browser authentication transport", () => {
     );
   });
 
+  it.each(["csrf-2", null])("rereads the CSRF cookie after refresh before replaying MFA (%s)", async (nextCsrf) => {
+    document.cookie = "smart_ao_csrf=csrf-1; path=/";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "UNAUTHENTICATED" }), { status: 401 }))
+      .mockImplementationOnce(async () => {
+        document.cookie = nextCsrf ? `smart_ao_csrf=${nextCsrf}; path=/` : "smart_ao_csrf=; Max-Age=0; path=/";
+        return new Response(JSON.stringify({ access_token: "access-2", token_type: "Bearer", expires_in: 900 }), { status: 200 });
+      })
+      .mockImplementationOnce(async (_url, init: RequestInit) => {
+        const csrf = new Headers(init.headers).get("X-CSRF-Token");
+        return new Response(JSON.stringify(nextCsrf && csrf === nextCsrf ? { verified: true } : { detail: "CSRF_REJECTED" }), { status: nextCsrf && csrf === nextCsrf ? 200 : 403 });
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createApiClient("https://app.example.test", "access-1");
+    const result = client.stepUpTotp("123456");
+    if (nextCsrf) await expect(result).resolves.toMatchObject({ verified: true });
+    else await expect(result).rejects.toMatchObject({ status: 403, detail: "CSRF_REJECTED" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const initial = fetchMock.mock.calls[0][1] as RequestInit;
+    const retry = fetchMock.mock.calls[2][1] as RequestInit;
+    expect(new Headers(initial.headers).get("X-CSRF-Token")).toBe("csrf-1");
+    expect(new Headers(retry.headers).get("X-CSRF-Token")).toBe(nextCsrf);
+    expect(new Headers(retry.headers).get("Authorization")).toBe("Bearer access-2");
+    expect(retry.body).toBe(initial.body);
+  });
+
   it("refreshes and retries a multipart pricing preview after a 401", async () => {
     document.cookie = "smart_ao_csrf=csrf-1; path=/";
     const fetchMock = vi
