@@ -89,6 +89,7 @@ def context_state(session, *, tenant_id, case_id, context, storage, lock=False):
                 tenant_id=tenant_id,
                 case_id=case_id,
                 instrument_id=UUID(context["declared_contract_id"]),
+                lock=lock,
             )
             if current["declared_contract_record_sha256"] != context.get(
                 "declared_contract_record_sha256"
@@ -101,7 +102,8 @@ def context_state(session, *, tenant_id, case_id, context, storage, lock=False):
     return "CURRENT", []
 
 
-def declared_contract(session, *, tenant_id, case_id, instrument_id):
+def declared_contract(session, *, tenant_id, case_id, instrument_id, lock=True):
+    from app.modules.case.infrastructure.models.case import CaseRecord
     from app.modules.patron_action.application.operational_handover import canonical_sha256
     from app.modules.patron_action.infrastructure.operational_handover import instrument_record
     from app.modules.pricing.infrastructure.models.contract_instrument_supersession import (
@@ -113,29 +115,44 @@ def declared_contract(session, *, tenant_id, case_id, instrument_id):
 
     if instrument_id is None:
         return {"declared_contract_id": None, "declared_contract_record_sha256": None}
-    instrument = session.scalar(
-        sa.select(ContractInstrumentVersionRecord)
-        .where(
-            ContractInstrumentVersionRecord.tenant_id == tenant_id,
-            ContractInstrumentVersionRecord.case_id == case_id,
-            ContractInstrumentVersionRecord.id == instrument_id,
-        )
-        .with_for_update(nowait=True)
-    )
-    if instrument is None:
-        raise CommandExecutionError("CONTRACT_INSTRUMENT_NOT_FOUND_OR_FORBIDDEN")
-    if session.scalar(
-        sa.select(ContractInstrumentSupersessionRecord.id)
-        .where(
-            ContractInstrumentSupersessionRecord.tenant_id == tenant_id,
-            ContractInstrumentSupersessionRecord.case_id == case_id,
-            ContractInstrumentSupersessionRecord.replaced_contract_instrument_version_id
-            == instrument_id,
-        )
-        .limit(1)
-    ):
-        raise CommandExecutionError("OPERATIONAL_CHANGE_CONTRACT_SOURCE_CONFLICT")
-    return {
-        "declared_contract_id": str(instrument_id),
-        "declared_contract_record_sha256": canonical_sha256(instrument_record(instrument)),
-    }
+    try:
+        with session.begin_nested():
+            if not lock:
+                # Supersession writers serialize on the Case before inserting a replacement.
+                case = session.scalar(
+                    sa.select(CaseRecord.id)
+                    .where(CaseRecord.tenant_id == tenant_id, CaseRecord.id == case_id)
+                    .with_for_update(read=True, nowait=True)
+                )
+                if case is None:
+                    raise CommandExecutionError("CONTRACT_INSTRUMENT_NOT_FOUND_OR_FORBIDDEN")
+            instrument = session.scalar(
+                sa.select(ContractInstrumentVersionRecord)
+                .where(
+                    ContractInstrumentVersionRecord.tenant_id == tenant_id,
+                    ContractInstrumentVersionRecord.case_id == case_id,
+                    ContractInstrumentVersionRecord.id == instrument_id,
+                )
+                .with_for_update(read=not lock, nowait=True)
+            )
+            if instrument is None:
+                raise CommandExecutionError("CONTRACT_INSTRUMENT_NOT_FOUND_OR_FORBIDDEN")
+            if session.scalar(
+                sa.select(ContractInstrumentSupersessionRecord.id)
+                .where(
+                    ContractInstrumentSupersessionRecord.tenant_id == tenant_id,
+                    ContractInstrumentSupersessionRecord.case_id == case_id,
+                    ContractInstrumentSupersessionRecord.replaced_contract_instrument_version_id
+                    == instrument_id,
+                )
+                .limit(1)
+            ):
+                raise CommandExecutionError("OPERATIONAL_CHANGE_CONTRACT_SOURCE_CONFLICT")
+            return {
+                "declared_contract_id": str(instrument_id),
+                "declared_contract_record_sha256": canonical_sha256(instrument_record(instrument)),
+            }
+    except sa.exc.OperationalError as error:
+        if getattr(error.orig, "sqlstate", None) in {"55P03", "40001"}:
+            raise CommandExecutionError("OPERATIONAL_CHANGE_CONTRACT_SOURCE_CONFLICT") from error
+        raise

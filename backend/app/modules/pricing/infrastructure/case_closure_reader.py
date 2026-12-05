@@ -227,6 +227,7 @@ def closure_dossier(session, tenant_id, case_id):
                         tenant_id=tenant_id,
                         case_id=case_id,
                         instrument_id=UUID(captured["declared_contract_id"]),
+                        lock=False,
                     )
                     if contract["declared_contract_record_sha256"] != captured.get(
                         "declared_contract_record_sha256"
