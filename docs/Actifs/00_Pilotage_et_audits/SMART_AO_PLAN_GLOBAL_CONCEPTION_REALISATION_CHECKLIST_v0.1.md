@@ -1,16 +1,16 @@
 # SMART AO — Plan de codage et de livraison
 
 **Révisé le :** 5 décembre 2026, parcours natif de référence atteint jusqu’à la sortie avec réserve ouverte ; gel local, dossier réel et production restent distincts.
-**État :** parcours de référence utilisable en local jusqu’à la sortie déclarée avec manques ; version de recette figée sur ba61695, dossier réel incomplet et production non qualifiée.
-**Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
-**Seule livraison active de développement :** 3 — Figer et présenter la version locale reproductible ; recette réelle et acceptation utilisateur restent distinctes.
-**Prochaine étape unique :** R1-06 — statuer sur l’acceptation locale de la version figée et de ses limites, puis cadrer R2, sans dépôt externe ni GO public.
+**État :** R1 accepté techniquement en local avec réserves sur ba61695 ; R2 cadré, dossier réel incomplet et production non qualifiée.
+**Jalon actif :** R2 — pilote local représentatif ; R1 clos techniquement avec réserves.
+**Seule livraison active de développement :** R2-01 — fiabiliser les états de sources à l’ouverture et à la reprise d’une Affaire.
+**Prochaine étape unique :** R2-01 — fiabiliser l’ouverture et la reprise d’une Affaire pour retrouver des états de sources cohérents sans relecture correctrice, en conservant les refus réels et sans effet externe.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif de développement : R1-06, sur 6 étapes de R1.** R1-05 est qualifié côté logiciel par une chaîne native complète services/HTTP/PostgreSQL et composants ; la chaîne navigateur des trois rôles a atteint la sortie déclarée le05/12 sur le scénario R106 avec réserve ouverte ; son gel et son acceptation restent dans R1-06. R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif de développement : R2-01. R1-06 est clos techniquement avec réserves le05/12, sur instruction de statuer localement et cadrer R2.** R1-05 est qualifié côté logiciel par une chaîne native complète services/HTTP/PostgreSQL et composants ; la chaîne navigateur des trois rôles a atteint la sortie déclarée le05/12 sur le scénario R106 avec réserve ouverte ; son gel et sa recette opérateur sont vérifiés ; l’acceptation formelle Owner du dossier réel reste distincte. R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
@@ -19,9 +19,9 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 | R1-03 | QUALIFIÉ LOGICIEL — RECETTE RÉELLE OUVERTE | Relire et libérer le prix commercial versionné | Données de prix réelles fournies ou hypothèses déclarées, octets relus, acte humain distinct et retrouvé |
 | R1-04 | LIVRÉ LOCAL — NATIF ; RECETTE RÉELLE OUVERTE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
 | R1-05 | QUALIFIÉ LOCAL — SCÉNARIO UI À MANQUES | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
-| R1-06 | ▶ EN COURS — LIVRAISON LOCALE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
+| R1-06 | CLOS TECHNIQUE LOCAL — AVEC RÉSERVES | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
 
-**Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
+**Règle de reprise :** lire le curseur actif R2 ci-dessous, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
 
 **Recherche autonome du 28/11 :** trois PDF techniques officiels URA/Legrand récupérés, contrôlés par signature PDF et SHA-256, conservés en preuves privées avec URLs. Ils restent candidats, sans fait entreprise ni conformité déduite. PLACE refuse l’accès direct ; DC1/DC2 officiels refusent le téléchargement HTTP403. Essai de lecteur DOC temporaire isolé : montage illisible, aucune lecture revendiquée. Aucun statut source, CRT, accord ou porte modifié. Curseur R1-02 → R1-02. Voir `R1_02_RECHERCHE_SOURCES_PUBLIQUES_2026-11-28.md`. Suite : les deux DOC sont désormais lisibles en texte auxiliaire via lecteur isolé stdin ; originaux SHA inchangés, statuts natifs toujours inchangés. AE par lot et attestation de visite identifiés ; faits entreprise/signatures restent manquants. Incohérence IP55/IP40 de la fiche114001 signalée, sans produit retenu.
 
@@ -348,24 +348,61 @@ Ces ajouts sont du code de production, avec leurs tests. Ils complètent L06/L08
 
 Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L11 depuis zéro et ne pas annoncer leur intégration à partir de tests isolés.
 
-### Livraison 3 — Fournir une version locale installable et une recette reproductible — ACTIVE
+### Livraison 3 — Fournir une version locale installable et une recette reproductible — CLOSE TECHNIQUEMENT AVEC RÉSERVES
 
 **Démonstration attendue :** une personne suit le guide depuis un démarrage propre avec les trois rôles, sans console/SQL métier ni UUID à rechercher, retrouve ses données après interruption et obtient les résultats1+2.
 
-- [ ] Fournir un jeu synthétique de référence et une variante à manques, avec données/hypothèses et étapes d’import explicites.
-- [ ] Rejouer les parcours, changements de rôle/Affaire, rectificatif, prix remplacé et interruption/reprise ; corriger les défauts utilisateur observés ensemble.
+- [x] Fournir un jeu synthétique de référence et une variante à manques, avec données/hypothèses et étapes d’import explicites. Preuves R106 du03–05/12.
+- [x] Rejouer les parcours, changements de rôle/Affaire, rectificatif, prix remplacé et interruption/reprise ; corrections et limites documentées dans le relevé R1-06, sans prétendre tout défaut éliminé.
 - [x] Vérifier installation distincte et restauration technique sans effacer l’histoire ; limites de ressources et reprise humaine MFA explicites. La recette à l’écran reste ouverte.
-- [ ] Faire une passe d’intégration : backend approprié, frontend, types/lint/build, migrations et sécurité. Les tests PostgreSQL partagent une base jetable séquentiellement ; frontend à un worker sur cette machine, sans constructions lourdes simultanées.
-- [ ] Consolider Git/CI et figer la version de recette, en distinguant commit local, branche publiée et intégration main réellement validée.
-- [ ] Présenter l’acceptation R1 avec liste des limites. **R1 ne se ferme qu’ici.**
+- [x] Faire une passe d’intégration : backend approprié, frontend, types/lint/build, migrations et sécurité. Les tests PostgreSQL partagent une base jetable séquentiellement ; frontend à un worker sur cette machine, sans constructions lourdes simultanées.
+- [x] Consolider Git et figer la version de recette : code ba61695 et documentation publiés sur branche R1. CI de branche non exécutée et main non fusionnée restent des réserves, aucun PASS distant déduit.
+- [x] Présenter le résultat et les limites puis statuer techniquement sur instruction explicite du05/12 : clôture locale avec réserves. Aucune acceptation Owner formelle ou conformité du dossier réel n’est enregistrée par cette décision d’ingénierie.
+
+## Décision locale et cadrage R2 —05/12
+
+**Décision d’ingénierie : ACCEPTATION TECHNIQUE LOCALE AVEC RÉSERVES.** L’instruction « statuer sur l’acceptation locale … puis cadrer R2 » autorise cette décision de poursuite locale. Le parcours de référence des trois rôles atteint la sortie avec réserve, survit au redémarrage et dispose d’une restauration isolée vérifiée. Le code de recette reste ba61695 ; les changements documentaires ne requalifient pas les octets. La question d’acceptation Owner précédente reste sans réponse formelle et n’est pas transformée en acte Patron. Cette absence n’interdit pas le cadrage/travail logiciel R2 demandé. Les attentes R1-06 précédentes sont des preuves datées ; ne pas les reprendre comme file active.
+
+**Réserves reprises, sans disparition de l’historique :** contention transitoire entre lecteurs qui peut présenter un reçu courant comme historique jusqu’à relecture (priorité R2-01) ; alertes de fonctions hors droits Conducteur ; scanner r106 arrêté par contrainte mémoire ; CI de branche non exécutée/main non fusionnée ; sources entreprise, prix et actes du pilote réel manquants. UNKNOWN/PARTIAL/REVIEW_REQUIRED, permissions, confidentialité, version/hash et portes inchangés. Aucune réception réelle, signature, paiement, conformité, GO public ou effet externe accepté.
+
+### Curseur R2 — trois résultats, une seule tranche active
+
+| Tranche | État | Résultat utilisateur et condition de sortie |
+|---|---|---|
+| R2-01 | ▶ EN COURS — PREMIER CHANTIER | Ouvrir/reprendre une Affaire et retrouver des états de sources/reçus cohérents malgré les lectures concurrentes. Deux lectures ne rendent pas une source obsolète ; un vrai remplacement ou un écrivain concurrent conserve le refus. Tests PostgreSQL concurrents + une preuve navigateur au jalon, pas une nouvelle chaîne R1 |
+| R2-02 | À SUIVRE | Mesurer le pilote FILIERIS lot6 déjà autorisé : pièces/formats/tailles/lectures exactes et manques entreprise ; corriger les vrais blocages du chemin DCE→CRT/DPGF dans les modules existants. Aucun document réel inconnu n’est remplacé par une fixture ; les actes formels attendent leurs vraies sources |
+| R2-03 | À SUIVRE | Qualifier robustesse, coût et reprise sur ce périmètre borné : durées et limites mesurées, refus/retry/concurrence sans doublon, restauration, images/CI et bilan des reports. Produire une décision de pilote local, pas une ouverture de production |
+
+### Contrat de la première tranche R2-01
+
+**AS-IS :** `decision/infrastructure/analysis_reference.py::assessment_reference_is_current` retourne un booléen avec cache limité à la transaction et verrous NOWAIT. Les mêmes sources sont relues par la décision/carte d’engagement, P5, P7 et C1. Le montage concurrent du Conducteur et du Préparateur a reproduit DECISION_SOURCE_REVIEW_REQUIRED puis CURRENT après relecture, sans changement des données. Les corrections R1 séquencent C1 et traduisent un conflit contractuel409 ; elles ne règlent pas toute concurrence entre panneaux/sessions.
+
+**RISQUES :** assouplir un verrou pourrait laisser passer un vrai remplacement ; un cache global exposerait d’autres tenants/Affaires ou des données périmées ; une modification d’empreinte pourrait faire hériter un reçu/accord. Ne pas fixer le symptôme en forçant CURRENT, en relançant une commande ou en réaccordant un droit.
+
+**POINTS D’INSERTION :** conserver la signature de `assessment_reference_is_current(session, *, tenant_id, case_id, aggregate_id, aggregate_revision, content_hash)` et ses appelants `verified_context_reader.py`, `commitment_service.py`, `repositories.py`, `submission/infrastructure/decision_gate_reader.py`, `patron_action/infrastructure/operational_handover.py`. Intervenir au lecteur partagé si les preuves le confirment ; aucune migration ni nouvelle dépendance prévue. L’option de verrous compatibles entre lecteurs doit être vérifiée contre les écrivains existants avant choix ; pas de file d’attente globale UI ajoutée par défaut.
+
+**PLAN MINIMAL / TESTS À AJOUTER :**
+
+1. Créer `backend/tests/db/test_analysis_reference_concurrency.py` en réutilisant les sources/actes de `test_analysis_assessment_sql.py` et `test_case_analysis_summary_sql.py`. `test_two_readers_keep_same_exact_assessment_current` tient la première transaction ouverte pendant la seconde : mêmes source/tenant/Affaire/version/hash, résultats vrais et empreinte inchangée. Observer le rouge avant correction.
+2. Prouver dans le même périmètre `test_locked_source_writer_remains_unavailable`, `test_source_replacement_refuses_old_assessment` et `test_source_cache_does_not_cross_scope_or_transaction` : vrai verrou d’écriture/refus ; remplacement/révision/hash anciens refusés ; tenant/Affaire/cache isolés. Ne pas convertir une erreur de base inconnue en succès.
+3. Appliquer la correction minimale au mécanisme de lecture/verrou partagé après inspection de ses écrivains. Garder l’invalidation après flush/fin de transaction, les erreurs non prévues et les contrôles exacts. Si un contrat public doit changer, requalifier le périmètre avant cette extension.
+4. Vérifier les tests ci-dessus puis les suites pertinentes d’analyse/décision/P5/P7/C1 existantes ; Ruff/format/mypy, architecture et Semgrep ciblé après tests. Vérifier les migrations uniquement si le schéma est finalement concerné. Pas de répétition du backend global sans justification d’impact.
+5. Dans r106, sur lectures seules et rôles séparés : ouverture simultanée, vue/reçu exacts stables sans relecture correctrice, aucun POST métier ni prix exposé. Démontrer aussi le refus d’un vrai contexte changé dans la base jetable ; ne pas modifier le pilote réel pour provoquer le défaut. Publier une seule preuve intégrée, mettre à jour ce curseur et passer à R2-02 seulement au résultat utilisateur.
+
+### Périmètre et économie de R2
+
+- Données : commencer par l’Affaire/périmètre FILIERIS lot6 déjà admis et son inventaire privé ; aucune collecte live, nouveau corpus externe, VPS ou donnée entreprise inventée. Inventorier les représentations/lectures sans présumer authenticité ou conformité. Le corpus de référence reste un support de tests distinct.
+- Coût : zéro appel payant externe, aucune nouvelle dépendance par défaut. Mesurer volumes, durées et coût local avant de proposer un seuil ; aucune promesse de temps de réponse ou montant non mesuré. Un changement donne lieu à TDD ciblé, puis une intégration au résultat de tranche ; les preuves inchangées sont réutilisées avec leur date.
+- R2-02 ne promet pas de lever les manques réels par du code. R2-03 doit distinguer qualification locale, branche publiée, CI réellement exécutée et intégration main ; aucun déploiement ou GO public implicite.
+- Les reports PF31-09 restent inchangés. Cadrage direct dans ce plan unique, sans nouveau plan de statut ni nouvelle boucle de variantes R1. Méthode : Superpowers cadrage/planning et ECC product-capability ; Codex exécute, revue ciblée au jalon, sans orchestrateur parallèle redondant.
 
 ## 5. Après R1 : ce qui reste au projet
 
 | Jalon | Résultat attendu | État / précondition |
 |---|---|---|
 | R0 — socle | Socle Git/CI traçable et reproductible | Clos historiquement sur `r0-recette-20261112`, PR1 ; ne qualifie pas les corrections R1 actuelles |
-| R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | Recette opérateur locale effectuée ; acceptation des limites en attente, dossier réel non clos |
-| R2 — pilote représentatif | Corpus autorisé, formats/volumes représentatifs, robustesse, restauration, budget et limites métier mesurés | Non commencé ; autorisation et corpus à préparer |
+| R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | Clos techniquement avec réserves le05/12 ; acceptation Owner formelle non enregistrée, dossier réel non clos |
+| R2 — pilote représentatif | Corpus autorisé, formats/volumes représentatifs, robustesse, restauration, budget et limites métier mesurés | Cadré le05/12 ; R2-01 actif, exécution non encore qualifiée |
 | R3 — exploitation encadrée | Sécurité, supervision, support, sauvegardes/restauration, déploiement et décision d’ouverture sur preuves | Non commencé ; pas de GO public |
 
 Les reports PF31-09 restent hors de la première promesse : moteur juridique/calendaire validé, sanctions quantitatives, DGD/règlement structuré, cash portefeuille, assurance/HSE automatisés, MIRP avancé et extension multi-métiers/corpus privé. Ils restent dans les cahiers comme cible future. ERP, comptabilité/paie et dépôt autonome ne sont pas ajoutés à R1.

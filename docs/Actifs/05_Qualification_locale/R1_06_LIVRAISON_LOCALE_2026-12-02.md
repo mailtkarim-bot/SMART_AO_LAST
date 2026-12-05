@@ -158,3 +158,10 @@ Limites reproduites : au montage, des lecteurs distincts peuvent encore se dispu
 Sur les trois sessions neuves : POST login200 et POST MFA200 chacun, zéro POST métier. Les actes, pièces, sources et portes n’ont pas changé. Assertions sur les résultats d’écran sauvegardées sous `.local-proofs/recette-r1/r106-20261205-user/`, vérifiées ; outils Chrome DevTools, pas Playwright. Aucune suite longue relancée, aucun code/schéma/interface modifié.
 
 Le connecteur GitHub retourne zéro run push et zéro statut pour4c07dfe ; la configuration déclenche les pushes main et les pull_request, pas cette branche. CI distante non exécutée, aucun PASS déduit. Le plan seul porte l’attente d’acceptation Owner des limites, posée après ce résultat concret. L’acceptation n’est pas déduite du message « faire la recette ». Superpowers et ECC click-path-audit utilisés pour la reprise et le périmètre des transitions ; OpenDesign/Impeccable/TDD/Semgrep non relancés en l’absence de modification logicielle ou visuelle.
+
+
+## Décision d’ingénierie demandée le05/12
+
+À l’instruction de statuer localement puis cadrer R2 : acceptation technique locale avec réserves du socle ba61695 et de sa recette opérateur. Résultat : trois rôles, pli reconstruit, passation/actions, sortie avec réserve, sauvegarde/restauration et reprise sont démontrés dans les limites ci-dessus. L’acceptation formelle Owner n’a pas été reçue dans le questionnaire et aucun acte Patron n’est créé par cette décision d’ingénierie. Le plan unique ouvre R2-01 ; ne pas recommencer R1.
+
+Réserves explicites : contention entre lecteurs à corriger en priorité ; alertes hors droits, scanner r106 arrêté, CI de branche non exécutée/main non fusionnée ; données et actes réels encore manquants. Aucune production, conformité, validité, signature ou encaissement présumé. Cadrage R2 dans le plan global seulement, avec tests concurrents et critères de sortie, pilote FILIERIS déjà autorisé, mesure des volumes/coûts/reprise locale et reports inchangés. Aucun code, schéma, source ou droit modifié dans cette décision ; aucun test logiciel ou Semgrep relancé.
