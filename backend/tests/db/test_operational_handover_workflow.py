@@ -695,3 +695,30 @@ def test_old_offer_cannot_be_selected_or_republished_under_a_new_dce(
             for m in (DomainEventRecord, OutboxMessageRecord)
         )
     assert after == before
+
+
+def test_contract_options_lock_contention_is_retryable_and_recovers(dossier, session_factory):
+    """An in-flight source reader must not turn the options endpoint into a 500."""
+    from app.modules.case.infrastructure.models.case import CaseRecord
+
+    d = dossier
+    path = f"/api/v1/patron/cases/{d.case}/p7-handover/contracts"
+    with session_factory.begin() as locker:
+        locker.scalar(
+            sa.select(CaseRecord)
+            .where(CaseRecord.tenant_id == d.patron.tenant_id, CaseRecord.id == d.case)
+            .with_for_update()
+        )
+        with TestClient(d.client.app, raise_server_exceptions=False) as http:
+            denied = http.get(path, headers=d.headers)
+        assert denied.status_code == 409
+        assert denied.json() == {"detail": "HANDOVER_SOURCES_BUSY"}
+        assert denied.headers["cache-control"] == "no-store"
+    with d.client as http:
+        resumed = http.get(path, headers=d.headers)
+        foreign = http.get(path.replace(str(d.case), str(uuid4())), headers=d.headers)
+        forbidden = http.get(path, headers=d.driver_headers)
+    assert resumed.status_code == 200
+    assert resumed.json()["items"][0]["instrument_version_id"] == str(d.instrument)
+    assert foreign.status_code == 403
+    assert forbidden.status_code == 403

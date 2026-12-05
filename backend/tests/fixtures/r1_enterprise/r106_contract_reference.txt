@@ -1,0 +1,7 @@
+DEVELOPMENT_SYNTHETIC_ONLY
+Reference de scenario R106 - version contractuelle declaree V1.
+Cette note sert uniquement a exercer le rattachement versionne du logiciel.
+Elle ne constitue pas un contrat reel, un document signe ou une preuve de signature.
+Authenticite, signature, autorite juridique et applicabilite reelles : UNKNOWN.
+Les engagements et pieces entreprise reels restent UNKNOWN.
+Aucun ordre de service, travaux, paiement ou effet externe n'est autorise.

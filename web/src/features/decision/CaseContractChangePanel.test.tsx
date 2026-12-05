@@ -548,3 +548,39 @@ test("rereads the new operational source scope and ignores the late previous rep
   await screen.findByText("UNKNOWN · aucun changement opérationnel publié.");
   expect(screen.queryByText(/UNAVAILABLE/)).not.toBeInTheDocument();
 });
+
+test("keeps the exact current handover available when event reads lock the same decision sources", async () => {
+  let releaseEvents!: () => void;
+  let eventReadActive = false;
+  const event: CaseContractChangeEvent = {
+    event_id: "change-1", case_id: "case-1", handover_snapshot_id: "handover-1",
+    outcome_id: "won-1", lot_reference: "01", offer_package_id: "p5-1",
+    offer_package_version: 2, offer_manifest_sha256: "a".repeat(64),
+    offer_source_locator: null, change_kind: "CHANGE_REQUEST", issuer: "Patron",
+    summary: "Pièce manquante", scope_note: "Relecture", source_refs: ["source://1"],
+    evidence_refs: ["proof://1"], declared_received_at: "2026-12-04T12:00:00Z",
+    declared_instrument: null, applicability_state: "UNKNOWN", applicability_history: [],
+    actions: [], a1_engagements_state: "UNKNOWN", a1_engagements: [],
+    engagement_linkage_state: "UNKNOWN", engagement_linkage_history: [],
+    impact_declarations: [], action_impact_relations: [], action_execution_acts: [], evidence_objects: []
+  };
+  const api = {
+    listCaseContractChangeEvents: vi.fn(async () => {
+      eventReadActive = true;
+      await new Promise<void>(resolve => { releaseEvents = resolve; });
+      eventReadActive = false;
+      return { case_id: "case-1", events: [event] };
+    }),
+    listCaseHandoverSnapshots: vi.fn(async () => ({
+      case_id: "case-1", items: [{ ...handover,
+        source_state: eventReadActive ? "REVIEW_REQUIRED" : "CURRENT",
+        view_sha256: (eventReadActive ? "b" : "c").repeat(64),
+        snapshot: { operational_review: { points: [{ point_id: "point-1", statement: "Pièce à obtenir" }] } }
+      }]
+    }))
+  } as unknown as ApiClient;
+  render(<CaseContractChangePanel api={api} caseId="case-1" versions={[instrument]} />);
+  releaseEvents();
+  const select = await screen.findByLabelText("Passation de la revue");
+  expect(select).toHaveDisplayValue("Lot 01 · passation v1 · CURRENT");
+});

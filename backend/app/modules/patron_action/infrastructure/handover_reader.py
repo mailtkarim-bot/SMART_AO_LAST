@@ -21,6 +21,7 @@ from app.modules.submission.infrastructure.models.submission import (
     SubmissionPackageAuthorizationRecord,
     SubmissionPackageRecord,
 )
+from app.platform.events.dispatcher import CommandExecutionError
 
 
 class SqlAlchemyCaseHandoverReader:
@@ -146,25 +147,30 @@ class SqlAlchemyCaseHandoverReader:
         from app.modules.patron_action.application.operational_handover import review_context_sha256
 
         with self._session_factory() as session:
-            case = session.scalar(
-                sa.select(CaseRecord)
-                .where(CaseRecord.tenant_id == tenant_id, CaseRecord.id == case_id)
-                .with_for_update(nowait=True)
-            )
-            if case is None:
-                raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
-            decision = session.scalar(
-                sa.select(DecisionRecord)
-                .where(
-                    DecisionRecord.tenant_id == tenant_id,
-                    DecisionRecord.case_id == case_id,
-                    DecisionRecord.decision_type == "GO_NO_GO",
-                    DecisionRecord.validity == "CURRENT",
+            try:
+                case = session.scalar(
+                    sa.select(CaseRecord)
+                    .where(CaseRecord.tenant_id == tenant_id, CaseRecord.id == case_id)
+                    .with_for_update(nowait=True)
                 )
-                .order_by(DecisionRecord.cycle_number.desc(), DecisionRecord.updated_at.desc())
-                .limit(1)
-                .with_for_update(read=True, nowait=True)
-            )
+                if case is None:
+                    raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
+                decision = session.scalar(
+                    sa.select(DecisionRecord)
+                    .where(
+                        DecisionRecord.tenant_id == tenant_id,
+                        DecisionRecord.case_id == case_id,
+                        DecisionRecord.decision_type == "GO_NO_GO",
+                        DecisionRecord.validity == "CURRENT",
+                    )
+                    .order_by(DecisionRecord.cycle_number.desc(), DecisionRecord.updated_at.desc())
+                    .limit(1)
+                    .with_for_update(read=True, nowait=True)
+                )
+            except sa.exc.OperationalError as error:
+                if getattr(error.orig, "sqlstate", None) in {"55P03", "40001"}:
+                    raise CommandExecutionError("HANDOVER_SOURCES_BUSY") from error
+                raise
             context_sha = review_context_sha256(
                 scope_fingerprint=case.scope_fingerprint,
                 dce_version_id=case.applicable_dce_version_id,

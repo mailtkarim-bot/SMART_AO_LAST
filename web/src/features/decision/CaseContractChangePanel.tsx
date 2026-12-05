@@ -247,7 +247,10 @@ function CaseChangeOwner({
     const sequence = ++readSequence.current;
     reading.current = true;
     try {
-      const [eventResult, handoverResult] = await Promise.all([api.listCaseContractChangeEvents(targetCaseId), api.listCaseHandoverSnapshots(targetCaseId)]);
+      // Both reads revalidate and lock the same decision sources.
+      const eventResult = await api.listCaseContractChangeEvents(targetCaseId);
+      if (activeCaseId.current !== targetCaseId || sequence !== readSequence.current) return;
+      const handoverResult = await api.listCaseHandoverSnapshots(targetCaseId);
       if (activeCaseId.current !== targetCaseId || sequence !== readSequence.current) return;
       if (eventResult.case_id !== targetCaseId || handoverResult.case_id !== targetCaseId || eventResult.events.some(event => event.case_id !== targetCaseId)) throw Error('CHANGE_CASE_MISMATCH');
       setEvents(eventResult.events);

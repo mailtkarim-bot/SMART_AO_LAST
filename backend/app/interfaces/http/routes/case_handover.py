@@ -130,6 +130,14 @@ def build_case_handover_routers(
             )
         except PermissionError as error:
             raise HTTPException(status_code=403, detail="FORBIDDEN") from error
+        except CommandExecutionError as error:
+            if str(error) != "HANDOVER_SOURCES_BUSY":
+                raise
+            raise HTTPException(
+                status_code=409,
+                detail="HANDOVER_SOURCES_BUSY",
+                headers={"Cache-Control": "no-store"},
+            ) from error
         payload = HandoverContractOptionsResponse(
             case_id=case_id,
             items=list(rows[:100]),
