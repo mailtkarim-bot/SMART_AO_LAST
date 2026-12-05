@@ -149,3 +149,33 @@ def test_requirement_source_preserves_reader_writer_exclusion(
                 assert caught.value.orig.sqlstate == "55P03"
     with session_factory.begin() as reader:
         assert assessment_reference_is_current(reader, **args)
+
+
+@pytest.mark.parametrize("kind", ["risk", "risk_requirement"])
+def test_prospective_risk_writer_waits_for_verified_source_reader(
+    session_factory, assessment, kind
+):
+    from app.modules.decision.infrastructure.risk_repository import SqlAlchemyDecisionRiskRepository
+    from app.modules.decision.infrastructure.risk_requirement_repository import (
+        SqlAlchemyDecisionRiskRequirementLinkRepository,
+    )
+
+    seed, _ = assessment
+    repository = (
+        SqlAlchemyDecisionRiskRepository()
+        if kind == "risk"
+        else SqlAlchemyDecisionRiskRequirementLinkRepository()
+    )
+    with session_factory.begin() as reader:
+        assert assessment_reference_is_current(reader, **reference(assessment))
+        with session_factory.begin() as writer:
+            writer.execute(sa.text("SET LOCAL lock_timeout = '100ms'"))
+            with pytest.raises(sa.exc.OperationalError) as caught, writer.begin_nested():
+                repository.case_uses_dce_version(
+                    session=writer, tenant_id=seed[0], case_id=seed[1], dce_version_id=seed[2]
+                )
+            assert caught.value.orig.sqlstate == "55P03"
+    with session_factory.begin() as writer:
+        assert repository.case_uses_dce_version(
+            session=writer, tenant_id=seed[0], case_id=seed[1], dce_version_id=seed[2]
+        )

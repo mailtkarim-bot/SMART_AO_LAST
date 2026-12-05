@@ -39,11 +39,13 @@ class SqlAlchemyDecisionRiskRequirementLinkRepository:
         db_session = cast(Session, session)
         return (
             db_session.scalar(
-                sa.select(CaseRecord.id).where(
+                sa.select(CaseRecord.id)
+                .where(
                     CaseRecord.tenant_id == tenant_id,
                     CaseRecord.id == case_id,
                     CaseRecord.applicable_dce_version_id == dce_version_id,
                 )
+                .with_for_update()
             )
             is not None
         )
