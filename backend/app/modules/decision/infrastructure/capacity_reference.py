@@ -17,7 +17,7 @@ def capacity_reference_is_current(
                 sa.select(CaseRecord)
                 .where(CaseRecord.tenant_id == tenant_id, CaseRecord.id == case_id)
                 .execution_options(populate_existing=True)
-                .with_for_update(nowait=True)
+                .with_for_update(read=True, nowait=True)
             )
             if case is None or case.lifecycle != "ACTIVE" or case.dce_freshness != "CURRENT":
                 return False

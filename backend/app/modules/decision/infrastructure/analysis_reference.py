@@ -39,11 +39,12 @@ def assessment_reference_is_current(
     if key not in session.info:
         try:
             with session.begin_nested():
+                # Shared readers still exclude writers for this transaction.
                 case = session.scalar(
                     sa.select(CaseRecord)
                     .where(CaseRecord.tenant_id == tenant_id, CaseRecord.id == case_id)
                     .execution_options(populate_existing=True)
-                    .with_for_update(nowait=True)
+                    .with_for_update(read=True, nowait=True)
                 )
                 if case is None or case.lifecycle != "ACTIVE" or case.dce_freshness != "CURRENT":
                     return False
@@ -74,7 +75,7 @@ def assessment_reference_is_current(
                         .where(model.tenant_id == tenant_id, condition)
                         .execution_options(populate_existing=True)
                         .order_by(identity)
-                        .with_for_update(nowait=True)
+                        .with_for_update(read=True, nowait=True)
                     ).all()
                 summary = SqlAlchemyCaseAnalysisSummaryReader(session).get(
                     tenant_id=tenant_id, case_id=case_id, include_follow_ups=False

@@ -151,7 +151,7 @@ class SqlAlchemyCaseHandoverReader:
                 case = session.scalar(
                     sa.select(CaseRecord)
                     .where(CaseRecord.tenant_id == tenant_id, CaseRecord.id == case_id)
-                    .with_for_update(nowait=True)
+                    .with_for_update(read=True, nowait=True)
                 )
                 if case is None:
                     raise PermissionError("NOT_FOUND_OR_FORBIDDEN")
