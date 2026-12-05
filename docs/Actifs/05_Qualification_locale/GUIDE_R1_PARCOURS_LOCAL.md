@@ -141,3 +141,16 @@ Le profil et les secrets sont créés sous `.local-proofs/recette-r1/instances/r
 Pour sauvegarder cette installation nommée, utiliser `python3 scripts/local_recovery.py --instance r106 backup`. Aucun dossier, accord, second facteur ou affectation n'est prérempli. Consulter ses propres identifiants privés, se connecter, puis enrôler personnellement TOTP dans l'interface. Les codes et URI MFA restent hors du chat et des fichiers de preuve. La recette des invitations et des trois rôles suit les gestes du guide, sans SQL métier.
 
 Sur la machine qualifiée le02/12, deux scanners ClamAV ne sont pas maintenus simultanément en raison de la mémoire disponible. Le démarrage neuf a été vérifié avec son scanner réel, puis le scanner de l'installation d'origine a été rétabli. Le scanner de `r106` est arrêté : l'accès de connexion reste disponible, mais aucune admission de document n'est qualifiée dans cet état. Avant une recette DCE sur cette instance, l'opérateur doit organiser à nouveau l'alternance des scanners. Ne pas interpréter la disponibilité de la page de connexion comme une admission DCE prête.
+
+
+## Reprise qualifiée du parcours R106 —05/12
+
+Le scénario logiciel a été parcouru jusqu’à la sortie déclarée avec une réserve ouverte, sans console ni SQL métier. Il utilise une consultation de référence déclarée ; le pilote réel FILIERIS et ses justificatifs restent distincts. Pour le retrouver, choisir l’Affaire « R1-06 — parcours de référence déclaré » dans la recette5175. Ne pas recréer les actes pour consulter le résultat.
+
+1. Patron : retrouver le pli v2 dans « Retrouver les plis » puis relire son manifeste et le contrôle final. Le prix remplacé exige une nouvelle DPGF, sa libération propre et un nouveau P5 même si les montants sont identiques.
+2. Passation : relire les sources ; la v2 liée au pli reconstruit montre ses manques et sa référence contractuelle de scénario, sans signature réelle. Conducteur affecté : relire cette seule passation et son document technique, puis retrouver son reçu WITH_GAPS. Aucun prix ni ZIP financier transmis.
+3. Changements : « Relire les changements et sources ». Revue et action sont reliées au nouveau contexte ; l’origine historique demeure visible. La réalisation C5 et les impacts sans sources restent UNKNOWN. Un conflit409 de sources impose une relecture et un consentement frais ; aucune répétition automatique d’acte.
+4. « Réception, réserves et paiement » : réception de scénario avec réserve, réserve documentaire encore ouverte, cycle sans facture/encaissement, puis « Sortie et REX ». La sortie indique explicitement que l’obligation reste ouverte ; elle ne prouve aucun effet juridique ni solde.
+5. Après expiration : se reconnecter, valider MFA et confirmer le contexte. Relire le dossier avant un acte. Un formulaire préparé avant interruption n’est pas une preuve d’enregistrement.
+
+Le logiciel ne fournit pas les pièces entreprise réelles, une signature, une attribution ou un paiement. Absence d’engagement A1 sourcé : aucun impact C3 attribué artificiellement. La suite est le gel de cette version et sa recette utilisateur avec ces limites, pas une nouvelle variante de qualification de la même chaîne.

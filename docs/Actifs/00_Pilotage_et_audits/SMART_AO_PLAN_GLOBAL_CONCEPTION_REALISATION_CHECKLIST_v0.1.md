@@ -1,16 +1,16 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 4 décembre 2026, reprise des trois rôles, CRT/DPGF natifs et corrections des contrôles de reprise ; recette UI complète, dossier réel et production restent distincts.
-**État :** logiciel partiellement utilisable en local ; parcours complet non livré ; production non qualifiée.
+**Révisé le :** 5 décembre 2026, parcours natif de référence atteint jusqu’à la sortie avec réserve ouverte ; gel local, dossier réel et production restent distincts.
+**État :** parcours de référence utilisable en local jusqu’à la sortie déclarée avec manques ; version de recette figée sur ba61695, dossier réel incomplet et production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
-**Seule livraison active de développement :** 3 — Livrer la version locale reproductible ; les recettes réelles et la démonstration UI complète restent ouvertes.
-**Prochaine étape unique :** R1-06 — qualifier la reconstruction du pli après remplacement du chiffrage publié, puis la chaîne Conducteur jusqu’à la clôture, sans dépôt externe ni GO public.
+**Seule livraison active de développement :** 3 — Figer et présenter la version locale reproductible ; recette réelle et acceptation utilisateur restent distinctes.
+**Prochaine étape unique :** R1-06 — faire la recette utilisateur de la version locale figée et traiter uniquement les blocages observés, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif de développement : R1-06, sur 6 étapes de R1.** R1-05 est qualifié côté logiciel par une chaîne native complète services/HTTP/PostgreSQL et composants ; la recette navigateur des trois rôles reste à démontrer dans R1-06. R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif de développement : R1-06, sur 6 étapes de R1.** R1-05 est qualifié côté logiciel par une chaîne native complète services/HTTP/PostgreSQL et composants ; la chaîne navigateur des trois rôles a atteint la sortie déclarée le05/12 sur le scénario R106 avec réserve ouverte ; son gel et son acceptation restent dans R1-06. R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent
 | R1-02 | EN ATTENTE DOSSIER — NON CLOS | Traiter la relecture humaine puis préparer la revue formelle et son snapshot exact | Observations et sources qualifiées sans accord hérité ; snapshot/transmission formels seulement après leurs prérequis, avec actes et reçus exacts |
 | R1-03 | QUALIFIÉ LOGICIEL — RECETTE RÉELLE OUVERTE | Relire et libérer le prix commercial versionné | Données de prix réelles fournies ou hypothèses déclarées, octets relus, acte humain distinct et retrouvé |
 | R1-04 | LIVRÉ LOCAL — NATIF ; RECETTE RÉELLE OUVERTE | Construire le pli exact et le reconstruire après remplacement | Manifeste/ZIP exact, nouveau P5 autorisé humainement, aucun accord ancien transféré |
-| R1-05 | QUALIFIÉ LOGICIEL — RECETTE UI OUVERTE | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
+| R1-05 | QUALIFIÉ LOCAL — SCÉNARIO UI À MANQUES | Suivre la même Affaire de la passation à la clôture | Conducteur, engagements, changements/actions, réception/réserves/paiement déclaré, confidentialité vérifiée |
 | R1-06 | ▶ EN COURS — LIVRAISON LOCALE | Livrer la version locale reproductible | Installation, trois rôles, reprises, contrôles d’intégration et limites acceptées |
 
 **Règle de reprise :** lire ce curseur, le dernier résultat et le prochain travail précis avant de coder. À chaque compte rendu : « curseur avant → curseur après », résultat obtenu et obstacle exact. Si une donnée/validation Owner manque, la nommer sans déclarer l’étape terminée ni refaire le code déjà livré. Une modification de ce tableau et de la prochaine étape se fait ensemble, dans ce seul plan et son miroir.
@@ -161,9 +161,21 @@ Blocage de code reproduit : les panneaux Équipe et Ouverture de consultation av
 - [x] États de preuves/export remis à zéro au changement de pli ; réponses tardives ignorées, y compris A→B→A. Manifeste connu du même pli conservé pour le retry P5 exact ; lecture abandonnée invalidée. Revue cibléeP2 corrigée par régression rouge puis verte.
 - [x] 984frontend réussis/4ignorés,55ciblés inclus ;40scénarios PostgreSQL et130API/architecture verts. Types/lint/build, Ruff/mypy, diff et Semgrep6fichiers/99règles sans finding/erreur. Impeccable detect vide ; OpenDesign Local Codex consulté, styles existants conservés, aucun nouveau thème/dépendance/migration.
 - [x] Interface et services r106 installés sur les mêmes images backend/workers ; bundle installé identique au build testé. Contrôle visuel ciblé aux largeurs1232 et393px, sélecteur contenu dans la page. Le pli relu garde4réponses absentes/3avec manques, signatures et conformité UNKNOWN.
-- [ ] Reconstruction après remplacement du publié, puis passation/exécution/clôture : preuves intégrales restantes, pas clôture de R1 acquise.
+- [x] Reconstruction après remplacement du publié à valeurs identiques : ancien export refusé, nouvelle DPGF à mêmes octets sans accord hérité, nouvel acte natif, pli v2 non autorisé initialement puis P5 distinct et ZIP vérifié.
+- [ ] Passation/exécution/clôture : preuves intégrales restantes, pas clôture de R1 acquise.
 
 **Curseur R1-06 → R1-06.** Le manque d’interface identifié est résorbé. Les données et accords du pilote réel restent distincts. Pendant la recette r106, son scanner est actif et celui d’origine est temporairement arrêté pour éviter deux scanners simultanés ; rétablir le scanner d’origine avant de quitter cette séquence. Aucun reset/clean/stash, effet externe ou GO public.
+
+## R1-06 — chaîne native jusqu’à la sortie,04–05/12
+
+- [x] Pli reconstruit v2 relié à deux passations distinctes, puis deux reçus Conducteur WITH_GAPS exacts ; aucun reçu transféré. Référence contractuelle de scénario DECLARED, signature et autorité UNKNOWN.
+- [x] Changement requalifié sur la passation v2 par nouvelle revue72606b8a, action8c8ca689 publiée et C4 UNKNOWN motivé ; C5r1 réalisation/confirmation externe UNKNOWN. Conducteur : contexte courant de la passation v2, action et manques visibles ; fichiers et données financières NOT_INCLUDED. Origine v1 de l’événement conservée dans l’historique.
+- [x] Réception déclarée26da988b, réserve5b9a4555 encore ouverte, cycle4fd8ad08 sans fait financier, sortie5371d287 avec reconnaissance explicite de la réserve. Règlement, encaissement, comparaison et effet juridique UNKNOWN ; aucune levée ni réception réelle déduite. Vérification des réponses réseau natives et de l’empreinte du dossier6397b008…d76550.
+- [x] Deux défauts de contention corrigés avec preuves rouges/vertes : lectures C1/passation séquentielles ; lecteur des références contractuelles traduit55P03/40001 en409 HANDOVER_SOURCES_BUSY/no-store, sans détail SQL. Verrous, droits et contrôles de fraîcheur conservés.
+- [x] Sauvegarde r106 vérifiée et restaurée dans une cible isolée, aucun remplacement de l’installation courante. Aucun volume retiré ; profil et archives privés hors Git.
+- [x] 985frontend réussis/4ignorés,9ciblés inclus ;28PostgreSQL passation et92API/architecture. Types/lint/build, Ruff/format/mypy verts ; Semgrep1.185.0,3fichiers de production,0finding/erreur. Revue ciblée sans défaut concret. Code figé dans ba61695 ; frontend47f64eec et backend/workers c6aaed0a installés. Relecture native des références contractuelles200 après redémarrage.
+
+**Curseur R1-06 → R1-06.** Le parcours de référence à manques a atteint son résultat métier ; ne pas recommencer ces actes ni créer une autre variante de recette. Code restant : aucun manque métier identifié par cette chaîne après les deux corrections ; traiter seulement un blocage reproduit. Preuve technique finale acquise : sauvegarde privée20261205T095028Z, restauration isolée186tables/1366lignes/28fichiers/26objets ; dossier relu identique après redémarrage. Reste : acceptation utilisateur du parcours et de ses limites, pas une autre variante technique. Dossier réel : sources entreprise, prix et actes réels non acquis ; aucune approbation de recette ne les remplace. Absence d’A1 source : C2/C3 restent UNKNOWN, sans engagement inventé. Scanner et backend d’origine rétablis healthy ; scanner r106 arrêté, pas de nouvelle admission qualifiée dans cet état. Aucun dépôt externe ni GO public.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
@@ -372,3 +384,11 @@ La demande Owner du12/11 autorise commits, intégrations et pushes nécessaires 
 - [Index actif](../00_INDEX_DOCUMENTATION_ACTIVE.md), [relevé R1](../05_Qualification_locale/RECETTE_UTILISATEUR_R1_2026-11-13.md) et [guide](../05_Qualification_locale/GUIDE_R1_PARCOURS_LOCAL.md) : accès aux preuves et gestes ; aucun de ces documents ne remplace la file de livraison ci-dessus.
 
 Cette réorganisation corrige le pilotage et retire les restes obsolètes du plan ; elle ne prétend pas avoir réalisé un nouvel audit exhaustif de toutes les exigences, écrit du code métier ou clos R1.
+
+## R1-06 — reconstruction à valeurs constantes observée,04/12
+
+Sur le socle7e44195, nouveau rapport publié5cbf2470-b8f7-4868-a5da-00ce410c8f47 révision2, depuis un nouvel import du même XLSX synthétique. Valeurs3u×120EUR HT=360EUR HT conservées ; autres catégories UNKNOWN. Ancien pli v1 : prix UNKNOWN et export refusé. Nouvelle pièce native62a73cf8-387d-4179-890b-bba081909475, mêmes octets4cadef… mais nouvel acte8515a8aa-0f70-4099-b965-bf3833fd7413 ; ancien acte non proposé pour le nouveau pli.
+
+Pli reconstruit04371be7-4e29-4db6-9c3d-9a27b4a21d72 v2, manifeste12c237b38747521e6d82a46620c425a5ffaa5b8ec6e4d18cea8cda3f6168115c : P5 absent à la création puis acte de recette distinct. ZIP11799octets vérifié : deux XLSX identiques au pli1, manifeste distinct lié au nouveau rapport/acte, ancien acte absent. SHA ZIPa1763bdec04994c255cff338838345e6d9843e4e8c48456cb09bf75c812a0325. Quatre absences/trois manques conservés. Aucune conformité, signature ou remise externe. Les sources techniques inchangées gardent leurs actes exacts ; aucun accord n’est copié sur une nouvelle version.
+
+WON déclaré ensuite pour le lot1 **comme scénario R106 uniquement**, référence explicite sans attribution réelle. P6/P7 et chaîne Conducteur encore à exercer ; aucune acceptation de commande réelle ou transmission n’est présumée. Curseur R1-06 inchangé. Aucun code produit changé après7e44195 ; suites longues non répétées sans changement.
