@@ -4,7 +4,7 @@
 **État :** parcours de référence utilisable en local jusqu’à la sortie déclarée avec manques ; version de recette figée sur ba61695, dossier réel incomplet et production non qualifiée.
 **Jalon actif :** R1 — rendre le logiciel utilisable de bout en bout en local.
 **Seule livraison active de développement :** 3 — Figer et présenter la version locale reproductible ; recette réelle et acceptation utilisateur restent distinctes.
-**Prochaine étape unique :** R1-06 — faire la recette utilisateur de la version locale figée et traiter uniquement les blocages observés, sans dépôt externe ni GO public.
+**Prochaine étape unique :** R1-06 — statuer sur l’acceptation locale de la version figée et de ses limites, puis cadrer R2, sans dépôt externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -176,6 +176,17 @@ Blocage de code reproduit : les panneaux Équipe et Ouverture de consultation av
 - [x] 985frontend réussis/4ignorés,9ciblés inclus ;28PostgreSQL passation et92API/architecture. Types/lint/build, Ruff/format/mypy verts ; Semgrep1.185.0,3fichiers de production,0finding/erreur. Revue ciblée sans défaut concret. Code figé dans ba61695 ; frontend47f64eec et backend/workers c6aaed0a installés. Relecture native des références contractuelles200 après redémarrage.
 
 **Curseur R1-06 → R1-06.** Le parcours de référence à manques a atteint son résultat métier ; ne pas recommencer ces actes ni créer une autre variante de recette. Code restant : aucun manque métier identifié par cette chaîne après les deux corrections ; traiter seulement un blocage reproduit. Preuve technique finale acquise : sauvegarde privée20261205T095028Z, restauration isolée186tables/1366lignes/28fichiers/26objets ; dossier relu identique après redémarrage. Reste : acceptation utilisateur du parcours et de ses limites, pas une autre variante technique. Dossier réel : sources entreprise, prix et actes réels non acquis ; aucune approbation de recette ne les remplace. Absence d’A1 source : C2/C3 restent UNKNOWN, sans engagement inventé. Scanner et backend d’origine rétablis healthy ; scanner r106 arrêté, pas de nouvelle admission qualifiée dans cet état. Aucun dépôt externe ni GO public.
+
+## R1-06 — recette opérateur sur sessions neuves,05/12
+
+- [x] Patron : connexion/MFA/contexte, Affaire puis choix du pli v2 dans sa liste ; sortie5371d287 retrouvée, obligation toujours ouverte et règlement/effet juridique UNKNOWN. Aucun UUID métier ressaisi pour l’ouverture.
+- [x] Préparateur : connexion/MFA distincts, « Relire ma préparation » puis « Ouvrir ma préparation courante » ; A_REVIEW/r11, DCE courant et CRT cb5123ab/SHA e85bcfb6 exact retrouvés, aucune alerte ni formulaire financier.
+- [x] Conducteur : connexion/MFA distincts, passation v2 et actions retrouvées ; relecture native après contention d’ouverture restitue la vue2fb26985 et le reçu WITH_GAPS CURRENT. Prix/identifiant du rapport et formulaires financiers absents. Deux alertes hors droits restent non bloquantes ; aucune permission élargie.
+- [x] Réseau des trois sessions : uniquement login et MFA en POST, zéro POST métier ; aucune nouvelle revue, signature, libération, transmission ou sortie créée. Vérifications Chrome DevTools, pas Playwright ni acceptation Owner déduite.
+- [x] CI distante interrogée sur4c07dfe : aucun run/statut retourné. Workflow configuré sur push main/pull_request ; aucune CI de cette branche revendiquée. Ne pas modifier les déclencheurs ni créer une PR pour fabriquer cette preuve.
+- [ ] Acceptation locale des limites présentée à l’Owner ; réponse en attente. La demande de réaliser la recette ne vaut pas réponse à cette acceptation précise.
+
+**Curseur R1-06 → R1-06, attente d’acceptation locale uniquement.** Aucun code produit changé, aucune longue suite relancée sans nouveau défaut. Limites présentées : données entreprise réelles manquantes, réalisation/paiement/signatures UNKNOWN et réserve ouverte ; contention transitoire reprise par relecture ; alertes de lecture de fonctions non accordées ; scanner r106 arrêté, origine healthy ; CI de branche non exécutée. Aucune conformité ni GO public. Si accepté, clore R1 local seulement et cadrer le corpus/critères/budget R2 ; si blocage signalé, le reproduire puis TDD ciblé. Ne pas recommencer les actes de la chaîne complète.
 
 ## Reprise immédiate — corpus réel fourni par l’Owner
 
@@ -353,7 +364,7 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 | Jalon | Résultat attendu | État / précondition |
 |---|---|---|
 | R0 — socle | Socle Git/CI traçable et reproductible | Clos historiquement sur `r0-recette-20261112`, PR1 ; ne qualifie pas les corrections R1 actuelles |
-| R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | En cours, livraison3 active ; recette réelle et parcours navigateur non clos |
+| R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | Recette opérateur locale effectuée ; acceptation des limites en attente, dossier réel non clos |
 | R2 — pilote représentatif | Corpus autorisé, formats/volumes représentatifs, robustesse, restauration, budget et limites métier mesurés | Non commencé ; autorisation et corpus à préparer |
 | R3 — exploitation encadrée | Sécurité, supervision, support, sauvegardes/restauration, déploiement et décision d’ouverture sur preuves | Non commencé ; pas de GO public |
 
