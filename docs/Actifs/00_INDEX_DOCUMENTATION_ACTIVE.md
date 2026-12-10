@@ -6,6 +6,8 @@
 
 **Remise en ordre du21/11 :** le [plan unique](00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) commence désormais par les faits métier L01–L11 et le code réellement livré, puis les trois résultats R1 à terminer : offre, chantier/clôture et version locale reproductible. Le cahier technique conserve ses exigences et reçoit une clarification de lecture ; ses campagnes datées ne sont pas une autre file de travail.
 
+- [R2-01 — cohérence des sources, preuve achevée le10/12](05_Qualification_locale/R2_01_COHERENCE_SOURCES_OUVERTURE_2026-12-05.md) — lectures partagées, écrivains préservés, contrat et authentification corrigés ; ouverture/reprise3rôles, mêmes références/reçus et0POSTmétier. R2-02 est actif dans le plan unique.
+
 - [R1-06 — sauvegarde, restauration isolée et installation distincte,02/12](05_Qualification_locale/R1_06_LIVRAISON_LOCALE_2026-12-02.md) — trois rôles, CRT/DPGF, reconstruction et chaîne native jusqu’à la sortie avec réserve ouverte vérifiés le05/12 ; sauvegarde/restauration du socle ba61695. Acceptation technique locale avec réserves le05/12 ; aucune acceptation formelle du dossier réel. R2 cadré dans le plan unique.
 
 - [R1-05 — continuité du pli natif,02/12](05_Qualification_locale/R1_05_CONTINUITE_PLI_NATIF_2026-12-02.md) — correction de la revalidation du prix remplacé, passation/exécution/clôture intégrées sans cash privé ni accord hérité ; preuve navigateur complète réservée à R1-06.
