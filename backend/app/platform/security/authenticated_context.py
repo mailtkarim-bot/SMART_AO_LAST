@@ -53,6 +53,15 @@ class AuthenticationContextResolver:
     clock: Clock
 
     def resolve(self, *, access_token: str) -> ActorContext:
+        """Retry one aborted context transaction, never an application action."""
+        try:
+            return self._resolve_once(access_token=access_token)
+        except sa.exc.OperationalError as error:
+            if getattr(error.orig, "sqlstate", None) not in {"40P01", "40001"}:
+                raise
+        return self._resolve_once(access_token=access_token)
+
+    def _resolve_once(self, *, access_token: str) -> ActorContext:
         """Verify JWT and authoritative session state before creating ActorContext."""
         try:
             claims = self.access_tokens.decode(access_token)
@@ -63,24 +72,34 @@ class AuthenticationContextResolver:
         rejected = False
         resolved_context: ActorContext | None = None
         with self.session_factory.begin() as session:
-            row = session.execute(
-                sa.select(AuthSessionRecord, TenantMembershipRecord, IdentityRecord)
-                .join(
-                    TenantMembershipRecord,
-                    sa.and_(
-                        TenantMembershipRecord.id == AuthSessionRecord.membership_id,
-                        TenantMembershipRecord.tenant_id == AuthSessionRecord.tenant_id,
-                        TenantMembershipRecord.identity_id == AuthSessionRecord.identity_id,
-                    ),
-                )
-                .join(IdentityRecord, IdentityRecord.id == AuthSessionRecord.identity_id)
+            auth_session = session.scalar(
+                sa.select(AuthSessionRecord)
                 .where(
                     AuthSessionRecord.id == claims.session_id,
                     AuthSessionRecord.identity_id == claims.subject,
                     AuthSessionRecord.token_version == claims.token_version,
                 )
                 .with_for_update()
-            ).one_or_none()
+            )
+            row: tuple[AuthSessionRecord, TenantMembershipRecord, IdentityRecord] | None = None
+            if auth_session is not None:
+                # Pin the mutable session, then read protected references in explicit M -> I order.
+                membership = session.scalar(
+                    sa.select(TenantMembershipRecord)
+                    .where(
+                        TenantMembershipRecord.id == auth_session.membership_id,
+                        TenantMembershipRecord.tenant_id == auth_session.tenant_id,
+                        TenantMembershipRecord.identity_id == auth_session.identity_id,
+                    )
+                    .with_for_update(read=True)
+                )
+                identity = session.scalar(
+                    sa.select(IdentityRecord)
+                    .where(IdentityRecord.id == auth_session.identity_id)
+                    .with_for_update(read=True)
+                )
+                if membership is not None and identity is not None:
+                    row = auth_session, membership, identity
             if row is None:
                 rejected = True
             else:
