@@ -35,7 +35,7 @@ from app.platform.events.dispatcher import CommandContext, CommandDispatcher, Di
 logger = logging.getLogger(__name__)
 
 EXTRACTOR_ID = "smart-ao-deterministic"
-EXTRACTOR_VERSION = "4"
+EXTRACTOR_VERSION = "5"
 MAX_SOURCE_BYTES = 128 * 1024 * 1024
 MAX_PDF_PAGES = 2_000
 MAX_DOCX_PARAGRAPHS = 100_000
@@ -292,6 +292,15 @@ def _project_document(
                 return ExtractionProjection(
                     status="REVIEW_REQUIRED",
                     failure_code="HOSTILE_INSTRUCTION_REVIEW_REQUIRED",
+                    fragments=fragments,
+                )
+            if (
+                media_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                and any(fragment.text.startswith("=") for fragment in fragments)
+            ):
+                return ExtractionProjection(
+                    status="REVIEW_REQUIRED",
+                    failure_code="XLSX_FORMULA_REVIEW_REQUIRED",
                     fragments=fragments,
                 )
             projection = ExtractionProjection(
@@ -632,7 +641,7 @@ def _extract_xlsx(*, source_bytes: bytes) -> tuple[ExtractedFragment, ...]:
     workbook = load_workbook(
         BytesIO(source_bytes),
         read_only=True,
-        data_only=True,
+        data_only=False,
         keep_links=False,
     )
     try:
@@ -648,7 +657,14 @@ def _iter_xlsx_entries(workbook) -> Iterable[tuple[dict[str, object], str]]:
     for worksheet in workbook.worksheets:
         for row in worksheet.iter_rows():
             for cell in row:
-                if not isinstance(cell.value, str) or not cell.value.strip():
+                value = cell.value
+                if cell.data_type == "f" and not isinstance(value, str):
+                    value = getattr(value, "text", None)
+                    if not isinstance(value, str) or not value.startswith("="):
+                        raise ValueError("XLSX_FORMULA_UNREADABLE")
+                if cell.data_type == "n" and type(value) in (int, float):
+                    value = str(value)
+                if not isinstance(value, str) or not value.strip():
                     continue
                 cell_count += 1
                 if cell_count > MAX_XLSX_TEXT_CELLS:
@@ -659,7 +675,7 @@ def _iter_xlsx_entries(workbook) -> Iterable[tuple[dict[str, object], str]]:
                         "sheet": worksheet.title,
                         "cell": cell.coordinate,
                     },
-                    cell.value,
+                    value,
                 )
 
 

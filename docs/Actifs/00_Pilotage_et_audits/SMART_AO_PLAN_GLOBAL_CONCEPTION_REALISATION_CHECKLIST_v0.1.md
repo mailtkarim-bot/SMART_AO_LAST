@@ -4,7 +4,7 @@
 **État :** R1 accepté techniquement avec réserves ; R2-01 qualifié localement sur dd3b519, R2-02 actif ; dossier réel incomplet et production non qualifiée.
 **Jalon actif :** R2 — pilote local représentatif ; R1 clos techniquement avec réserves.
 **Seule livraison active de développement :** R2-02 — mesurer le pilote FILIERIS lot6 et corriger ses blocages logiciels réels, avec manques sourcés.
-**Prochaine étape unique :** R2-02 — mesurer le pilote FILIERIS lot6 déjà autorisé, distinguer les blocages logiciels des sources manquantes puis corriger le parcours DCE → CRT/DPGF, sans données inventées ni effet externe.
+**Prochaine étape unique :** R2-02 — rétablir l’accès local sécurisé au pilote FILIERIS lot6, puis vérifier le parcours DCE → CRT/DPGF avec le lecteur XLSX corrigé et les manques réels, sans accord hérité ni effet externe.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -398,6 +398,15 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 - [x] Première ouverture ET reprise de l’Affaire sur l’image complète, trois rôles, P7/C1 courants et clôture Patron lisible, mêmes références/reçus, lectures réellement chevauchantes,0POSTmétier. Aucun clic de relecture correctrice ni accord transféré ; preuves enregistrées et assertions vérifiées.
 
 **Curseur R2-01 → R2-02.** Après interruption de quota et constat de conteneurs/images absents, r106 a été repris sur son cluster existant vérifié, sans réinitialisation ni migration. Image backend/workers b9f2816b,8SHA sources identiques ; frontend c6fd56af reconstruit, bundle inchangé index-N6IJ67pk.js. Les trois sessions natives ont retrouvé passation/reçu/changements dès ouverture et après reload ; clôture Patron200. Un incident ERR_NETWORK_CHANGED sur21autreslectures Owner a correctement laissé UNKNOWN ; nouvelle reprise stabilisée sans alerte, aucune erreur sur les endpoints P7/C1/clôture. Code restant : aucun blocage supplémentaire établi dans ce périmètre ; preuve restante : pilote représentatif réel/R2-02, pas une nouvelle variante de R2-01. Limites conservées : deux alertes Conducteur hors droits, scanner non démarré/admission non qualifiée, CI distante non exécutée et aucune acceptation formelle Owner du dossier réel. Relevé : [cohérence des sources R2-01](../05_Qualification_locale/R2_01_COHERENCE_SOURCES_OUVERTURE_2026-12-05.md).
+
+### R2-02 — mesure et correction du lecteur XLSX,10/12
+
+- [x]33copies et originaux concordants avec les SHA d’import :48 467 477octets,23PDF/2DOC/8XLSX ; deuxPDF protégés intacts,565pages non chiffrées comptées sans lecture métier présumée.
+- [x]Défaut reproduit : DPGF lot6 COMPLETED mais cellules numériques absentes. Extracteur v5 : nombres littéraux sourcés, expressions de formules sans cache/calcul et REVIEW_REQUIRED. Même DPGF226→300fragments ; quantité MOE jamais adoptée comme quantité entreprise. CRT cinq régions conservées, prix entreprise vides et UNKNOWN.
+- [x]7rouges puis8nouveauxverts ;55tests intégrés PostgreSQL/DCE/XLSX,2frontières architecture, Ruff/format/mypy et scan Semgrep1source/79règles/0finding/0erreur ; revue ciblée sans défaut concret.
+- [ ]Reprise native du pilote réel avec ce correctif : backend/frontend/PostgreSQL d’origine absents, volumes conservés ; aucune réinitialisation. Profil de recette affiché accidentellement dans une sortie d’outil : renouveler ses identifiants/clés et qualifier sa reprise MFA avant réutilisation, sans écrire les secrets dans Git ni contourner les contrôles.
+
+**Curseur R2-02 → R2-02.** Code corrigé et mesure des pièces obtenus ; preuve manquante : installation/reprise sécurisée puis chemin applicatif réel, pas une nouvelle variante synthétique. Données entreprise et lectures partielles restent des manques ; aucun nouvel acte Owner technique demandé, aucune décision métier déduite. [Relevé et limites](../05_Qualification_locale/R2_02_PILOTE_FILIERIS_MESURE_2026-12-10.md). R2-03 n’est pas commencé.
 
 ### Périmètre et économie de R2
 
