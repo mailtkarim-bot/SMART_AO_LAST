@@ -61,7 +61,7 @@ def _validate_sheet(sheet):
             seen.add(coordinate)
             if len(seen) > 10000:
                 raise ValueError("XLSX_CELL_LIMIT")
-    merges = []
+    merges: list[tuple[tuple[int, int], tuple[int, int]]] = []
     for merge in sheet.findall(f"{{{S}}}mergeCells/{{{S}}}mergeCell"):
         ends = merge.get("ref", "").split(":")
         if len(ends) != 2:
@@ -88,7 +88,7 @@ def _package(content, *, allow_local_formulas=False):
             entries = archive.infolist()
             if len(entries) > 200 or sum(x.file_size for x in entries) > 20 * 1024 * 1024:
                 raise ValueError("XLSX_PACKAGE_LIMIT")
-            parts = {}
+            parts: dict[str, bytes] = {}
             for entry in entries:
                 if entry.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
                     raise ValueError("XLSX_COMPRESSION_REVIEW_REQUIRED")
@@ -192,7 +192,7 @@ def _package(content, *, allow_local_formulas=False):
                 if not identity or identity in targets:
                     raise ValueError("XLSX_SHEET_REVIEW_REQUIRED")
                 targets[identity] = (relation.get("Target", ""), relation.get("Type"))
-            sheets = {}
+            sheets: dict[str, tuple[str, etree._Element]] = {}
             for sheet in workbook.findall(f"{{{S}}}sheets/{{{S}}}sheet"):
                 if sheet.get("state", "visible") != "visible":
                     raise ValueError("XLSX_HIDDEN_SHEET_REVIEW_REQUIRED")

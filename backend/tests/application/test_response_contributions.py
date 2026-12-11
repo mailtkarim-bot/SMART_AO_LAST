@@ -1,4 +1,5 @@
 import json
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -166,10 +167,10 @@ def test_source_nature_preserves_legacy_intent_and_rejects_mixed_authority():
         CreatePreparationResponsePlanCommand,
     )
     from app.modules.preparation.public.contracts import CreatePreparationResponsePlanRequest
-    from pydantic import ValidationError
+    from pydantic import BaseModel, ValidationError
 
     requirement, proposal = uuid4(), uuid4()
-    payload = dict(
+    payload: dict[str, Any] = dict(
         command_id=uuid4(),
         idempotency_key=uuid4(),
         plan_id=uuid4(),
@@ -186,13 +187,14 @@ def test_source_nature_preserves_legacy_intent_and_rejects_mixed_authority():
         **{**payload, "items": [{**payload["items"][0], "source_kind": "ENTERPRISE_PROPOSAL"}]}
     ).model_dump(mode="json")
     assert explicit == legacy
-    for model, data in [
+    models: list[tuple[type[BaseModel], dict[str, Any]]] = [
         (CreatePreparationResponsePlanCommand, payload),
         (
             CreatePreparationResponsePlanRequest,
             {k: v for k, v in payload.items() if k != "package_id"},
         ),
-    ]:
+    ]
+    for model, data in models:
         with pytest.raises(ValidationError):
             model.model_validate(
                 {**data, "items": [{**data["items"][0], "source_kind": "DCE_REQUIREMENT"}]}

@@ -42,7 +42,8 @@ def test_native_price_follows_exact_handover_changes_and_closure(
     digest = sha256(raw).hexdigest()
     storage = Storage(raw)
     original = SubmissionPackageService.prepare
-    releases, commands, templates = {}, {}, {}
+    releases, templates = {}, {}
+    commands: dict = {}
     region = next(r for r in inspect_native_price(raw)["regions"] if r["locator"] == "Prix!G2")
     service = PatronBuyerPriceDraftService(
         reader=SqlAlchemyBuyerPriceDraftReader(session_factory),

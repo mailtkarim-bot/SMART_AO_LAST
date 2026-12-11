@@ -737,7 +737,7 @@ class PreparationReviewHandler:
         distinguished = command.source_model_version == 2 or any(
             i.source_kind == "DCE_REQUIREMENT" for i in command.items
         )
-        source_kinds = {i.requirement_id: i.source_kind for i in command.items}
+        source_kinds: dict[UUID, str] = {i.requirement_id: i.source_kind for i in command.items}
         sources = self._source_reader.read(
             session=session,
             tenant_id=package.tenant_id,
@@ -801,10 +801,10 @@ class PreparationReviewHandler:
                 }
             )
         if distinguished:
-            for item in items:
-                key = UUID(item["requirement_id"])
+            for source_item in items:
+                key = UUID(cast(str, source_item["requirement_id"]))
                 buyer = sources.buyer_sources.get(key, {})
-                item.update(
+                source_item.update(
                     source_kind=source_kinds[key],
                     buyer_source_state="CURRENT"
                     if buyer.get("source_state") == "CURRENT_SOURCE"

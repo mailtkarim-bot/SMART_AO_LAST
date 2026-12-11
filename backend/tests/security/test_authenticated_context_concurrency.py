@@ -1,5 +1,6 @@
 """Authentication cooperates with protected reads and retains authoritative security facts."""
 
+from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import timedelta
@@ -78,7 +79,7 @@ def test_identity_state_remains_authoritative(session_factory, auth, state):
 
 @pytest.mark.parametrize("code", ["40P01", "40001"])
 def test_retry_rolls_back_and_rereads_security_state(session_factory, auth, code):
-    attempts = []
+    attempts: list[int] = []
 
     @contextmanager
     def begin():
@@ -269,7 +270,7 @@ def test_native_suspension_waits_then_old_token_is_refused(database_engine, sess
         session_id, identity_id = target_session.id, target_session.identity_id
     ready = Event()
     pids = []
-    futures = []
+    futures: list[Future] = []
     actor, command = _actor(tenant_id=tenant, membership_id=owner), _command(membership_id=target)
 
     @contextmanager

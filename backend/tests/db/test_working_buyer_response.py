@@ -2,10 +2,12 @@
 
 from dataclasses import replace
 from hashlib import sha256
+from typing import cast
 from uuid import uuid4
 
 import pytest
 import sqlalchemy as sa
+from app.interfaces.http.routes.consultations import ConsultationSecurityRuntime
 from app.modules.preparation.application.review_commands import RequestPreparationReviewCommand
 from app.modules.preparation.application.working_buyer_commands import (
     CreateWorkingBuyerXlsxCommand,
@@ -337,8 +339,9 @@ def test_working_creation_http_response_and_replay_after_commit(services, sessio
     app.include_router(
         build_preparation_review_router(
             service=services[1],
-            security_runtime=SimpleNamespace(
-                context_resolver=SimpleNamespace(resolve=lambda **kwargs: actor)
+            security_runtime=cast(
+                ConsultationSecurityRuntime,
+                SimpleNamespace(context_resolver=SimpleNamespace(resolve=lambda **kwargs: actor)),
             ),
         )
     )

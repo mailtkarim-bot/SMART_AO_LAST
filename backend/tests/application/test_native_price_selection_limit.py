@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Any, cast
 from uuid import uuid4
 
 import pytest
@@ -24,7 +25,10 @@ def test_native_sized_price_selection_is_bounded_to_two_hundred_lines():
         BuyerPriceSelection(line.line_id, "6", f"Line {n}", True, 100)
         for n, line in enumerate(lines)
     ]
-    assert len(build_buyer_price_preview(report, 1, items[:200])["lines"]) == 200
+    assert (
+        len(cast(list[dict[str, Any]], build_buyer_price_preview(report, 1, items[:200])["lines"]))
+        == 200
+    )
     with pytest.raises(ValueError, match="INVALID_SELECTION"):
         build_buyer_price_preview(report, 1, items)
 

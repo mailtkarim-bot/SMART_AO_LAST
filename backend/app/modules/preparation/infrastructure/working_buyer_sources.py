@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from uuid import UUID
 
 import sqlalchemy as sa
 
@@ -88,7 +89,7 @@ def source_context(session, package, *, require_current=True):
         )
         .order_by(DceDocumentExtractionRecord.created_at, DceDocumentExtractionRecord.id)
     ).all()
-    latest = {}
+    latest: dict[UUID, DceDocumentExtractionRecord] = {}
     for row in extractions:
         prior = latest.get(row.dce_document_id)
         if prior is None or (row.created_at, row.status != "COMPLETED", row.id) > (

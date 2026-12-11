@@ -336,11 +336,12 @@ def test_native_rbac_tenant_integrity_history_and_fresh_human_decision(native, s
     foreign = client_for(session_factory, peer, native_storage=n.storage)
     assert foreign.get(path + "/" + n.data["command_id"]).status_code == 404
     assert foreign.get(path + "/" + n.data["command_id"] + "/file").status_code == 404
-    for patch in [
+    patches: list[dict[str, object]] = [
         {"human_confirmed": False},
         {"expected_commercial_sha256": "0" * 64},
         {"expected_case_revision": 0},
-    ]:
+    ]
+    for patch in patches:
         assert (
             n.client.post(
                 path + "/" + n.data["command_id"] + "/releases",

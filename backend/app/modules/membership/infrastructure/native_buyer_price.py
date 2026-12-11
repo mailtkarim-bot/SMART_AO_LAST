@@ -6,7 +6,7 @@ import json
 import re
 from decimal import Decimal
 from hashlib import sha256
-from typing import Literal
+from typing import Any, Literal, cast
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -143,14 +143,14 @@ def _published(session, case, report_id, revision):
 
 
 def _project(report, command, template):
-    rows = []
+    rows: list[dict[str, Any]] = []
     for start in range(0, len(command.items), 50):
         preview = build_buyer_price_preview(
             report,
             command.expected_report_revision,
             [i.selection() for i in command.items[start : start + 50]],
         )
-        rows.extend(preview["lines"])
+        rows.extend(cast(list[dict[str, Any]], preview["lines"]))
     source = {
         "schema_version": 1,
         "coverage": "UNKNOWN",

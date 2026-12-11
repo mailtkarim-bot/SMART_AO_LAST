@@ -2,6 +2,7 @@
 
 import io
 from hashlib import sha256
+from typing import cast
 
 import pytest
 from app.modules.preparation.application.working_buyer_commands import WorkingXlsxField
@@ -84,7 +85,12 @@ def test_declared_reference_bytes_are_reread_and_changed_bytes_refused():
     )
     package = SimpleNamespace(tenant_id=uuid4(), dce_version_id=version_id)
     calls = []
-    reader = SimpleNamespace(read_source_document_bytes=lambda **kw: calls.append(kw) or original)
+
+    def read_source_bytes(**kwargs):
+        calls.append(kwargs)
+        return original
+
+    reader = SimpleNamespace(read_source_document_bytes=read_source_bytes)
     reread_declared_sources(session, package=package, fields=[field, field], reader=reader)
     assert len(calls) == 1
     reader.read_source_document_bytes = lambda **kw: b"Source remplacee"
@@ -95,10 +101,13 @@ def test_declared_reference_bytes_are_reread_and_changed_bytes_refused():
 def test_working_http_contract_routes_can_be_registered():
     from types import SimpleNamespace
 
+    from app.interfaces.http.routes.consultations import ConsultationSecurityRuntime
     from app.interfaces.http.routes.preparation import build_preparation_review_router
+    from app.modules.preparation.application.review import PreparationReviewService
 
     router = build_preparation_review_router(
-        service=SimpleNamespace(), security_runtime=SimpleNamespace(context_resolver=None)
+        service=cast(PreparationReviewService, SimpleNamespace()),
+        security_runtime=cast(ConsultationSecurityRuntime, SimpleNamespace(context_resolver=None)),
     )
     paths = {r.path for r in router.routes}
     assert "/api/v1/preparation/{package_id}/working-buyer-responses" in paths

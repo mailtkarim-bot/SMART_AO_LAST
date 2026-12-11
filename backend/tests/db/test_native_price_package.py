@@ -49,7 +49,7 @@ def test_native_workbook_reaches_exact_zip_and_rebuild_requires_fresh_release_an
     sha = sha256(raw).hexdigest()
     storage = Storage(raw)
     doc_id = uuid4()
-    source = {}
+    source: dict[str, object] = {}
 
     def attach(actor, case_id, version_id):
         with session_factory.begin() as s:

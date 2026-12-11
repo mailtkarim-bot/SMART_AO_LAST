@@ -74,7 +74,7 @@ class CreatePreparationResponsePlanCommand(ApplicationCommand):
         identities = [(item.requirement_id, item.section_code) for item in items]
         if len(identities) != len(set(identities)):
             raise ValueError("RESPONSE_PLAN_ITEM_DUPLICATE")
-        kinds = {}
+        kinds: dict[UUID, str] = {}
         for item in items:
             if item.requirement_id in kinds and kinds[item.requirement_id] != item.source_kind:
                 raise ValueError("RESPONSE_PLAN_SOURCE_KIND_CONFLICT")

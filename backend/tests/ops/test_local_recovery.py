@@ -13,6 +13,7 @@ def recovery():
     path = Path(__file__).parents[3] / "scripts/local_recovery.py"
     assert path.exists(), "Local recovery command is missing"
     spec = importlib.util.spec_from_file_location("local_recovery", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.path.insert(0, str(path.parent))
     try:
