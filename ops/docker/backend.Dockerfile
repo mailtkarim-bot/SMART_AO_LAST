@@ -56,6 +56,10 @@ RUN python -m pip install --no-cache-dir --upgrade pip==26.2.0 \
     && /usr/local/bin/python -c "import importlib.util; assert importlib.util.find_spec('pip') is None" \
     && chown -R smartao:smartao /app
 
+# Services use the venv directly; build tooling must not remain in the runtime.
+RUN /usr/local/bin/uv pip uninstall --python /usr/local/bin/python uv \
+    && /usr/local/bin/python -c "import importlib.util, shutil; assert importlib.util.find_spec('pip') is None; assert importlib.util.find_spec('uv') is None; assert shutil.which('uv') is None; assert shutil.which('uvx') is None"
+
 USER smartao
 EXPOSE 8000
 CMD ["uvicorn", "app.bootstrap.production:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=172.30.0.0/24"]

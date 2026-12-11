@@ -39,7 +39,7 @@ def test_backend_build_synchronizes_the_union_of_requested_extras_once(
     extras: tuple[str, ...],
 ) -> None:
     dockerfile = (ROOT / "ops/docker/backend.Dockerfile").read_text()
-    block = re.search(r"^RUN python .*?(?=\n\nUSER)", dockerfile, re.M | re.S)
+    block = re.search(r"^RUN python .*?(?=\n\n)", dockerfile, re.M | re.S)
     assert block is not None
     # Exercise the real build shell; only external installer/ownership commands are replaced.
     tools = tmp_path / "bin"
