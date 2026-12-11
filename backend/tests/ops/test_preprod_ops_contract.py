@@ -375,6 +375,12 @@ def test_frontend_image_and_service_run_non_root_with_healthcheck() -> None:
     assert '      - "8080"' in frontend
     assert "healthcheck:" in frontend
     assert "reverse_proxy frontend:8080" in caddyfile
+    nginx = (OPS / "nginx/frontend.conf").read_text(encoding="utf-8")
+    for path in ("/healthz/live", "/healthz/ready"):
+        location = f"location = {path} {{"
+        assert location in nginx
+        block = nginx.split(location, maxsplit=1)[1].split("}", maxsplit=1)[0]
+        assert "proxy_pass http://smartao_backend;" in block
 
 
 def test_ci_audits_frontend_production_dependencies() -> None:
