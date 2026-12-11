@@ -1,16 +1,16 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 11 décembre2026, parcours réel DCE → CRT/DPGF qualifié jusqu’aux manques visibles ; R2-03 actif, offre réelle non libérable.
-**État :** R1 accepté techniquement avec réserves ; R2-01 et R2-02 qualifiés localement, R2-03 actif ; dossier réel incomplet et production non qualifiée.
-**Jalon actif :** R2 — pilote local représentatif ; R1 clos techniquement avec réserves.
-**Seule livraison active de développement :** R2-03 — robustesse, coût et reprise du pilote local mesuré, avec bilan des reports.
-**Prochaine étape unique :** R2-03 — qualifier la robustesse, le coût et la reprise du pilote local mesuré, puis produire un bilan avec reports explicites, sans GO public.
+**Révisé le :** 11 décembre2026, backend validé installé, reprise et gel local vérifiés ; R2 clos localement avec réserves, R3-01 actif sans GO public.
+**État :** R1/R2 qualifiés techniquement en local avec réserves ; R3-01 actif ; nouvelles admissions, dossier réel et production non qualifiés.
+**Jalon actif :** R3 — exploitation locale encadrée, en développement ; R2 clos dans son périmètre de lecture/reprise avec réserves.
+**Seule livraison active de développement :** R3-01 — diagnostic opérateur et reprise contrôlée des traitements DCE en échec.
+**Prochaine étape unique :** R3-01 — livrer le diagnostic opérateur et la reprise contrôlée des traitements DCE en échec, avec motifs et refus visibles, sans réécriture de l’historique ni effet externe ni GO public.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
 ## Curseur de réalisation — à conserver à chaque reprise
 
-**Curseur actif de développement : R2-03. R2-02 qualifié localement le11/12 sur le parcours réel à manques, sans prix ou accord inventé. R2-01 qualifié localement le10/12 ; vues et reçus exacts retrouvés dès ouverture et après rechargement, avec refus réels conservés. R1-06 est clos techniquement avec réserves le05/12, sur instruction de statuer localement et cadrer R2.** R1-05 est qualifié côté logiciel par une chaîne native complète services/HTTP/PostgreSQL et composants ; la chaîne navigateur des trois rôles a atteint la sortie déclarée le05/12 sur le scénario R106 avec réserve ouverte ; son gel et sa recette opérateur sont vérifiés ; l’acceptation formelle Owner du dossier réel reste distincte. R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
+**Curseur actif de développement : R3-01. R2-03 qualifié localement après installation et gel de063fa9a, réserves d’admission et d’exploitation conservées. R2-02 qualifié localement le11/12 sur le parcours réel à manques, sans prix ou accord inventé. R2-01 qualifié localement le10/12 ; vues et reçus exacts retrouvés dès ouverture et après rechargement, avec refus réels conservés. R1-06 est clos techniquement avec réserves le05/12, sur instruction de statuer localement et cadrer R2.** R1-05 est qualifié côté logiciel par une chaîne native complète services/HTTP/PostgreSQL et composants ; la chaîne navigateur des trois rôles a atteint la sortie déclarée le05/12 sur le scénario R106 avec réserve ouverte ; son gel et sa recette opérateur sont vérifiés ; l’acceptation formelle Owner du dossier réel reste distincte. R1-04 est livré côté logiciel natif dans les limites du relevé02/12 ; aucun prix ou pli réel n’est déclaré accepté. R1-03 est qualifié au niveau logiciel par composants/HTTP/PostgreSQL ; aucun prix réel du pilote n’est libéré et sa recette commerciale reste ouverte. R1-02 reste non clos pour la recette formelle du dossier réel : les sources et preuves entreprise manquantes ne sont pas réputées acquises. Le déplacement du travail de code suit le recentrage Owner du29/11 ; il ne valide pas le dossier réel. Ce repère décrit le travail restant de R1, pas un pourcentage du logiciel. Une étape ne passe à « validée » qu’après son résultat utilisateur ; du code ou un test intermédiaire ne déplace pas le curseur.
 
 | Ordre | État | Résultat métier à obtenir | Condition pour passer à la suivante |
 |---|---|---|---|
@@ -371,7 +371,7 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 |---|---|---|
 | R2-01 | QUALIFIÉ LOCAL —10/12 | Ouvrir/reprendre une Affaire et retrouver des états de sources/reçus cohérents malgré les lectures concurrentes. Deux lectures ne rendent pas une source obsolète ; un vrai remplacement ou un écrivain concurrent conserve le refus. Tests PostgreSQL concurrents + une preuve navigateur au jalon, pas une nouvelle chaîne R1 |
 | R2-02 | QUALIFIÉ LOCAL —11/12, DOSSIER RÉEL À MANQUES | Mesurer le pilote FILIERIS lot6 déjà autorisé : pièces/formats/tailles/lectures exactes et manques entreprise ; corriger les vrais blocages du chemin DCE→CRT/DPGF dans les modules existants. Aucun document réel inconnu n’est remplacé par une fixture ; les actes formels attendent leurs vraies sources |
-| R2-03 | ▶ EN COURS — ROBUSTESSE ET REPRISE LOCALES | Qualifier robustesse, coût et reprise sur ce périmètre borné : durées et limites mesurées, refus/retry/concurrence sans doublon, restauration, images/CI et bilan des reports. Produire une décision de pilote local, pas une ouverture de production |
+| R2-03 | QUALIFIÉ LOCAL — GEL AVEC RÉSERVES | Qualifier robustesse, coût et reprise sur ce périmètre borné : durées et limites mesurées, refus/retry/concurrence sans doublon, restauration, images/CI et bilan des reports. Produire une décision de pilote local, pas une ouverture de production |
 
 ### Contrat initial de R2-01 — référence de la correction qualifiée
 
@@ -427,6 +427,37 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 
 **Curseur R2-02 → R2-03.** Le chantier logiciel et sa preuve sur le pilote réel sont qualifiés jusqu’aux manques visibles, pas l’offre réelle. Code restant : aucun blocage supplémentaire établi dans ce parcours. Données/actes restants :8sources à qualifier,391exigences à confirmer, faits entreprise/chiffrage/rédaction suivante et revues propres à leurs versions ; ils ne sont pas remplacés par des fixtures. Preuve technique suivante : robustesse, coûts, reprise, scanner/workers et CI dans R2-03. [Bilan de portée](../05_Qualification_locale/R2_02_PILOTE_FILIERIS_MESURE_2026-12-10.md).
 
+### Contrat de travail R2-03 —11/12
+
+**AS-IS :** socle source282a422, image locale54ee9c22, parcours réel R2-02 qualifié avec manques. Scanner et workers d’origine arrêtés ; readiness503 ; mémoire disponible faible/swap plein. CI de branche non exécutée car workflow déclenché sur main/PR/manuellement.
+
+**Risques :** pression mémoire, démarrage automatique de traitements historiques non relus, secrets de recette exposés par un diagnostic, confusion entre sauvegarde cataloguée et restauration exacte, entre mesures locales et SLA/production. Les applications personnelles restent hors périmètre ; aucun état inconnu ou acte humain promu.
+
+**Insertion et plan minimal :** réutiliser scripts/local_recovery.py pour sauvegarde/restauration isolée, workers natifs et tests de refus/retry existants, workflow CI existant ; mesures bornées de lecture et ressources, sans appel payant ou nouveau corpus. Inspecter les files avant tout démarrage de worker. ClamAV reste refusé si la mémoire mesurée ne permet pas un essai sûr. Une panne observée reçoit son correctif minimal et ses tests avant bilan.
+
+**Preuves attendues :** restauration base/objets comparée, refus d’archive altérée, reprise serveur et lectures identiques sans acte ajouté, rejets/retry/concurrence sans doublon sur données jetables ; durées/volumes/mémoire mesurés avec limites, état CI explicite et décision de pilote local avec reports. Aucune nouvelle variante de recette métier complète R1 ; aucune conformité ni GO public.
+
+### R2-03 — point d’arrêt historique avant reprise
+
+Avant rétablissement du service de revue, code et CI063fa9a étaient validés, mais l’installation6cecb175 n’avait pas été exécutée : quota de revue jusqu’à19h01 selon le message. Les documents étaient en WIP et le miroir restait en attente. Aucun autre transport n’a contourné ce refus. Ce point daté est résolu par l’installation et le gel ci-dessous ; il ne constitue plus une tâche active. [Trace et limites](../05_Qualification_locale/R2_03_ROBUSTESSE_COUT_REPRISE_2026-12-11.md).
+
+### R2-03 — installation et gel local vérifiés après reprise du service
+
+- [x]Revue automatique rétablie ; installation effective du backend et des deux workers6cecb175, sources contrôlées identiques à063fa9a. Frontendad1d92a0 avec sonde JSON correcte ; aucune migration ni nouvelle autorisation métier.
+- [x]Reprise sur l’image installée : mêmes trois lectures protégées,401/404 et timeout UNKNOWN,7,483s observées après commande de démarrage, aucun POST métier. Les mesures antérieures sont conservées avec leur version, sans les présenter comme de nouveaux échantillons.
+- [x]Gel sauvegardé/restauré isolément :186tables/5 767lignes,58fichiers/52objets propres ;15,591s sauvegarde/9,723s restauration.175tables métier inchangées, aucune porte, prix ou revue humaine ajouté.
+- [x]CI complète verte sur063fa9a :4 595backend,985frontend/4ignorés, quality et images. Code et preuves cohérents ; branche de recette publiée, aucune intégration main ou ouverture publique déduite.
+
+**Curseur R2-03 → R3-01.** Gel de lecture/reprise locale qualifié avec réserves, pas l’offre réelle ni l’admission de nouvelles pièces. Le refus de revue pour quota est historique et résolu pour cette reprise. [Bilan figé](../05_Qualification_locale/R2_03_ROBUSTESSE_COUT_REPRISE_2026-12-11.md). Scanner/readiness503, échec terminal du pipeline, manques entreprise et actes exacts restent visibles.
+
+### Curseur R3 — exploitation locale encadrée
+
+| Tranche | État | Résultat utilisateur et condition de sortie |
+|---|---|---|
+| R3-01 | ▶ EN COURS — DIAGNOSTIC ET REPRISE DCE | L’opérateur retrouve un traitement en échec de son Affaire, son étape/motif technique minimisé et son historique, puis dispose d’une reprise contrôlée ou d’un refus explicite sans console/SQL. Portée/version exactes, droits, idempotence, limites de retry et historique préservés ; aucun détail privé d’un autre tenant ou accord hérité |
+
+**Point de départ :** l’instance conserve un traitement DCE terminal FAILED après3tentatives, code DCE_PROCESSING_FAILED, sans cause détaillée reconstituable. Ne pas inventer la cause historique. Utiliser les mécanismes de reprise/historique natifs déjà présents avant nouvelle abstraction ; coder les manques utiles puis prouver le parcours et les refus sur données locales. Le scanner reste un report de capacité/environnement avant nouvelles admissions, sans contourner le scan ; son arrêt ne suspend pas le chantier de diagnostic des pièces déjà admises. R3 ne vaut ni autorisation de déploiement ni GO public.
+
 ### Périmètre et économie de R2
 
 - Données : commencer par l’Affaire/périmètre FILIERIS lot6 déjà admis et son inventaire privé ; aucune collecte live, nouveau corpus externe, VPS ou donnée entreprise inventée. Inventorier les représentations/lectures sans présumer authenticité ou conformité. Le corpus de référence reste un support de tests distinct.
@@ -440,8 +471,8 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 |---|---|---|
 | R0 — socle | Socle Git/CI traçable et reproductible | Clos historiquement sur `r0-recette-20261112`, PR1 ; ne qualifie pas les corrections R1 actuelles |
 | R1 — usage local complet | Les trois livraisons ci-dessus, démontrées et documentées | Clos techniquement avec réserves le05/12 ; acceptation Owner formelle non enregistrée, dossier réel non clos |
-| R2 — pilote représentatif | Corpus autorisé, formats/volumes représentatifs, robustesse, restauration, budget et limites métier mesurés | R2-01/R2-02 qualifiés localement ; R2-03 actif, robustesse/coût/reprise encore à qualifier |
-| R3 — exploitation encadrée | Sécurité, supervision, support, sauvegardes/restauration, déploiement et décision d’ouverture sur preuves | Non commencé ; pas de GO public |
+| R2 — pilote représentatif | Corpus autorisé, formats/volumes représentatifs, robustesse, restauration, budget et limites métier mesurés | Clos localement avec réserves : lecture/reprise et gel vérifiés ; admissions/automatisation complète et coût monétaire non qualifiés |
+| R3 — exploitation encadrée | Sécurité, supervision, support, sauvegardes/restauration, déploiement et décision d’ouverture sur preuves | R3-01 actif en local ; exploitation complète et déploiement non autorisés, pas de GO public |
 
 Les reports PF31-09 restent hors de la première promesse : moteur juridique/calendaire validé, sanctions quantitatives, DGD/règlement structuré, cash portefeuille, assurance/HSE automatisés, MIRP avancé et extension multi-métiers/corpus privé. Ils restent dans les cahiers comme cible future. ERP, comptabilité/paie et dépôt autonome ne sont pas ajoutés à R1.
 
