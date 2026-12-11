@@ -1,10 +1,10 @@
 # SMART AO — Plan de codage et de livraison
 
-**Révisé le :** 10 décembre2026, ouverture/reprise des sources qualifiées localement sur les trois rôles ; pilote réel et production restent distincts.
+**Révisé le :** 11 décembre2026, accès technique du pilote restauré et secrets renouvelés ; parcours UI en attente MFA, production distincte.
 **État :** R1 accepté techniquement avec réserves ; R2-01 qualifié localement sur dd3b519, R2-02 actif ; dossier réel incomplet et production non qualifiée.
 **Jalon actif :** R2 — pilote local représentatif ; R1 clos techniquement avec réserves.
 **Seule livraison active de développement :** R2-02 — mesurer le pilote FILIERIS lot6 et corriger ses blocages logiciels réels, avec manques sourcés.
-**Prochaine étape unique :** R2-02 — rétablir l’accès local sécurisé au pilote FILIERIS lot6, puis vérifier le parcours DCE → CRT/DPGF avec le lecteur XLSX corrigé et les manques réels, sans accord hérité ni effet externe.
+**Prochaine étape unique :** R2-02 — valider le MFA de l’instance FILIERIS d’origine, puis vérifier le parcours DCE → CRT/DPGF dans l’interface, sans accord hérité ni effet externe.
 
 Ce plan est l’unique statut opérationnel. Les trois cahiers v3.1 définissent les exigences ; les recettes datées prouvent des comportements sur une version ; Basic Memory reflète ce plan. Un chapitre du cahier ou un test réussi ne signifie pas qu’une fonction est livrée à l’utilisateur. Aucune mesure vérifiée ne permet d’annoncer « 100 % codé ».
 
@@ -407,6 +407,15 @@ Le code et les anciennes recettes sont réutilisés. Ne pas recommencer L09–L1
 - [ ]Reprise native du pilote réel avec ce correctif : backend/frontend/PostgreSQL d’origine absents, volumes conservés ; aucune réinitialisation. Profil de recette affiché accidentellement dans une sortie d’outil : renouveler ses identifiants/clés et qualifier sa reprise MFA avant réutilisation, sans écrire les secrets dans Git ni contourner les contrôles.
 
 **Curseur R2-02 → R2-02.** Code corrigé et mesure des pièces obtenus ; preuve manquante : installation/reprise sécurisée puis chemin applicatif réel, pas une nouvelle variante synthétique. Données entreprise et lectures partielles restent des manques ; aucun nouvel acte Owner technique demandé, aucune décision métier déduite. [Relevé et limites](../05_Qualification_locale/R2_02_PILOTE_FILIERIS_MESURE_2026-12-10.md). R2-03 n’est pas commencé.
+
+### R2-02 — accès local sécurisé restauré,11/12
+
+- [x]Cluster existant retrouvé au schéma154, sauvegarde privée cataloguée et restauration jetable qualifiée avec rollback/commit de la maintenance. Aucun bootstrap ou migration en place.
+- [x]Quatre secrets renouvelés,24sessions antérieures révoquées, trois facteurs actifs rechiffrés sans modifier leur identité/état/dates ni calculer de code.180autres tables identiques ; ancien accès PostgreSQL refusé, pas de clé JWT legacy. Journal synchronisé avant commit ; profils privés hors Git.
+- [x]Backend canonique54ee9c22 installé, extracteur v5/SHA identique au code282a422 ; frontend inchangé. Application/liveness200, scanner arrêté/readiness503, workers d’origine arrêtés. Cadres admis relus depuis le stockage : CRT16fragments, DPGF300/REVIEW_REQUIRED ; prévisualisation sans nouvelle extraction enregistrée ni prix inventé.
+- [ ]Validation MFA puis parcours dans l’interface. Les nouveaux identifiants sont acceptés ; l’interface masque le métier jusqu’au second facteur. L’autorisation de calcul éphémère antérieure ne couvrait que r106, pas l’origine : validation du titulaire ou autorisation distincte nécessaire, aucun contournement. Session de vérification déconnectée.
+
+**Curseur R2-02 → R2-02.** Aucun code produit supplémentaire nécessaire établi dans cette reprise ; preuve restante : parcours UI du pilote réel après MFA. Manques entreprise et actes formels toujours distincts. [Résultat de reprise et limites](../05_Qualification_locale/R2_02_PILOTE_FILIERIS_MESURE_2026-12-10.md). Ni code saisi, ni accord hérité, ni GO public.
 
 ### Périmètre et économie de R2
 

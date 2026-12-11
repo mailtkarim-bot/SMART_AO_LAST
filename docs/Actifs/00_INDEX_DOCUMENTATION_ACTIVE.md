@@ -6,7 +6,7 @@
 
 **Remise en ordre du21/11 :** le [plan unique](00_Pilotage_et_audits/SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md) commence désormais par les faits métier L01–L11 et le code réellement livré, puis les trois résultats R1 à terminer : offre, chantier/clôture et version locale reproductible. Le cahier technique conserve ses exigences et reçoit une clarification de lecture ; ses campagnes datées ne sont pas une autre file de travail.
 
-- [R2-02 — mesure FILIERIS et correction XLSX,10/12](05_Qualification_locale/R2_02_PILOTE_FILIERIS_MESURE_2026-12-10.md) —33sources vérifiées, nombres sourcés et formules non recalculées ; reprise sécurisée du pilote réel encore à qualifier.
+- [R2-02 — mesure FILIERIS et correction XLSX,10/12](05_Qualification_locale/R2_02_PILOTE_FILIERIS_MESURE_2026-12-10.md) —33sources vérifiées, nombres sourcés et formules non recalculées ; accès technique restauré et secrets renouvelés le11/12, parcours UI en attente MFA.
 
 - [R2-01 — cohérence des sources, preuve achevée le10/12](05_Qualification_locale/R2_01_COHERENCE_SOURCES_OUVERTURE_2026-12-05.md) — lectures partagées, écrivains préservés, contrat et authentification corrigés ; ouverture/reprise3rôles, mêmes références/reçus et0POSTmétier. R2-02 est actif dans le plan unique.
 
