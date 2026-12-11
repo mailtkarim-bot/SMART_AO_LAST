@@ -130,16 +130,23 @@ def test_local_agent_entrypoints_follow_one_current_coding_plan() -> None:
         / "SMART_AO_PLAN_GLOBAL_CONCEPTION_REALISATION_CHECKLIST_v0.1.md"
     )
     plan = plan_path.read_text(encoding="utf-8")
-    active_lines = [line for line in plan.splitlines() if line.startswith("- [>] ")]
-    assert len(active_lines) == 1
-    next_step = next(
+    active_rows = [
+        line for line in plan.splitlines() if line.startswith("| ") and "▶ EN COURS" in line
+    ]
+    assert len(active_rows) == 1
+    assert plan.count("▶ EN COURS") == 1
+    active_step = active_rows[0].split("|")[1].strip()
+    assert re.fullmatch(r"R[0-9]+-[0-9]+", active_step)
+    next_steps = [
         line.removeprefix("**Prochaine étape unique :** ")
         for line in plan.splitlines()
         if line.startswith("**Prochaine étape unique :** ")
-    )
-    assert active_lines[0] == "- [>] " + next_step
-    assert "## Reprise immédiate" in plan
-    assert "## Séquence de codage active V3.1" in plan
+    ]
+    assert len(next_steps) == 1
+    assert next_steps[0].startswith(active_step + " — ")
+    assert f"**Curseur actif de développement : {active_step}." in plan
+    assert f"**Seule livraison active de développement :** {active_step} — " in plan
+    assert "## Curseur de réalisation" in plan
     readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
     agent = (REPOSITORY_ROOT / "AGENTS.md").read_text(encoding="utf-8")
     for filename in (
