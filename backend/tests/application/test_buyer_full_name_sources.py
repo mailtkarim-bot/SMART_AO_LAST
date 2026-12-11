@@ -90,13 +90,13 @@ def test_v10_validation_is_not_reinterpreted_and_new_runs_have_a_distinct_identi
     new = analysis._recording_command(
         dce_version_id=version, projection=analysis._project_rc_requirements(sources=(source,))
     )
-    assert old.analyzer_version == "10" and new.analyzer_version == "11"
+    assert old.analyzer_version == "10" and new.analyzer_version == analysis.ANALYZER_VERSION
     assert old.analysis_id != new.analysis_id and old.command_id != new.command_id
     legacy = next(o for o in old.observations if o.requirement_kind == "RC_FILE_CONSTRAINT")
     current = next(o for o in new.observations if o.requirement_kind == "RC_FILE_CONSTRAINT")
     assert legacy.excerpt.endswith("«Memoire.") and current.excerpt == clause
     assert legacy.observation_id != current.observation_id
-    for observation, rule_version in [(legacy, "10"), (current, "11")]:
+    for observation, rule_version in [(legacy, "10"), (current, analysis.ANALYZER_VERSION)]:
         assert analysis.is_valid_rc_observation(
             requirement_kind=observation.requirement_kind,
             rule_id=observation.rule_id,

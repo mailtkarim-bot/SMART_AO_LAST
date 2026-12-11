@@ -92,12 +92,16 @@ class SqlAlchemyDceSourceAnchorReader:
             if document_sha256 != extraction_sha256:
                 raise ValueError("DCE_SOURCE_ANCHOR_SOURCE_HASH_MISMATCH")
 
-            # A newly recognised shape must not promote an unqualified historical parser.
+            # v5 changes XLSX only; DOCX cells keep the qualified v4 recipe.
+            # Historical and future parsers remain unqualified unless listed explicitly.
             if (
                 isinstance(fragment_record.locator_json, dict)
                 and fragment_record.locator_json.get("kind") == "docx_table_cell"
                 and (extraction_record.extractor_id, extraction_record.extractor_version)
-                != ("smart-ao-deterministic", "4")
+                not in {
+                    ("smart-ao-deterministic", "4"),
+                    ("smart-ao-deterministic", "5"),
+                }
             ):
                 continue
             projections[fragment_record.id] = DceSourceAnchorProjection(

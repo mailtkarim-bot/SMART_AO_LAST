@@ -86,6 +86,9 @@ def test_decision_contradiction_does_not_consume_cell_without_context(monkeypatc
         ("smart-ao-deterministic", "3", False),
         ("other-parser", "4", False),
         ("smart-ao-deterministic", "4", True),
+        ("smart-ao-deterministic", "5", True),
+        ("smart-ao-deterministic", "6", False),
+        ("other-parser", "5", False),
     ],
 )
 def test_cell_anchor_requires_qualified_extraction_recipe(extractor, version, eligible):

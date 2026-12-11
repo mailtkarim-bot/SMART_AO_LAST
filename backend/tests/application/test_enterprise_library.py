@@ -19,6 +19,7 @@ from app.modules.enterprise.infrastructure.models import (
 )
 from app.platform.events.dispatcher import CommandDispatcher, CommandExecutionError
 from app.platform.persistence.models import DomainEventRecord, OutboxMessageRecord, TenantRecord
+from app.platform.persistence.schema import EXPECTED_ALEMBIC_HEAD
 from app.platform.security.authorization import AuthorizationPolicy
 from app.platform.security.capabilities import capabilities_for
 from app.platform.security.context import ActorContext, ActorKind, MembershipState
@@ -340,4 +341,7 @@ def test_candidature_migration_preserves_existing_documents_and_refuses_history_
     with session_factory() as session:
         assert session.get(EnterpriseDocumentRecord, candidate.document_id) is not None
         assert session.get(EnterpriseDocumentRecord, old.document_id) is not None
-        assert session.scalar(sa.text("SELECT version_num FROM alembic_version")) == "20261126_0153"
+        assert (
+            session.scalar(sa.text("SELECT version_num FROM alembic_version"))
+            == EXPECTED_ALEMBIC_HEAD
+        )

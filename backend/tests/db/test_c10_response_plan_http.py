@@ -1399,8 +1399,8 @@ def test_response_plan_is_versioned_scope_checked_and_preserves_unknown(
         )
     source_path.write_bytes(source_bytes)
     monkeypatch.setattr(
-        "app.modules.preparation.application.review.contains_forbidden_text",
-        lambda content: True,
+        "app.modules.preparation.infrastructure.contribution_sources.response_text_contains_private_data",
+        lambda *args, **kwargs: True,
     )
     financial_content = client.post(
         draft_path,
